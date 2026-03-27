@@ -1,0 +1,172 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ── Auth.js models ──────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+
+  // Profile
+  age      Int?
+  weightKg Float?
+  heightCm Float?
+
+  // Gamification
+  totalBTC Int @default(0)
+
+  // Settings stored as JSON: { showAICoach: bool, weightUnit: "lb"|"kg" }
+  settings Json @default("{\"showAICoach\":true,\"weightUnit\":\"lb\"}")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  accounts        Account[]
+  sessions        Session[]
+  workoutSessions WorkoutSession[]
+  gymDays         GymDay[]
+  achievements    Achievement[]
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// ── Domain models ───────────────────────────────────────────
+
+model Exercise {
+  id          String      @id @default(cuid())
+  name        String
+  muscleGroup MuscleGroup
+  icon        String?
+
+  exerciseLogs ExerciseLog[]
+
+  @@unique([name, muscleGroup])
+}
+
+model WorkoutSession {
+  id             String    @id @default(cuid())
+  userId         String
+  date           DateTime  @default(now())
+  duration       Int?
+  totalBTCEarned Int       @default(0)
+  completedAt    DateTime?
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exerciseLogs ExerciseLog[]
+
+  @@index([userId, date])
+}
+
+model ExerciseLog {
+  id         String @id @default(cuid())
+  sessionId  String
+  exerciseId String
+  order      Int
+
+  session  WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  exercise Exercise       @relation(fields: [exerciseId], references: [id])
+  sets     ExerciseSet[]
+
+  @@index([sessionId])
+}
+
+model ExerciseSet {
+  id            String      @id @default(cuid())
+  exerciseLogId String
+  setNumber     Int
+  weight        Float?
+  reps          Int?
+  difficulty    Difficulty?
+  completed     Boolean     @default(false)
+  timestamp     DateTime    @default(now())
+  btcEarned     Int         @default(0)
+
+  exerciseLog ExerciseLog @relation(fields: [exerciseLogId], references: [id], onDelete: Cascade)
+
+  @@index([exerciseLogId])
+}
+
+model GymDay {
+  id     String   @id @default(cuid())
+  userId String
+  date   DateTime @db.Date
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId])
+}
+
+model Achievement {
+  id         String   @id @default(cuid())
+  userId     String
+  type       String
+  unlockedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type])
+}
+
+// ── Enums ───────────────────────────────────────────────────
+
+enum MuscleGroup {
+  BACK
+  BICEPS
+  CHEST
+  LEGS
+  SHOULDERS
+  ABS
+}
+
+enum Difficulty {
+  WARMUP
+  EASY
+  NORMAL
+  HARD
+}

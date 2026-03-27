@@ -1,0 +1,44 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Dumbbell, BarChart3, Flame, User } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const tabs = [
+  { href: "/workout", label: "Workout", icon: Dumbbell },
+  { href: "/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/streak", label: "Streak", icon: Flame },
+  { href: "/profile", label: "Profile", icon: User },
+];
+
+export function BottomNav() {
+  const pathname = usePathname();
+
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 z-50">
+      <div className="max-w-[480px] mx-auto glass border-t border-glass-border">
+        <div className="flex items-center justify-around h-16">
+          {tabs.map((tab) => {
+            const isActive = pathname.startsWith(tab.href);
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                className={cn(
+                  "flex flex-col items-center gap-1 px-3 py-2 text-xs transition-colors",
+                  isActive
+                    ? "text-cyan"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <tab.icon className="h-5 w-5" />
+                <span className="font-medium">{tab.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    </nav>
+  );
+}
