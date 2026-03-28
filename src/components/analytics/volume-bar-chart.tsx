@@ -1,14 +1,5 @@
 "use client";
 
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  ReferenceLine,
-} from "recharts";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { MuscleGroup } from "@/types";
 
@@ -20,54 +11,68 @@ type VolumeData = {
   percentage: number;
 };
 
-function getBarColor(percentage: number) {
-  if (percentage >= 100) return "#22c55e";
-  if (percentage >= 60) return "#00e5ff";
-  if (percentage >= 30) return "#f59e0b";
-  return "#ef4444";
-}
+const MUSCLE_COLORS: Record<string, string> = {
+  BACK: "#3b82f6",
+  BICEPS: "#ef4444",
+  CHEST: "#f97316",
+  LEGS: "#22c55e",
+  SHOULDERS: "#a855f7",
+  ABS: "#eab308",
+};
+
+const MUSCLE_EMOJIS: Record<string, string> = {
+  BACK: "🔷",
+  BICEPS: "💪",
+  CHEST: "🫁",
+  LEGS: "🦵",
+  SHOULDERS: "🔺",
+  ABS: "⚡",
+};
 
 export default function VolumeBarChart({ data }: { data: VolumeData[] }) {
-  const chartData = data.map((d) => ({
-    name: MUSCLE_GROUP_CONFIG[d.muscleGroup as MuscleGroup]?.label ?? d.muscleGroup,
-    sets: d.sets,
-    target: d.target,
-    fill: getBarColor(d.percentage),
-  }));
+  if (data.length === 0) {
+    return (
+      <div className="py-8 text-center text-sm text-muted-foreground">
+        No data this week yet
+      </div>
+    );
+  }
 
   return (
-    <ResponsiveContainer width="100%" height={250}>
-      <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-        <XAxis
-          dataKey="name"
-          tick={{ fill: "#64748b", fontSize: 11 }}
-          axisLine={{ stroke: "#1e293b" }}
-          tickLine={false}
-        />
-        <YAxis
-          tick={{ fill: "#64748b", fontSize: 11 }}
-          axisLine={false}
-          tickLine={false}
-        />
-        <Tooltip
-          contentStyle={{
-            background: "#0d2137",
-            border: "1px solid rgba(255,255,255,0.08)",
-            borderRadius: "8px",
-            fontSize: "12px",
-            fontFamily: "var(--font-space-mono)",
-          }}
-          labelStyle={{ color: "#e2e8f0" }}
-        />
-        <Bar dataKey="sets" radius={[4, 4, 0, 0]} />
-        <Bar
-          dataKey="target"
-          fill="transparent"
-          stroke="#64748b"
-          strokeDasharray="4 4"
-          radius={[4, 4, 0, 0]}
-        />
-      </BarChart>
-    </ResponsiveContainer>
+    <div className="space-y-3">
+      {data.map((d) => {
+        const label = MUSCLE_GROUP_CONFIG[d.muscleGroup as MuscleGroup]?.label ?? d.muscleGroup;
+        const color = MUSCLE_COLORS[d.muscleGroup] ?? "#64748b";
+        const emoji = MUSCLE_EMOJIS[d.muscleGroup] ?? "•";
+        const pct = Math.min(d.percentage, 100);
+
+        return (
+          <div key={d.muscleGroup} className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 font-medium">
+                <span>{emoji}</span>
+                <span>{label}</span>
+              </span>
+              <span className="font-mono text-muted-foreground">
+                <span style={{ color }}>{d.sets}</span>
+                <span className="text-muted-foreground/50"> / {d.target} sets</span>
+              </span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-white/[0.06] overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-500"
+                style={{
+                  width: `${pct}%`,
+                  background: pct >= 100
+                    ? `linear-gradient(90deg, ${color}, #22c55e)`
+                    : color,
+                  opacity: 0.85,
+                }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
