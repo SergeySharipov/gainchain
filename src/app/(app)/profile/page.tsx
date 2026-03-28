@@ -8,22 +8,49 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { getLevelInfo } from "@/lib/btc-rewards";
 import { LogOut, Trophy } from "lucide-react";
-import { useState } from "react";
-
 const ACHIEVEMENTS = [
-  { type: "first_set", label: "First Set", icon: "🎯", desc: "Complete your first set" },
-  { type: "week_warrior", label: "Week Warrior", icon: "🔥", desc: "Train 7 days in a row" },
-  { type: "consistent_loader", label: "Consistent Loader", icon: "🏅", desc: "3x/week for 4 weeks" },
-  { type: "hypertrophy_god", label: "Hypertrophy God", icon: "💎", desc: "Earn 2000+ BTC" },
-  { type: "century_sets", label: "Century Club", icon: "💯", desc: "Complete 100 total sets" },
-  { type: "volume_king", label: "Volume King", icon: "👑", desc: "Lift 100,000 LB total" },
+  {
+    type: "first_set",
+    label: "First Set",
+    icon: "🎯",
+    desc: "Complete your first set",
+  },
+  {
+    type: "week_warrior",
+    label: "Week Warrior",
+    icon: "🔥",
+    desc: "Train 7 days in a row",
+  },
+  {
+    type: "consistent_loader",
+    label: "Consistent Loader",
+    icon: "🏅",
+    desc: "3x/week for 4 weeks",
+  },
+  {
+    type: "hypertrophy_god",
+    label: "Hypertrophy God",
+    icon: "💎",
+    desc: "Earn 2000+ BTC",
+  },
+  {
+    type: "century_sets",
+    label: "Century Club",
+    icon: "💯",
+    desc: "Complete 100 total sets",
+  },
+  {
+    type: "volume_king",
+    label: "Volume King",
+    icon: "👑",
+    desc: "Lift 100,000 LB total",
+  },
 ];
 
 export default function ProfilePage() {
   const { data: session } = useSession();
   const { data: profile, isLoading } = useProfile();
   const updateProfile = useUpdateProfile();
-  const [editingWeight, setEditingWeight] = useState(false);
 
   if (isLoading) {
     return (
@@ -38,12 +65,14 @@ export default function ProfilePage() {
   const totalBTC = profile?.totalBTC ?? 0;
   const levelInfo = getLevelInfo(totalBTC);
   const userAchievements = profile?.achievements ?? [];
-  const unlockedTypes = new Set(userAchievements.map((a: any) => a.type));
+  const unlockedTypes = new Set(
+    userAchievements.map((a: { type: string }) => a.type),
+  );
 
   const settings =
     typeof profile?.settings === "string"
       ? JSON.parse(profile.settings)
-      : profile?.settings ?? { showAICoach: true, weightUnit: "lb" };
+      : (profile?.settings ?? { showAICoach: true, weightUnit: "lb" });
 
   return (
     <div className="p-4 space-y-6">
