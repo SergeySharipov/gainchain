@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { YoutubeThumbnail } from "./youtube-thumbnail";
 import {
   Sheet,
   SheetContent,
@@ -124,21 +124,13 @@ export function ExercisePickerSheet({
                       }}
                       className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-white/[0.05] transition-colors flex items-center gap-3"
                     >
-                      {ex.thumbnailUrl ? (
-                        <div className="w-12 h-10 rounded-lg bg-white/[0.05] flex items-center justify-center text-lg overflow-hidden">
-                          <Image
-                            src={ex.thumbnailUrl}
-                            alt={ex.name}
-                            width={48}
-                            height={40}
-                            className="w-full h-full object-cover scale-[1.35]"
-                          />
-                        </div>
-                      ) : (
-                        <div className="w-12 h-10 rounded-lg bg-white/[0.05] flex items-center justify-center text-lg">
-                          🏋️
-                        </div>
-                      )}
+                      <YoutubeThumbnail
+                        thumbnailUrl={ex.thumbnailUrl}
+                        alt={ex.name}
+                        containerClassName="w-12 h-10 rounded-lg bg-white/[0.05] flex items-center justify-center text-lg overflow-hidden"
+                        className="w-full h-full object-cover scale-[1.35]"
+                        ringClassName={MUSCLE_GROUP_CONFIG[ex.muscleGroup as MuscleGroup]?.ringColor}
+                      />
                       <span className="text-sm">{ex.name}</span>
                     </button>
                   ))}

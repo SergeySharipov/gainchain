@@ -1,10 +1,10 @@
 "use client";
 
 import { Trash2, MoreVertical } from "lucide-react";
-import Image from "next/image";
 import { SetChip, AddSetChip } from "./set-chip";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { ExerciseLogWithDetails, ExerciseSet } from "@/types";
+import { YoutubeThumbnail } from "./youtube-thumbnail";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,19 +30,13 @@ export function ExerciseCard({
     <div className="glass rounded-xl p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-10 rounded-lg bg-white/[0.05] flex items-center justify-center text-lg overflow-hidden">
-            {exercise.thumbnailUrl ? (
-              <Image
-                src={exercise.thumbnailUrl}
-                alt={exercise.name}
-                width={48}
-                height={40}
-                className="w-full h-full object-cover scale-[1.35]"
-              />
-            ) : (
-              "🏋️"
-            )}
-          </div>
+          <YoutubeThumbnail
+            thumbnailUrl={exercise.thumbnailUrl}
+            alt={exercise.name}
+            containerClassName="m-1 w-12 h-10 rounded-lg bg-white/[0.05] flex items-center justify-center text-lg overflow-hidden"
+            className="w-full h-full object-cover scale-[1.35]"
+            ringClassName={config.ringColor}
+          />
           <div>
             <h3 className="font-semibold text-sm">{exercise.name}</h3>
           </div>
@@ -63,7 +57,7 @@ export function ExerciseCard({
         </DropdownMenu>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto scrollbar-hide">
+      <div className="flex flex-wrap gap-2">
         {sets
           .filter((s) => s.completed)
           .map((set) => (

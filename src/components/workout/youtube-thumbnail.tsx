@@ -1,0 +1,62 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { cn } from "@/lib/utils";
+
+function extractVideoId(thumbnailUrl: string): string | null {
+  const match = thumbnailUrl.match(/\/vi\/([^/]+)\//);
+  return match ? match[1] : null;
+}
+
+export function YoutubeThumbnail({
+  thumbnailUrl,
+  alt,
+  className,
+  containerClassName,
+  ringClassName,
+  fallback = "🏋️",
+}: {
+  thumbnailUrl: string | null | undefined;
+  alt: string;
+  className?: string;
+  containerClassName?: string;
+  ringClassName?: string;
+  fallback?: string;
+}) {
+  const [frame, setFrame] = useState(1);
+
+  const videoId = thumbnailUrl ? extractVideoId(thumbnailUrl) : null;
+
+  useEffect(() => {
+    if (!videoId) return;
+    const interval = setInterval(() => {
+      setFrame((f) => (f % 3) + 1);
+    }, 800);
+    return () => clearInterval(interval);
+  }, [videoId]);
+
+  const wrapperClass = cn(
+    containerClassName,
+    ringClassName &&
+      `ring-1 ring-offset-2 ring-offset-navy-card ${ringClassName}`,
+  );
+
+  if (!videoId) {
+    return (
+      <div className={wrapperClass}>
+        <span>{fallback}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className={wrapperClass}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`https://img.youtube.com/vi/${videoId}/${frame}.jpg`}
+        alt={alt}
+        className={className}
+      />
+    </div>
+  );
+}

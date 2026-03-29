@@ -22,7 +22,7 @@ export function SetChip({
       onClick={onClick}
       className={cn(
         "flex flex-col items-center px-3 py-1.5 rounded-lg border bg-white/[0.03] transition-colors hover:bg-white/[0.06]",
-        difficultyColors[set.difficulty ?? ""] ?? "border-glass-border"
+        difficultyColors[set.difficulty ?? ""] ?? "border-glass-border",
       )}
     >
       <span className="font-mono text-xs font-bold">
@@ -41,7 +41,7 @@ export function AddSetChip({ onClick }: { onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="flex items-center justify-center w-10 h-full min-h-[44px] rounded-lg border border-dashed border-glass-border text-muted-foreground hover:text-cyan hover:border-cyan/30 transition-colors"
+      className="flex items-center justify-center w-[55px] h-full min-h-[46px] rounded-lg border border-dashed border-glass-border text-muted-foreground hover:text-cyan hover:border-cyan/30 transition-colors"
     >
       <span className="text-lg">+</span>
     </button>
