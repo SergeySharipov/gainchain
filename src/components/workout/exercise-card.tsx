@@ -1,6 +1,7 @@
 "use client";
 
 import { Trash2, MoreVertical } from "lucide-react";
+import Image from "next/image";
 import { SetChip, AddSetChip } from "./set-chip";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { ExerciseLogWithDetails, ExerciseSet } from "@/types";
@@ -29,9 +30,15 @@ export function ExerciseCard({
     <div className="glass rounded-xl p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-white/[0.05] flex items-center justify-center text-lg overflow-hidden">
+          <div className="w-12 h-10 rounded-lg bg-white/[0.05] flex items-center justify-center text-lg overflow-hidden">
             {exercise.thumbnailUrl ? (
-              <img src={exercise.thumbnailUrl} alt={exercise.name} className="w-full h-full object-cover" />
+              <Image
+                src={exercise.thumbnailUrl}
+                alt={exercise.name}
+                width={48}
+                height={40}
+                className="w-full h-full object-cover scale-[1.35]"
+              />
             ) : (
               "🏋️"
             )}
@@ -41,9 +48,7 @@ export function ExerciseCard({
           </div>
         </div>
         <DropdownMenu>
-          <DropdownMenuTrigger
-            className="inline-flex items-center justify-center h-8 w-8 rounded-md text-muted-foreground hover:bg-white/[0.05]"
-          >
+          <DropdownMenuTrigger className="inline-flex items-center justify-center h-8 w-8 rounded-md text-muted-foreground hover:bg-white/[0.05]">
             <MoreVertical className="h-4 w-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">

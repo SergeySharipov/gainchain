@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import {
   Sheet,
   SheetContent,
@@ -28,9 +29,7 @@ export function ExercisePickerSheet({
   const { data: exercises = [] } = useExercises();
 
   const filtered = exercises.filter((ex) => {
-    const matchesSearch = ex.name
-      .toLowerCase()
-      .includes(search.toLowerCase());
+    const matchesSearch = ex.name.toLowerCase().includes(search.toLowerCase());
     const matchesGroup = !filterGroup || ex.muscleGroup === filterGroup;
     return matchesSearch && matchesGroup;
   });
@@ -42,12 +41,15 @@ export function ExercisePickerSheet({
       acc[group].push(ex);
       return acc;
     },
-    {} as Record<string, typeof filtered>
+    {} as Record<string, typeof filtered>,
   );
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="bg-navy-light border-glass-border rounded-t-2xl h-[80vh]">
+      <SheetContent
+        side="bottom"
+        className="bg-navy-light border-glass-border rounded-t-2xl h-[80vh]"
+      >
         <SheetHeader>
           <SheetTitle className="text-foreground">Add Exercise</SheetTitle>
         </SheetHeader>
@@ -72,7 +74,7 @@ export function ExercisePickerSheet({
                 "px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all",
                 !filterGroup
                   ? "bg-cyan text-navy"
-                  : "text-muted-foreground border border-glass-border"
+                  : "text-muted-foreground border border-glass-border",
               )}
             >
               All
@@ -89,7 +91,7 @@ export function ExercisePickerSheet({
                     "px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all",
                     filterGroup === group
                       ? `${config.bgColor} text-white`
-                      : `${config.color} border border-current opacity-70`
+                      : `${config.color} border border-current opacity-70`,
                   )}
                 >
                   {config.label}
@@ -105,7 +107,7 @@ export function ExercisePickerSheet({
                 <h4
                   className={cn(
                     "text-xs font-bold uppercase tracking-wider mb-2",
-                    MUSCLE_GROUP_CONFIG[group as MuscleGroup]?.color
+                    MUSCLE_GROUP_CONFIG[group as MuscleGroup]?.color,
                   )}
                 >
                   {MUSCLE_GROUP_CONFIG[group as MuscleGroup]?.label}
@@ -123,9 +125,19 @@ export function ExercisePickerSheet({
                       className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-white/[0.05] transition-colors flex items-center gap-3"
                     >
                       {ex.thumbnailUrl ? (
-                        <img src={ex.thumbnailUrl} alt={ex.name} className="w-8 h-8 rounded object-cover" />
+                        <div className="w-12 h-10 rounded-lg bg-white/[0.05] flex items-center justify-center text-lg overflow-hidden">
+                          <Image
+                            src={ex.thumbnailUrl}
+                            alt={ex.name}
+                            width={48}
+                            height={40}
+                            className="w-full h-full object-cover scale-[1.35]"
+                          />
+                        </div>
                       ) : (
-                        <span className="text-base">🏋️</span>
+                        <div className="w-12 h-10 rounded-lg bg-white/[0.05] flex items-center justify-center text-lg">
+                          🏋️
+                        </div>
                       )}
                       <span className="text-sm">{ex.name}</span>
                     </button>
