@@ -162,6 +162,11 @@ enum MuscleGroup {
   LEGS
   SHOULDERS
   ABS
+  TRICEPS
+  CALVES
+  FOREARMS
+  TRAPS
+  CARDIO
 }
 
 enum Difficulty {
