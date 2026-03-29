@@ -78,10 +78,11 @@ model VerificationToken {
 // ── Domain models ───────────────────────────────────────────
 
 model Exercise {
-  id          String      @id @default(cuid())
-  name        String
-  muscleGroup MuscleGroup
-  icon        String?
+  id           String      @id @default(cuid())
+  name         String
+  muscleGroup  MuscleGroup
+  thumbnailUrl String?
+  videoUrl     String?
 
   exerciseLogs ExerciseLog[]
 

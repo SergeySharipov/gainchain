@@ -29,8 +29,12 @@ export function ExerciseCard({
     <div className="glass rounded-xl p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-white/[0.05] flex items-center justify-center text-lg">
-            {exercise.icon || "🏋️"}
+          <div className="w-10 h-10 rounded-full bg-white/[0.05] flex items-center justify-center text-lg overflow-hidden">
+            {exercise.thumbnailUrl ? (
+              <img src={exercise.thumbnailUrl} alt={exercise.name} className="w-full h-full object-cover" />
+            ) : (
+              "🏋️"
+            )}
           </div>
           <div>
             <h3 className="font-semibold text-sm">{exercise.name}</h3>

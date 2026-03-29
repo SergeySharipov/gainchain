@@ -122,7 +122,11 @@ export function ExercisePickerSheet({
                       }}
                       className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-white/[0.05] transition-colors flex items-center gap-3"
                     >
-                      <span className="text-base">{ex.icon || "🏋️"}</span>
+                      {ex.thumbnailUrl ? (
+                        <img src={ex.thumbnailUrl} alt={ex.name} className="w-8 h-8 rounded object-cover" />
+                      ) : (
+                        <span className="text-base">🏋️</span>
+                      )}
                       <span className="text-sm">{ex.name}</span>
                     </button>
                   ))}

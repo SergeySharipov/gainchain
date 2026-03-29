@@ -90,9 +90,11 @@ export function SetEntrySheet({
         <SheetHeader className="pb-4">
           <SheetTitle className="text-foreground flex items-center justify-between">
             <span className="flex items-center gap-2">
-              <span className="text-lg">
-                {exerciseLog?.exercise.icon || "🏋️"}
-              </span>
+              {exerciseLog?.exercise.thumbnailUrl ? (
+                <img src={exerciseLog.exercise.thumbnailUrl} alt={exerciseLog.exercise.name} className="w-6 h-6 rounded object-cover" />
+              ) : (
+                <span className="text-lg">🏋️</span>
+              )}
               Set #{isEditMode ? targetSet.setNumber : nextSetNumber} —{" "}
               {exerciseLog?.exercise.name}
             </span>
