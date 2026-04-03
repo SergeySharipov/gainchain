@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 
-export function middleware(req: NextRequest) {
+const AUTH_PAGES = ["/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/login"];
+
+export function proxy(req: NextRequest) {
   const sessionToken =
     req.cookies.get("authjs.session-token")?.value ||
     req.cookies.get("__Secure-authjs.session-token")?.value;
 
   const isLoggedIn = !!sessionToken;
-  const isAuthPage = req.nextUrl.pathname.startsWith("/login");
-  const isApi = req.nextUrl.pathname.startsWith("/api");
+  const { pathname } = req.nextUrl;
+  const isAuthPage = AUTH_PAGES.some((p) => pathname.startsWith(p));
+  const isApi = pathname.startsWith("/api");
 
   if (isApi) return NextResponse.next();
 
@@ -19,7 +22,7 @@ export function middleware(req: NextRequest) {
   }
 
   if (!isLoggedIn) {
-    return NextResponse.redirect(new URL("/login", req.url));
+    return NextResponse.redirect(new URL("/sign-in", req.url));
   }
 
   return NextResponse.next();

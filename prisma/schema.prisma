@@ -4,6 +4,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 // ── Auth.js models ──────────────────────────────────────────
@@ -14,6 +15,9 @@ model User {
   email         String    @unique
   emailVerified DateTime?
   image         String?
+
+  // Email/password auth
+  password String?
 
   // Profile
   age      Int?
@@ -29,11 +33,12 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  accounts        Account[]
-  sessions        Session[]
-  workoutSessions WorkoutSession[]
-  gymDays         GymDay[]
-  achievements    Achievement[]
+  accounts            Account[]
+  sessions            Session[]
+  workoutSessions     WorkoutSession[]
+  gymDays             GymDay[]
+  achievements        Achievement[]
+  passwordResetTokens PasswordResetToken[]
 }
 
 model Account {
@@ -73,6 +78,16 @@ model VerificationToken {
   expires    DateTime
 
   @@id([identifier, token])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expires   DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 // ── Domain models ───────────────────────────────────────────
