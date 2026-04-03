@@ -7,7 +7,8 @@ import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { getLevelInfo } from "@/lib/btc-rewards";
-import { LogOut, Trophy } from "lucide-react";
+import Link from "next/link";
+import { LogOut, Trophy, Pencil } from "lucide-react";
 const ACHIEVEMENTS = [
   {
     type: "first_set",
@@ -80,21 +81,16 @@ export default function ProfilePage() {
 
       {/* User Card */}
       <div className="glass rounded-xl p-5 space-y-4">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-cyan/20 flex items-center justify-center text-2xl font-bold text-cyan">
-            {session?.user?.name?.[0]?.toUpperCase() ?? "G"}
-          </div>
-          <div>
-            <h2 className="font-semibold text-lg">
-              {session?.user?.name ?? "Athlete"}
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              {session?.user?.email}
-            </p>
-          </div>
+        <div>
+          <h2 className="font-semibold text-lg">
+            {session?.user?.name ?? "Athlete"}
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            {session?.user?.email}
+          </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 text-center">
+        <div className="grid grid-cols-4 gap-3 text-center items-center">
           <div>
             <div className="font-mono text-sm font-bold">
               {profile?.age ?? 29}
@@ -112,6 +108,11 @@ export default function ProfilePage() {
               {profile?.heightCm ?? 173} cm
             </div>
             <div className="text-[10px] text-muted-foreground">HEIGHT</div>
+          </div>
+          <div className="flex justify-center">
+            <Link href="/onboarding" className="text-muted-foreground hover:text-cyan">
+              <Pencil className="h-5 w-5" />
+            </Link>
           </div>
         </div>
       </div>

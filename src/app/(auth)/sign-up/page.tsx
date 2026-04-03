@@ -53,7 +53,7 @@ export default function SignUpPage() {
     if (result?.error) {
       router.push("/sign-in");
     } else {
-      router.push("/workout");
+      router.push("/onboarding");
       router.refresh();
     }
   }
@@ -136,7 +136,7 @@ export default function SignUpPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => signIn("google", { callbackUrl: "/workout" })}
+            onClick={() => signIn("google", { callbackUrl: "/onboarding" })}
             className="w-full border-glass-border h-11"
           >
             Continue with Google
