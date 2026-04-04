@@ -6,6 +6,7 @@ import { SetChip, AddSetChip } from "./set-chip";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { ExerciseLogWithDetails, ExerciseSet } from "@/types";
 import { YoutubeThumbnail } from "./youtube-thumbnail";
+import { usePreviousSets } from "@/hooks/use-workout-session";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,6 +26,11 @@ function extractVideoId(thumbnailUrl: string | null | undefined): string | null 
   return match ? match[1] : null;
 }
 
+function formatDate(dateStr: string): string {
+  const date = new Date(dateStr);
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
 export function ExerciseCard({
   exerciseLog,
   onAddPlannedSet,
@@ -40,10 +46,11 @@ export function ExerciseCard({
   const config = MUSCLE_GROUP_CONFIG[exercise.muscleGroup];
   const [videoOpen, setVideoOpen] = useState(false);
   const videoId = extractVideoId(exercise.thumbnailUrl);
+  const { data: previous } = usePreviousSets(exercise.id);
 
   return (
     <>
-    <div className="glass rounded-xl p-4 space-y-3">
+    <div className="glass rounded-xl px-4 pt-2 pb-4 space-y-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
@@ -61,7 +68,12 @@ export function ExerciseCard({
             />
           </button>
           <div>
-            <h3 className="font-semibold text-sm">{exercise.name}</h3>
+            <h3 className="font-semibold text-sm leading-tight">{exercise.name}</h3>
+            {previous ? (
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                {formatDate(previous.date)} · {previous.daysAgo === 1 ? "yesterday" : `${previous.daysAgo}d ago`}
+              </p>
+            ) : null}
           </div>
         </div>
         <DropdownMenu>
@@ -79,6 +91,14 @@ export function ExerciseCard({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      {previous && previous.sets.length > 0 && (
+        <div className="flex flex-wrap gap-2 opacity-35 pointer-events-none select-none">
+          {previous.sets.map((set) => (
+            <SetChip key={set.id} set={set} />
+          ))}
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {sets.map((set) => (

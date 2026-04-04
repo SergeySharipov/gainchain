@@ -2,16 +2,31 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
-import type { WorkoutSessionWithDetails } from "@/types";
+import type { WorkoutSessionWithDetails, ExerciseSet } from "@/types";
 
-const SESSION_KEY = ["workout-session", "active"];
+export type PreviousSetsResult = {
+  date: string;
+  daysAgo: number;
+  sets: ExerciseSet[];
+} | null;
 
-export function useActiveSession() {
+export function usePreviousSets(exerciseId: string) {
+  return useQuery<PreviousSetsResult>({
+    queryKey: ["previous-sets", exerciseId],
+    queryFn: () => apiFetch(`/api/exercises/${exerciseId}/previous-sets`),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+const SESSION_BASE = ["workout-session"];
+
+export function useActiveSession(date?: string) {
   const queryClient = useQueryClient();
 
   const query = useQuery<WorkoutSessionWithDetails | null>({
-    queryKey: SESSION_KEY,
-    queryFn: () => apiFetch("/api/workout-sessions"),
+    queryKey: [...SESSION_BASE, date ?? "active"],
+    queryFn: () =>
+      apiFetch(`/api/workout-sessions${date ? `?date=${date}` : ""}`),
   });
 
   const startSession = useMutation({
@@ -20,7 +35,7 @@ export function useActiveSession() {
         method: "POST",
       }),
     onSuccess: (data) => {
-      queryClient.setQueryData(SESSION_KEY, data);
+      queryClient.setQueryData([...SESSION_BASE, "active"], data);
     },
   });
 
@@ -37,7 +52,7 @@ export function useAddExercise(sessionId: string | undefined) {
         body: JSON.stringify({ exerciseId }),
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: SESSION_KEY });
+      queryClient.invalidateQueries({ queryKey: SESSION_BASE });
     },
   });
 }
@@ -66,7 +81,7 @@ export function useAddSet(sessionId: string | undefined) {
         }
       ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: SESSION_KEY });
+      queryClient.invalidateQueries({ queryKey: SESSION_BASE });
     },
   });
 }
@@ -97,7 +112,7 @@ export function useUpdateSet(sessionId: string | undefined) {
         }
       ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: SESSION_KEY });
+      queryClient.invalidateQueries({ queryKey: SESSION_BASE });
     },
   });
 }
@@ -122,7 +137,7 @@ export function useDeleteSet(sessionId: string | undefined) {
         }
       ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: SESSION_KEY });
+      queryClient.invalidateQueries({ queryKey: SESSION_BASE });
     },
   });
 }
@@ -138,23 +153,7 @@ export function useDeleteExercise(sessionId: string | undefined) {
         { method: "DELETE" }
       ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: SESSION_KEY });
-    },
-  });
-}
-
-// Copy exercises from a previous session
-export function useCopySession() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (fromSessionId: string) =>
-      apiFetch("/api/workout-sessions/copy", {
-        method: "POST",
-        body: JSON.stringify({ fromSessionId }),
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: SESSION_KEY });
+      queryClient.invalidateQueries({ queryKey: SESSION_BASE });
     },
   });
 }

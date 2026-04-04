@@ -8,7 +8,6 @@ import {
   useUpdateSet,
   useDeleteSet,
   useDeleteExercise,
-  useCopySession,
 } from "@/hooks/use-workout-session";
 import { WorkoutHeader } from "@/components/workout/workout-header";
 import { SessionSummary } from "@/components/workout/session-summary";
@@ -19,6 +18,7 @@ import { ExercisePickerSheet } from "@/components/workout/exercise-picker-sheet"
 import { SetEntrySheet } from "@/components/workout/set-entry-sheet";
 import { CalendarSheet } from "@/components/workout/calendar-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { localDateString } from "@/lib/utils";
 import type {
   ExerciseLogWithDetails,
   ExerciseSet,
@@ -27,13 +27,13 @@ import type {
 } from "@/types";
 
 export default function WorkoutPage() {
-  const { data: session, isLoading, startSession } = useActiveSession();
+  const [viewDate, setViewDate] = useState<string | undefined>(undefined);
+  const { data: session, isLoading, startSession } = useActiveSession(viewDate);
   const addExercise = useAddExercise(session?.id);
   const addSet = useAddSet(session?.id);
   const updateSet = useUpdateSet(session?.id);
   const deleteSet = useDeleteSet(session?.id);
   const deleteExercise = useDeleteExercise(session?.id);
-  const copySession = useCopySession();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [setEntryOpen, setSetEntryOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -121,8 +121,9 @@ export default function WorkoutPage() {
     [deleteSet, activeExerciseLog]
   );
 
-  const handleCopySession = (sessionId: string) => {
-    copySession.mutate(sessionId);
+  const handleSelectDate = (date: string) => {
+    const todayStr = localDateString();
+    setViewDate(date === todayStr ? undefined : date);
   };
 
   if (isLoading) {
@@ -141,6 +142,7 @@ export default function WorkoutPage() {
       <WorkoutHeader
         sessionStartTime={session?.date ? new Date(session.date) : null}
         onCalendarClick={() => setCalendarOpen(true)}
+        viewDate={viewDate}
       />
       <SessionSummary session={session ?? null} />
 
@@ -210,7 +212,8 @@ export default function WorkoutPage() {
       <CalendarSheet
         open={calendarOpen}
         onOpenChange={setCalendarOpen}
-        onSelectSession={handleCopySession}
+        onSelectDate={handleSelectDate}
+        selectedDate={viewDate}
       />
     </>
   );

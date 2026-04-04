@@ -8,10 +8,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Copy } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCalendar } from "@/hooks/use-calendar";
-import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
-import { cn } from "@/lib/utils";
+import { cn, localDateString } from "@/lib/utils";
 import type { MuscleGroup } from "@/types";
 
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -39,17 +38,17 @@ function getFirstDayOfMonth(year: number, month: number) {
 export function CalendarSheet({
   open,
   onOpenChange,
-  onSelectSession,
+  onSelectDate,
+  selectedDate,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSelectSession: (sessionId: string, date: string) => void;
+  onSelectDate: (date: string) => void;
+  selectedDate?: string;
 }) {
   const today = new Date();
   const [month, setMonth] = useState(today.getMonth() + 1);
   const [year, setYear] = useState(today.getFullYear());
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
   const { data: calendarDays = [] } = useCalendar(month, year);
 
@@ -60,7 +59,7 @@ export function CalendarSheet({
     month: "long",
   });
 
-  const todayStr = today.toISOString().split("T")[0];
+  const todayStr = localDateString(today);
 
   const dayMap = new Map(
     calendarDays.map((d) => [d.date, d])
@@ -78,9 +77,8 @@ export function CalendarSheet({
 
   const handleDayClick = (day: number) => {
     const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    const entry = dayMap.get(dateStr);
-    setSelectedDate(dateStr);
-    setSelectedSessionId(entry?.sessionId ?? null);
+    onSelectDate(dateStr);
+    onOpenChange(false);
   };
 
   return (
@@ -126,7 +124,7 @@ export function CalendarSheet({
               const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
               const entry = dayMap.get(dateStr);
               const isToday = dateStr === todayStr;
-              const isSelected = dateStr === selectedDate;
+              const isSelected = dateStr === (selectedDate ?? todayStr);
 
               return (
                 <button
@@ -134,9 +132,9 @@ export function CalendarSheet({
                   onClick={() => handleDayClick(day)}
                   className={cn(
                     "flex flex-col items-center justify-center py-1.5 rounded-lg transition-colors relative",
-                    isToday && "bg-cyan text-navy font-bold",
-                    isSelected && !isToday && "bg-white/10",
-                    !isToday && !isSelected && "hover:bg-white/5"
+                    isSelected && "bg-cyan text-navy font-bold",
+                    isToday && "ring-2 ring-cyan ring-inset",
+                    !isSelected && "hover:bg-white/5"
                   )}
                 >
                   <span className="text-sm">{day}</span>
@@ -155,55 +153,6 @@ export function CalendarSheet({
               );
             })}
           </div>
-
-          {/* Selected Day Info */}
-          {selectedDate && (
-            <div className="glass rounded-xl p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-sm">
-                  {new Date(selectedDate + "T12:00:00").toLocaleDateString("en-US", {
-                    weekday: "short",
-                    day: "numeric",
-                    month: "short",
-                  })}
-                </span>
-                {selectedSessionId && dayMap.get(selectedDate)?.muscleGroups && (
-                  <div className="flex gap-1">
-                    {dayMap.get(selectedDate)!.muscleGroups.map((mg) => (
-                      <span
-                        key={mg}
-                        className={cn(
-                          "text-[10px] px-2 py-0.5 rounded-full text-white",
-                          MUSCLE_GROUP_CONFIG[mg].bgColor
-                        )}
-                      >
-                        {MUSCLE_GROUP_CONFIG[mg].label}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {selectedSessionId ? (
-                <div className="flex gap-2">
-                  <Button
-                    className="flex-1 bg-cyan text-navy hover:bg-cyan/90 font-semibold"
-                    onClick={() => {
-                      onSelectSession(selectedSessionId, selectedDate);
-                      onOpenChange(false);
-                    }}
-                  >
-                    <Copy className="h-4 w-4 mr-2" />
-                    Copy Exercises to Today
-                  </Button>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground text-center">
-                  No workout on this day
-                </p>
-              )}
-            </div>
-          )}
         </div>
       </SheetContent>
     </Sheet>

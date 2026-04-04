@@ -3,25 +3,28 @@
 import { useState, useEffect } from "react";
 import { Menu, Timer, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { localDateString } from "@/lib/utils";
 
 export function WorkoutHeader({
   sessionStartTime,
   onCalendarClick,
+  viewDate,
 }: {
   sessionStartTime?: Date | null;
   onCalendarClick?: () => void;
+  viewDate?: string;
 }) {
   const [elapsed, setElapsed] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
 
-  const now = new Date();
-  const dateStr = now.toLocaleDateString("en-US", {
+  const todayStr = localDateString();
+  const isToday = !viewDate || viewDate === todayStr;
+  const displayDate = viewDate ? new Date(viewDate + "T12:00:00") : new Date();
+  const dateStr = displayDate.toLocaleDateString("en-US", {
     weekday: "short",
     day: "numeric",
     month: "short",
   });
-
-  const isToday = true;
 
   useEffect(() => {
     if (!timerRunning) return;
