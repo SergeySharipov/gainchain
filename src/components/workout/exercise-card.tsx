@@ -7,6 +7,7 @@ import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { ExerciseLogWithDetails, ExerciseSet } from "@/types";
 import { YoutubeThumbnail } from "./youtube-thumbnail";
 import { usePreviousSets } from "@/hooks/use-workout-session";
+import { useWorkout } from "@/context/workout-context";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,7 +47,8 @@ export function ExerciseCard({
   const config = MUSCLE_GROUP_CONFIG[exercise.muscleGroup];
   const [videoOpen, setVideoOpen] = useState(false);
   const videoId = extractVideoId(exercise.thumbnailUrl);
-  const { data: previous } = usePreviousSets(exercise.id);
+  const { viewDate } = useWorkout();
+  const { data: previous } = usePreviousSets(exercise.id, viewDate);
 
   return (
     <>
@@ -71,7 +73,7 @@ export function ExerciseCard({
             <h3 className="font-semibold text-sm leading-tight">{exercise.name}</h3>
             {previous ? (
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                {formatDate(previous.date)} · {previous.daysAgo === 1 ? "yesterday" : `${previous.daysAgo}d ago`}
+                Last : {formatDate(previous.date)} ({previous.daysAgo === 1 ? "yesterday" : `${previous.daysAgo}d ago`})
               </p>
             ) : null}
           </div>
@@ -93,7 +95,7 @@ export function ExerciseCard({
       </div>
 
       {previous && previous.sets.length > 0 && (
-        <div className="flex flex-wrap gap-2 opacity-35 pointer-events-none select-none">
+        <div className="flex gap-2 overflow-x-auto scrollbar-hide opacity-35 pointer-events-none select-none">
           {previous.sets.map((set) => (
             <SetChip key={set.id} set={set} />
           ))}

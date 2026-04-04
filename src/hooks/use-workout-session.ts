@@ -10,10 +10,13 @@ export type PreviousSetsResult = {
   sets: ExerciseSet[];
 } | null;
 
-export function usePreviousSets(exerciseId: string) {
+export function usePreviousSets(exerciseId: string, beforeDate?: string) {
   return useQuery<PreviousSetsResult>({
-    queryKey: ["previous-sets", exerciseId],
-    queryFn: () => apiFetch(`/api/exercises/${exerciseId}/previous-sets`),
+    queryKey: ["previous-sets", exerciseId, beforeDate ?? "today"],
+    queryFn: () =>
+      apiFetch(
+        `/api/exercises/${exerciseId}/previous-sets${beforeDate ? `?before=${beforeDate}` : ""}`
+      ),
     staleTime: 5 * 60 * 1000,
   });
 }
@@ -29,24 +32,26 @@ export function useActiveSession(date?: string) {
       apiFetch(`/api/workout-sessions${date ? `?date=${date}` : ""}`),
   });
 
-  const startSession = useMutation({
-    mutationFn: () =>
+  const createSession = useMutation({
+    mutationFn: (sessionDate?: string) =>
       apiFetch<WorkoutSessionWithDetails>("/api/workout-sessions", {
         method: "POST",
+        body: JSON.stringify({ date: sessionDate }),
       }),
     onSuccess: (data) => {
-      queryClient.setQueryData([...SESSION_BASE, "active"], data);
+      queryClient.setQueryData([...SESSION_BASE, date ?? "active"], data);
+      queryClient.invalidateQueries({ queryKey: ["calendar"] });
     },
   });
 
-  return { ...query, startSession };
+  return { ...query, createSession };
 }
 
-export function useAddExercise(sessionId: string | undefined) {
+export function useAddExercise() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (exerciseId: string) =>
+    mutationFn: ({ sessionId, exerciseId }: { sessionId: string; exerciseId: string }) =>
       apiFetch(`/api/workout-sessions/${sessionId}/exercises`, {
         method: "POST",
         body: JSON.stringify({ exerciseId }),

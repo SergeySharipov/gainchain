@@ -11,16 +11,18 @@ export async function GET(
 
   const { exerciseId } = await params;
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const beforeParam = req.nextUrl.searchParams.get("before");
+  const cutoff = beforeParam ? new Date(beforeParam + "T00:00:00") : new Date();
+  cutoff.setHours(0, 0, 0, 0);
 
   const log = await prisma.exerciseLog.findFirst({
     where: {
       exerciseId,
       session: {
         userId: userId!,
-        date: { lt: today },
+        date: { lt: cutoff },
       },
+      sets: { some: {} },
     },
     include: {
       sets: { orderBy: { setNumber: "asc" } },
@@ -38,8 +40,10 @@ export async function GET(
   const sessionDate = log.session.date;
   const sessionDay = new Date(sessionDate);
   sessionDay.setHours(0, 0, 0, 0);
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
   const daysAgo = Math.round(
-    (today.getTime() - sessionDay.getTime()) / (1000 * 60 * 60 * 24)
+    (now.getTime() - sessionDay.getTime()) / (1000 * 60 * 60 * 24)
   );
 
   return NextResponse.json({

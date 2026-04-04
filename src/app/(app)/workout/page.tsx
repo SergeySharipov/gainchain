@@ -1,14 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import {
-  useActiveSession,
-  useAddExercise,
-  useAddSet,
-  useUpdateSet,
-  useDeleteSet,
-  useDeleteExercise,
-} from "@/hooks/use-workout-session";
+import { WorkoutProvider, useWorkout } from "@/context/workout-context";
 import { WorkoutHeader } from "@/components/workout/workout-header";
 import { SessionSummary } from "@/components/workout/session-summary";
 import { MuscleGroupTabs } from "@/components/workout/muscle-group-tabs";
@@ -18,7 +11,6 @@ import { ExercisePickerSheet } from "@/components/workout/exercise-picker-sheet"
 import { SetEntrySheet } from "@/components/workout/set-entry-sheet";
 import { CalendarSheet } from "@/components/workout/calendar-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { localDateString } from "@/lib/utils";
 import type {
   ExerciseLogWithDetails,
   ExerciseSet,
@@ -26,14 +18,19 @@ import type {
   Difficulty,
 } from "@/types";
 
-export default function WorkoutPage() {
-  const [viewDate, setViewDate] = useState<string | undefined>(undefined);
-  const { data: session, isLoading, startSession } = useActiveSession(viewDate);
-  const addExercise = useAddExercise(session?.id);
-  const addSet = useAddSet(session?.id);
-  const updateSet = useUpdateSet(session?.id);
-  const deleteSet = useDeleteSet(session?.id);
-  const deleteExercise = useDeleteExercise(session?.id);
+function WorkoutPageContent() {
+  const {
+    viewDate,
+    selectDate,
+    session,
+    isLoading,
+    handleAddExercise,
+    addSet,
+    updateSet,
+    deleteSet,
+    deleteExercise,
+  } = useWorkout();
+
   const [pickerOpen, setPickerOpen] = useState(false);
   const [setEntryOpen, setSetEntryOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -54,19 +51,12 @@ export default function WorkoutPage() {
       )
     : session?.exerciseLogs;
 
-  const handleAddExercise = async (exerciseId: string) => {
-    if (!session) await startSession.mutateAsync();
-    addExercise.mutate(exerciseId);
-  };
-
-  // "+" on card → open sheet in create mode
   const handleOpenAddSet = (exerciseLog: ExerciseLogWithDetails) => {
     setActiveExerciseLog(exerciseLog);
     setTargetSet(null);
     setSetEntryOpen(true);
   };
 
-  // Tap completed chip → open sheet in edit mode
   const handleOpenEditSet = (
     exerciseLog: ExerciseLogWithDetails,
     set: ExerciseSet
@@ -121,11 +111,6 @@ export default function WorkoutPage() {
     [deleteSet, activeExerciseLog]
   );
 
-  const handleSelectDate = (date: string) => {
-    const todayStr = localDateString();
-    setViewDate(date === todayStr ? undefined : date);
-  };
-
   if (isLoading) {
     return (
       <div className="p-4 space-y-4">
@@ -163,10 +148,7 @@ export default function WorkoutPage() {
               Tap + to start your workout
             </p>
             <button
-              onClick={() => {
-                if (!session) startSession.mutate();
-                setPickerOpen(true);
-              }}
+              onClick={() => setPickerOpen(true)}
               className="px-6 py-2 rounded-full bg-cyan text-navy font-semibold text-sm"
             >
               Add First Exercise
@@ -185,12 +167,7 @@ export default function WorkoutPage() {
         )}
       </div>
 
-      <FabAddExercise
-        onClick={() => {
-          if (!session) startSession.mutate();
-          setPickerOpen(true);
-        }}
-      />
+      <FabAddExercise onClick={() => setPickerOpen(true)} />
 
       <ExercisePickerSheet
         open={pickerOpen}
@@ -212,9 +189,17 @@ export default function WorkoutPage() {
       <CalendarSheet
         open={calendarOpen}
         onOpenChange={setCalendarOpen}
-        onSelectDate={handleSelectDate}
+        onSelectDate={selectDate}
         selectedDate={viewDate}
       />
     </>
+  );
+}
+
+export default function WorkoutPage() {
+  return (
+    <WorkoutProvider>
+      <WorkoutPageContent />
+    </WorkoutProvider>
   );
 }

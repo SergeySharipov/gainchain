@@ -1,0 +1,85 @@
+"use client";
+
+import {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  type ReactNode,
+} from "react";
+import {
+  useActiveSession,
+  useAddExercise,
+  useAddSet,
+  useUpdateSet,
+  useDeleteSet,
+  useDeleteExercise,
+} from "@/hooks/use-workout-session";
+import { localDateString } from "@/lib/utils";
+import type { WorkoutSessionWithDetails } from "@/types";
+
+type WorkoutContextValue = {
+  viewDate: string | undefined;
+  selectDate: (date: string) => void;
+  session: WorkoutSessionWithDetails | null;
+  isLoading: boolean;
+  handleAddExercise: (exerciseId: string) => Promise<void>;
+  addSet: ReturnType<typeof useAddSet>;
+  updateSet: ReturnType<typeof useUpdateSet>;
+  deleteSet: ReturnType<typeof useDeleteSet>;
+  deleteExercise: ReturnType<typeof useDeleteExercise>;
+};
+
+const WorkoutContext = createContext<WorkoutContextValue | null>(null);
+
+export function WorkoutProvider({ children }: { children: ReactNode }) {
+  const [viewDate, setViewDate] = useState<string | undefined>(undefined);
+
+  const { data: session, isLoading, createSession } = useActiveSession(viewDate);
+  const addExercise = useAddExercise();
+  const addSet = useAddSet(session?.id);
+  const updateSet = useUpdateSet(session?.id);
+  const deleteSet = useDeleteSet(session?.id);
+  const deleteExercise = useDeleteExercise(session?.id);
+
+  const selectDate = useCallback((date: string) => {
+    const todayStr = localDateString();
+    setViewDate(date === todayStr ? undefined : date);
+  }, []);
+
+  const handleAddExercise = useCallback(
+    async (exerciseId: string) => {
+      let sessionId = session?.id;
+      if (!session) {
+        const newSession = await createSession.mutateAsync(viewDate);
+        sessionId = newSession.id;
+      }
+      addExercise.mutate({ sessionId: sessionId!, exerciseId });
+    },
+    [session, createSession, viewDate, addExercise]
+  );
+
+  return (
+    <WorkoutContext.Provider
+      value={{
+        viewDate,
+        selectDate,
+        session: session ?? null,
+        isLoading,
+        handleAddExercise,
+        addSet,
+        updateSet,
+        deleteSet,
+        deleteExercise,
+      }}
+    >
+      {children}
+    </WorkoutContext.Provider>
+  );
+}
+
+export function useWorkout() {
+  const ctx = useContext(WorkoutContext);
+  if (!ctx) throw new Error("useWorkout must be used within WorkoutProvider");
+  return ctx;
+}

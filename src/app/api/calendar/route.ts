@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { localDateString } from "@/lib/utils";
 
 export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
       ...new Set(session.exerciseLogs.map((l) => l.exercise.muscleGroup)),
     ];
     return {
-      date: session.date.toISOString().split("T")[0],
+      date: localDateString(session.date),
       muscleGroups,
       sessionId: session.id,
     };

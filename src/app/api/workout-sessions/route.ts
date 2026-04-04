@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { localDateString } from "@/lib/utils";
 
 export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
   const dateParam = req.nextUrl.searchParams.get("date");
-  const date = dateParam ? new Date(dateParam) : new Date();
+  // Append "T00:00:00" so the string is parsed as local time, not UTC
+  const date = dateParam ? new Date(dateParam + "T00:00:00") : new Date();
 
   const startOfDay = new Date(date);
   startOfDay.setHours(0, 0, 0, 0);
@@ -34,20 +36,23 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(session);
 }
 
-export async function POST() {
+export async function POST(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const endOfDay = new Date(today);
+  const body = await req.json().catch(() => ({}));
+  const dateParam = body.date as string | undefined;
+
+  const startOfDay = dateParam ? new Date(dateParam + "T00:00:00") : new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  const endOfDay = new Date(startOfDay);
   endOfDay.setHours(23, 59, 59, 999);
 
-  // Return existing session if one exists for today
+  // Return existing session if one exists for the target day
   const existing = await prisma.workoutSession.findFirst({
     where: {
       userId: userId!,
-      date: { gte: today, lte: endOfDay },
+      date: { gte: startOfDay, lte: endOfDay },
     },
     include: {
       exerciseLogs: {
@@ -60,7 +65,7 @@ export async function POST() {
   if (existing) return NextResponse.json(existing);
 
   const session = await prisma.workoutSession.create({
-    data: { userId: userId! },
+    data: { userId: userId!, date: startOfDay },
     include: {
       exerciseLogs: {
         include: { exercise: true, sets: true },
@@ -69,7 +74,7 @@ export async function POST() {
   });
 
   // Record gym day
-  const dateOnly = new Date(today.toISOString().split("T")[0]);
+  const dateOnly = new Date(localDateString(startOfDay) + "T00:00:00");
   await prisma.gymDay.upsert({
     where: { userId_date: { userId: userId!, date: dateOnly } },
     update: {},
