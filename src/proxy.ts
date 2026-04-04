@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const AUTH_PAGES = ["/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/login"];
+const AUTH_PAGES = [
+  "/sign-in",
+  "/sign-up",
+  "/forgot-password",
+  "/reset-password",
+];
 
 export function proxy(req: NextRequest) {
   const sessionToken =

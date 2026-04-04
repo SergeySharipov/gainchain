@@ -106,7 +106,10 @@ export default function ProfilePage() {
             <div className="text-[10px] text-muted-foreground">HEIGHT</div>
           </div>
           <div className="flex justify-center">
-            <Link href="/onboarding" className="text-muted-foreground hover:text-cyan">
+            <Link
+              href="/onboarding"
+              className="text-muted-foreground hover:text-cyan"
+            >
               <Pencil className="h-5 w-5" />
             </Link>
           </div>
@@ -193,7 +196,7 @@ export default function ProfilePage() {
       <Button
         variant="ghost"
         className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
-        onClick={() => signOut({ callbackUrl: "/login" })}
+        onClick={() => signOut({ callbackUrl: "/sign-in" })}
       >
         <LogOut className="h-4 w-4 mr-2" />
         Sign Out
