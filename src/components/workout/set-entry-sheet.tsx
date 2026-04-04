@@ -39,7 +39,7 @@ export function SetEntrySheet({
     setId?: string;
     weight: number;
     reps: number;
-    difficulty: Difficulty;
+    difficulty?: Difficulty | null;
   }) => void;
   onDelete?: (setId: string) => void;
   isPending: boolean;
@@ -69,13 +69,13 @@ export function SetEntrySheet({
     }
   }, [open, exerciseLog, isEditMode, targetSet]);
 
-  const handleSave = () => {
-    if (!difficulty) return;
+  const handleSave = (planned?: boolean) => {
+    if (!planned && !difficulty) return;
     onSave({
       setId: targetSet?.id,
       weight,
       reps,
-      difficulty,
+      difficulty: planned ? null : difficulty,
     });
   };
 
@@ -172,7 +172,7 @@ export function SetEntrySheet({
             {DIFFICULTIES.map((d) => (
               <button
                 key={d.value}
-                onClick={() => setDifficulty(d.value)}
+                onClick={() => setDifficulty(difficulty === d.value ? null : d.value)}
                 className={cn(
                   "px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all",
                   difficulty === d.value
@@ -197,10 +197,10 @@ export function SetEntrySheet({
               </Button>
               <Button
                 className="flex-1 bg-cyan text-navy hover:bg-cyan/90 font-bold disabled:opacity-40"
-                onClick={handleSave}
-                disabled={isPending || !difficulty}
+                onClick={() => handleSave(!difficulty)}
+                disabled={isPending}
               >
-                {isPending ? "SAVING..." : isEditMode ? "SAVE" : "COMPLETE SET"}
+                {isPending ? "SAVING..." : difficulty ? (isEditMode && targetSet?.completed ? "SAVE" : "COMPLETE SET") : "PLAN SET"}
               </Button>
             </div>
             {isEditMode && onDelete && (

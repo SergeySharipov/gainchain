@@ -30,12 +30,12 @@ export async function GET(req: NextRequest) {
   const history = items.map((session) => {
     const exerciseCount = session.exerciseLogs.length;
     const setCount = session.exerciseLogs.reduce(
-      (acc, log) => acc + log.sets.length,
+      (acc, log) => acc + log.sets.filter((s) => s.completed).length,
       0
     );
     const totalVolume = session.exerciseLogs.reduce(
       (acc, log) =>
-        acc + log.sets.reduce((s, set) => s + (set.weight ?? 0) * (set.reps ?? 0), 0),
+        acc + log.sets.filter((s) => s.completed).reduce((s, set) => s + (set.weight ?? 0) * (set.reps ?? 0), 0),
       0
     );
     const muscleGroups = [

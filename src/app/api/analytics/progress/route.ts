@@ -38,7 +38,7 @@ export async function GET() {
     weeks[key].sessions++;
 
     session.exerciseLogs.forEach((log) => {
-      log.sets.forEach((set) => {
+      log.sets.filter((s) => s.completed).forEach((set) => {
         weeks[key].volume += (set.weight ?? 0) * (set.reps ?? 0);
         weeks[key].sets++;
       });

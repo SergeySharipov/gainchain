@@ -42,7 +42,7 @@ export function useAddExercise(sessionId: string | undefined) {
   });
 }
 
-// Create a new completed set directly
+// Create a new set (completed or planned)
 export function useAddSet(sessionId: string | undefined) {
   const queryClient = useQueryClient();
 
@@ -56,7 +56,7 @@ export function useAddSet(sessionId: string | undefined) {
       exerciseLogId: string;
       weight: number;
       reps: number;
-      difficulty: string;
+      difficulty?: string | null;
     }) =>
       apiFetch(
         `/api/workout-sessions/${sessionId}/exercises/${exerciseLogId}/sets`,
@@ -87,7 +87,7 @@ export function useUpdateSet(sessionId: string | undefined) {
       setId: string;
       weight: number;
       reps: number;
-      difficulty: string;
+      difficulty?: string | null;
     }) =>
       apiFetch(
         `/api/workout-sessions/${sessionId}/exercises/${exerciseLogId}/sets`,

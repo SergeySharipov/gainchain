@@ -84,7 +84,7 @@ export default function WorkoutPage() {
       setId?: string;
       weight: number;
       reps: number;
-      difficulty: Difficulty;
+      difficulty?: Difficulty | null;
     }) => {
       if (!activeExerciseLog) return;
 
@@ -107,7 +107,7 @@ export default function WorkoutPage() {
         });
         if (result && typeof result === "object" && "btcEarned" in result) {
           const r = result as { btcEarned: number; multiplier: number };
-          triggerReward(r.btcEarned, r.multiplier);
+          if (r.btcEarned > 0) triggerReward(r.btcEarned, r.multiplier);
         }
       }
 

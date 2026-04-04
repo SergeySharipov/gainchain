@@ -81,15 +81,13 @@ export function ExerciseCard({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {sets
-          .filter((s) => s.completed)
-          .map((set) => (
-            <SetChip
-              key={set.id}
-              set={set}
-              onClick={() => onCompleteSet(set)}
-            />
-          ))}
+        {sets.map((set) => (
+          <SetChip
+            key={set.id}
+            set={set}
+            onClick={() => onCompleteSet(set)}
+          />
+        ))}
         <AddSetChip onClick={onAddPlannedSet} />
       </div>
     </div>

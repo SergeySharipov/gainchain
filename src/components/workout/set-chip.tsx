@@ -17,12 +17,15 @@ export function SetChip({
   set: ExerciseSet;
   onClick?: () => void;
 }) {
+  const isPlanned = !set.completed;
   return (
     <button
       onClick={onClick}
       className={cn(
-        "flex flex-col items-center px-3 py-1.5 rounded-lg border bg-white/[0.03] transition-colors hover:bg-white/[0.06]",
-        difficultyColors[set.difficulty ?? ""] ?? "border-glass-border",
+        "flex flex-col items-center px-3 py-1.5 rounded-lg border transition-colors hover:bg-white/[0.06]",
+        isPlanned
+          ? "border-dashed border-glass-border bg-transparent text-muted-foreground opacity-60"
+          : cn("bg-white/[0.03]", difficultyColors[set.difficulty ?? ""] ?? "border-glass-border"),
       )}
     >
       <span className="font-mono text-xs font-bold">

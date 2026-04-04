@@ -36,8 +36,9 @@ export async function GET() {
     session.exerciseLogs.forEach((log) => {
       const group = log.exercise.muscleGroup;
       if (volumeByGroup[group]) {
-        volumeByGroup[group].sets += log.sets.length;
-        volumeByGroup[group].volume += log.sets.reduce(
+        const completedSets = log.sets.filter((s) => s.completed);
+        volumeByGroup[group].sets += completedSets.length;
+        volumeByGroup[group].volume += completedSets.reduce(
           (acc, s) => acc + (s.weight ?? 0) * (s.reps ?? 0),
           0
         );
