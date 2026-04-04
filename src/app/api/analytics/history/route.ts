@@ -49,7 +49,6 @@ export async function GET(req: NextRequest) {
       exerciseCount,
       setCount,
       totalVolume: Math.round(totalVolume),
-      totalBTCEarned: session.totalBTCEarned,
       muscleGroups,
     };
   });

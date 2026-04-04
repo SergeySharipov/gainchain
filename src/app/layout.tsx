@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "GainChain — Train. Earn. Evolve.",
-  description: "AI-powered gym tracking with BTC rewards",
+  description: "AI-powered gym tracking",
 };
 
 export const viewport: Viewport = {

@@ -1,5 +1,0 @@
--- AlterTable
-ALTER TABLE "ExerciseSet" ADD COLUMN     "completed" BOOLEAN NOT NULL DEFAULT false,
-ALTER COLUMN "weight" DROP NOT NULL,
-ALTER COLUMN "reps" DROP NOT NULL,
-ALTER COLUMN "difficulty" DROP NOT NULL;

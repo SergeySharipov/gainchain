@@ -4,7 +4,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 // ── Auth.js models ──────────────────────────────────────────
@@ -23,9 +22,6 @@ model User {
   age      Int?
   weightKg Float?
   heightCm Float?
-
-  // Gamification
-  totalBTC Int @default(0)
 
   // Settings stored as JSON: { showAICoach: bool, weightUnit: "lb"|"kg" }
   settings Json @default("{\"showAICoach\":true,\"weightUnit\":\"lb\"}")
@@ -109,7 +105,6 @@ model WorkoutSession {
   userId         String
   date           DateTime  @default(now())
   duration       Int?
-  totalBTCEarned Int       @default(0)
   completedAt    DateTime?
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -140,7 +135,6 @@ model ExerciseSet {
   difficulty    Difficulty?
   completed     Boolean     @default(false)
   timestamp     DateTime    @default(now())
-  btcEarned     Int         @default(0)
 
   exerciseLog ExerciseLog @relation(fields: [exerciseLogId], references: [id], onDelete: Cascade)
 

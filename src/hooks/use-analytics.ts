@@ -25,7 +25,6 @@ type HistoryItem = {
   exerciseCount: number;
   setCount: number;
   totalVolume: number;
-  totalBTCEarned: number;
   muscleGroups: string[];
 };
 

@@ -47,7 +47,7 @@ export default function LoginPage() {
         </div>
 
         <p className="text-xs text-muted-foreground">
-          AI-powered gym tracking with BTC rewards
+          AI-powered gym tracking
         </p>
       </div>
     </div>

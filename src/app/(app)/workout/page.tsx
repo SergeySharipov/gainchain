@@ -18,7 +18,6 @@ import { FabAddExercise } from "@/components/workout/fab-add-exercise";
 import { ExercisePickerSheet } from "@/components/workout/exercise-picker-sheet";
 import { SetEntrySheet } from "@/components/workout/set-entry-sheet";
 import { CalendarSheet } from "@/components/workout/calendar-sheet";
-import { CoinBurst, useBTCReward } from "@/components/btc/coin-burst";
 import { Skeleton } from "@/components/ui/skeleton";
 import type {
   ExerciseLogWithDetails,
@@ -35,8 +34,6 @@ export default function WorkoutPage() {
   const deleteSet = useDeleteSet(session?.id);
   const deleteExercise = useDeleteExercise(session?.id);
   const copySession = useCopySession();
-  const { reward, triggerReward, clearReward } = useBTCReward();
-
   const [pickerOpen, setPickerOpen] = useState(false);
   const [setEntryOpen, setSetEntryOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -89,7 +86,6 @@ export default function WorkoutPage() {
       if (!activeExerciseLog) return;
 
       if (data.setId) {
-        // Edit mode
         await updateSet.mutateAsync({
           exerciseLogId: activeExerciseLog.id,
           setId: data.setId,
@@ -98,23 +94,18 @@ export default function WorkoutPage() {
           difficulty: data.difficulty,
         });
       } else {
-        // Create mode
-        const result = await addSet.mutateAsync({
+        await addSet.mutateAsync({
           exerciseLogId: activeExerciseLog.id,
           weight: data.weight,
           reps: data.reps,
           difficulty: data.difficulty,
         });
-        if (result && typeof result === "object" && "btcEarned" in result) {
-          const r = result as { btcEarned: number; multiplier: number };
-          if (r.btcEarned > 0) triggerReward(r.btcEarned, r.multiplier);
-        }
       }
 
       setSetEntryOpen(false);
       setTargetSet(null);
     },
-    [addSet, updateSet, activeExerciseLog, triggerReward]
+    [addSet, updateSet, activeExerciseLog]
   );
 
   const handleDeleteSet = useCallback(
@@ -221,8 +212,6 @@ export default function WorkoutPage() {
         onOpenChange={setCalendarOpen}
         onSelectSession={handleCopySession}
       />
-
-      <CoinBurst reward={reward} onComplete={clearReward} />
     </>
   );
 }

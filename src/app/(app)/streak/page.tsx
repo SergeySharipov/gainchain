@@ -4,8 +4,7 @@ import { useStreak } from "@/hooks/use-streak";
 import { WeekTracker } from "@/components/streak/week-tracker";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
-import { getStreakMultiplier } from "@/lib/btc-rewards";
-import { Flame, Zap, Info } from "lucide-react";
+import { Flame, Info } from "lucide-react";
 
 export default function StreakPage() {
   const { data, isLoading } = useStreak();
@@ -26,7 +25,6 @@ export default function StreakPage() {
     meetsWeeklyGoal: false,
   };
 
-  const multiplier = getStreakMultiplier(streak.daysThisWeek);
   const goalProgress = Math.min((streak.daysThisWeek / 3) * 100, 100);
 
   return (
@@ -63,20 +61,6 @@ export default function StreakPage() {
             <span>Goal met this week!</span>
           </div>
         )}
-      </div>
-
-      {/* Multiplier */}
-      <div className="glass rounded-xl p-5 space-y-2">
-        <div className="flex items-center gap-2">
-          <Zap className="h-5 w-5 text-amber" />
-          <h3 className="font-semibold text-sm">Streak Multiplier</h3>
-        </div>
-        <div className="font-mono text-3xl font-bold text-amber">
-          {multiplier}x
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Applied to all BTC rewards this week
-        </p>
       </div>
 
       {/* Huberman Tip */}

@@ -88,9 +88,6 @@ export default function AnalyticsPage() {
                     day: "numeric",
                   })}
                 </span>
-                <span className="font-mono text-xs text-amber">
-                  +{item.totalBTCEarned} BTC
-                </span>
               </div>
               <div className="flex gap-2 flex-wrap">
                 {item.muscleGroups.map((mg) => (

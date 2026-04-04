@@ -3,10 +3,8 @@
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { useSession, signOut } from "next-auth/react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { getLevelInfo } from "@/lib/btc-rewards";
 import Link from "next/link";
 import { LogOut, Trophy, Pencil } from "lucide-react";
 const ACHIEVEMENTS = [
@@ -32,7 +30,7 @@ const ACHIEVEMENTS = [
     type: "hypertrophy_god",
     label: "Hypertrophy God",
     icon: "💎",
-    desc: "Earn 2000+ BTC",
+    desc: "Complete 500 total sets",
   },
   {
     type: "century_sets",
@@ -63,8 +61,6 @@ export default function ProfilePage() {
     );
   }
 
-  const totalBTC = profile?.totalBTC ?? 0;
-  const levelInfo = getLevelInfo(totalBTC);
   const userAchievements = profile?.achievements ?? [];
   const unlockedTypes = new Set(
     userAchievements.map((a: { type: string }) => a.type),
@@ -114,30 +110,6 @@ export default function ProfilePage() {
               <Pencil className="h-5 w-5" />
             </Link>
           </div>
-        </div>
-      </div>
-
-      {/* BTC Balance */}
-      <div className="glass rounded-xl p-5 space-y-3 border border-amber/20">
-        <div className="text-center">
-          <div className="text-xs text-amber/70 font-bold uppercase tracking-wider">
-            GAINCHAIN BTC
-          </div>
-          <div className="font-mono text-4xl font-bold text-amber mt-1">
-            {totalBTC.toLocaleString()}
-          </div>
-        </div>
-
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-violet font-semibold">
-              Lv.{levelInfo.level} {levelInfo.title}
-            </span>
-            <span className="text-muted-foreground font-mono">
-              {levelInfo.currentXP}/{levelInfo.xpForNextLevel}
-            </span>
-          </div>
-          <Progress value={levelInfo.progress} className="h-2" />
         </div>
       </div>
 

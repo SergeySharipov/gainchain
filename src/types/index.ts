@@ -28,7 +28,6 @@ export type SessionSummary = {
   exerciseCount: number;
   setCount: number;
   totalVolume: number;
-  totalBTC: number;
 };
 
 export type CalendarDay = {
