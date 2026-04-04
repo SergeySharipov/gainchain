@@ -22,6 +22,7 @@ export function usePreviousSets(exerciseId: string, beforeDate?: string) {
 }
 
 const SESSION_BASE = "workout-session";
+const CALENDAR_BASE = "calendar";
 
 export function useActiveSession(date?: string) {
   const queryClient = useQueryClient();
@@ -40,7 +41,7 @@ export function useActiveSession(date?: string) {
       }),
     onSuccess: (data) => {
       queryClient.setQueryData([SESSION_BASE, date ?? "active"], data);
-      queryClient.invalidateQueries({ queryKey: ["calendar"] });
+      queryClient.invalidateQueries({ queryKey: [CALENDAR_BASE] });
     },
   });
 
@@ -64,7 +65,7 @@ export function useAddExercise() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
-      queryClient.invalidateQueries({ queryKey: ["calendar"] });
+      queryClient.invalidateQueries({ queryKey: [CALENDAR_BASE] });
     },
   });
 }
