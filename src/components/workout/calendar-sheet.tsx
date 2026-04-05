@@ -23,6 +23,11 @@ const DOT_COLORS: Record<MuscleGroup, string> = {
   LEGS: "bg-muscle-legs",
   SHOULDERS: "bg-muscle-shoulders",
   ABS: "bg-muscle-abs",
+  TRICEPS: "bg-muscle-triceps",
+  CALVES: "bg-muscle-calves",
+  FOREARMS: "bg-muscle-forearms",
+  TRAPS: "bg-muscle-traps",
+  CARDIO: "bg-muscle-cardio",
 };
 
 function getDaysInMonth(year: number, month: number) {

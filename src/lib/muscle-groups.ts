@@ -51,6 +51,41 @@ export const MUSCLE_GROUP_CONFIG: Record<MuscleGroup, MuscleGroupConfig> = {
     borderColor: "border-muscle-abs",
     ringColor: "ring-muscle-abs",
   },
+  TRICEPS: {
+    label: "Triceps",
+    color: "text-muscle-triceps",
+    bgColor: "bg-muscle-triceps",
+    borderColor: "border-muscle-triceps",
+    ringColor: "ring-muscle-triceps",
+  },
+  CALVES: {
+    label: "Calves",
+    color: "text-muscle-calves",
+    bgColor: "bg-muscle-calves",
+    borderColor: "border-muscle-calves",
+    ringColor: "ring-muscle-calves",
+  },
+  FOREARMS: {
+    label: "Forearms",
+    color: "text-muscle-forearms",
+    bgColor: "bg-muscle-forearms",
+    borderColor: "border-muscle-forearms",
+    ringColor: "ring-muscle-forearms",
+  },
+  TRAPS: {
+    label: "Traps",
+    color: "text-muscle-traps",
+    bgColor: "bg-muscle-traps",
+    borderColor: "border-muscle-traps",
+    ringColor: "ring-muscle-traps",
+  },
+  CARDIO: {
+    label: "Cardio",
+    color: "text-muscle-cardio",
+    bgColor: "bg-muscle-cardio",
+    borderColor: "border-muscle-cardio",
+    ringColor: "ring-muscle-cardio",
+  },
 };
 
 export const MUSCLE_TARGETS: Record<MuscleGroup, number> = {
@@ -60,6 +95,11 @@ export const MUSCLE_TARGETS: Record<MuscleGroup, number> = {
   LEGS: 14,
   SHOULDERS: 10,
   ABS: 8,
+  TRICEPS: 0,
+  CALVES: 0,
+  FOREARMS: 0,
+  TRAPS: 0,
+  CARDIO: 0,
 };
 
 export const ALL_MUSCLE_GROUPS: MuscleGroup[] = [
@@ -69,4 +109,9 @@ export const ALL_MUSCLE_GROUPS: MuscleGroup[] = [
   "LEGS",
   "SHOULDERS",
   "ABS",
+  "TRICEPS",
+  "CALVES",
+  "FOREARMS",
+  "TRAPS",
+  "CARDIO",
 ];

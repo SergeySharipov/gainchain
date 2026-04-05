@@ -31,6 +31,11 @@
   --color-muscle-legs: #22c55e;
   --color-muscle-shoulders: #a855f7;
   --color-muscle-abs: #eab308;
+  --color-muscle-triceps: #06b6d4;
+  --color-muscle-calves: #84cc16;
+  --color-muscle-forearms: #f43f5e;
+  --color-muscle-traps: #8b5cf6;
+  --color-muscle-cardio: #ec4899;
 
   /* shadcn mappings */
   --color-sidebar-ring: var(--sidebar-ring);
