@@ -7,11 +7,9 @@ import { localDateString } from "@/lib/utils";
 import { TIMINGS } from "@/constants";
 
 export function WorkoutHeader({
-  sessionStartTime,
   onCalendarClick,
   viewDate,
 }: {
-  sessionStartTime?: Date | null;
   onCalendarClick?: () => void;
   viewDate?: string;
 }) {

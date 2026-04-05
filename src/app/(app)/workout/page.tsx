@@ -125,7 +125,6 @@ function WorkoutPageContent() {
   return (
     <>
       <WorkoutHeader
-        sessionStartTime={session?.date ? new Date(session.date) : null}
         onCalendarClick={() => setCalendarOpen(true)}
         viewDate={viewDate}
       />
