@@ -34,7 +34,7 @@
   --color-muscle-triceps: #06b6d4;
   --color-muscle-calves: #84cc16;
   --color-muscle-forearms: #ec4899;
-  --color-muscle-traps: #8b5cf6;
+  --color-muscle-traps: #14b8a6;
   --color-muscle-cardio: #6b7280;
 
   /* shadcn mappings */
@@ -144,10 +144,10 @@
 .bg-muscle-forearms { background-color: #ec4899; }
 .border-muscle-forearms { border-color: #ec4899; }
 .ring-muscle-forearms { --tw-ring-color: #ec4899; }
-.text-muscle-traps { color: #8b5cf6; }
-.bg-muscle-traps { background-color: #8b5cf6; }
-.border-muscle-traps { border-color: #8b5cf6; }
-.ring-muscle-traps { --tw-ring-color: #8b5cf6; }
+.text-muscle-traps { color: #14b8a6; }
+.bg-muscle-traps { background-color: #14b8a6; }
+.border-muscle-traps { border-color: #14b8a6; }
+.ring-muscle-traps { --tw-ring-color: #14b8a6; }
 .text-muscle-cardio { color: #6b7280; }
 .bg-muscle-cardio { background-color: #6b7280; }
 .border-muscle-cardio { border-color: #6b7280; }
