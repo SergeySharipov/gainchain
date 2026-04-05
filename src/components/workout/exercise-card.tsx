@@ -41,7 +41,7 @@ export function ExerciseCard({
 
   return (
     <>
-      <div className="glass rounded-xl px-4 pt-2 pb-4 space-y-2">
+      <div className="glass rounded-xl p-2 space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
