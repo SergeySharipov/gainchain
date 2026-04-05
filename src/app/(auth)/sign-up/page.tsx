@@ -7,6 +7,7 @@ import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ROUTES, VALIDATION } from "@/constants";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export default function SignUpPage() {
     e.preventDefault();
     setError("");
 
-    if (password.length < 8) {
+    if (password.length < VALIDATION.PASSWORD_MIN_LENGTH) {
       setError("Password must be at least 8 characters.");
       return;
     }
@@ -51,9 +52,9 @@ export default function SignUpPage() {
     setLoading(false);
 
     if (result?.error) {
-      router.push("/sign-in");
+      router.push(ROUTES.SIGN_IN);
     } else {
-      router.push("/onboarding");
+      router.push(ROUTES.ONBOARDING);
       router.refresh();
     }
   }
@@ -136,7 +137,7 @@ export default function SignUpPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => signIn("google", { callbackUrl: "/onboarding" })}
+            onClick={() => signIn("google", { callbackUrl: ROUTES.ONBOARDING })}
             className="w-full border-glass-border h-11"
           >
             Continue with Google

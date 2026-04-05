@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Brain } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { apiFetch } from "@/lib/api-client";
+import { TIMINGS } from "@/constants";
 
 export function CoachCard({
   exerciseName,
@@ -53,14 +54,14 @@ export function CoachCard({
       setDisplayedText(message.slice(0, i + 1));
       i++;
       if (i >= message.length) clearInterval(interval);
-    }, 20);
+    }, TIMINGS.COACH_TYPEWRITER_MS);
     return () => clearInterval(interval);
   }, [message]);
 
   // Auto-dismiss after 10 seconds
   useEffect(() => {
     if (visible && message) {
-      const timer = setTimeout(onDismiss, 10000);
+      const timer = setTimeout(onDismiss, TIMINGS.COACH_AUTO_DISMISS_MS);
       return () => clearTimeout(timer);
     }
   }, [visible, message, onDismiss]);

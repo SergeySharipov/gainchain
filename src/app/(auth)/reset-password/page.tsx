@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { VALIDATION, TIMINGS, ROUTES } from "@/constants";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -38,7 +39,7 @@ function ResetPasswordForm() {
     e.preventDefault();
     setError("");
 
-    if (password.length < 8) {
+    if (password.length < VALIDATION.PASSWORD_MIN_LENGTH) {
       setError("Password must be at least 8 characters.");
       return;
     }
@@ -64,7 +65,7 @@ function ResetPasswordForm() {
     }
 
     setSuccess(true);
-    setTimeout(() => router.push("/sign-in"), 1500);
+    setTimeout(() => router.push(ROUTES.SIGN_IN), TIMINGS.REDIRECT_DELAY_MS);
   }
 
   if (success) {

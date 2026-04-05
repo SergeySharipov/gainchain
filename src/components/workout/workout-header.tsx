@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Menu, Timer, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { localDateString } from "@/lib/utils";
+import { TIMINGS } from "@/constants";
 
 export function WorkoutHeader({
   sessionStartTime,
@@ -30,7 +31,7 @@ export function WorkoutHeader({
     if (!timerRunning) return;
     const interval = setInterval(() => {
       setElapsed((e) => e + 1);
-    }, 1000);
+    }, TIMINGS.TIMER_INTERVAL_MS);
     return () => clearInterval(interval);
   }, [timerRunning]);
 

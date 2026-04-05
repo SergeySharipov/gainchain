@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import { TIMINGS } from "@/constants";
 
 export function extractVideoId(
   thumbnailUrl: string | null | undefined,
@@ -35,8 +36,8 @@ export function YoutubeThumbnail({
   useEffect(() => {
     if (!videoId) return;
     const interval = setInterval(() => {
-      setFrame((f) => (f % 3) + 1);
-    }, 800);
+      setFrame((f) => (f % TIMINGS.THUMBNAIL_FRAME_COUNT) + 1);
+    }, TIMINGS.THUMBNAIL_ROTATION_MS);
     return () => clearInterval(interval);
   }, [videoId]);
 

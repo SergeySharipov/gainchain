@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ROUTES } from "@/constants";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -31,7 +32,7 @@ export default function SignInPage() {
     if (result?.error) {
       setError("Invalid email or password.");
     } else {
-      router.push("/workout");
+      router.push(ROUTES.HOME);
       router.refresh();
     }
   }
@@ -110,7 +111,7 @@ export default function SignInPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => signIn("google", { callbackUrl: "/workout" })}
+            onClick={() => signIn("google", { callbackUrl: ROUTES.HOME })}
             className="w-full border-glass-border h-11"
           >
             Continue with Google

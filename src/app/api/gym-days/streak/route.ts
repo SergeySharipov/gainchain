@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { STREAK } from "@/constants";
 
 export async function GET() {
   const { error, userId } = await requireAuth();
@@ -8,9 +9,9 @@ export async function GET() {
 
   const now = new Date();
 
-  // Get all gym days in the last 60 days for streak calculation
+  // Get all gym days in the last STREAK.LOOKBACK_DAYS for streak calculation
   const sixtyDaysAgo = new Date(now);
-  sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
+  sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - STREAK.LOOKBACK_DAYS);
 
   const gymDays = await prisma.gymDay.findMany({
     where: {
@@ -42,7 +43,7 @@ export async function GET() {
   let currentStreak = 0;
   const gymDayDates = gymDays.map((gd) => new Date(gd.date));
 
-  for (let weekOffset = 0; weekOffset < 8; weekOffset++) {
+  for (let weekOffset = 0; weekOffset < STREAK.MAX_WEEKS; weekOffset++) {
     const weekStart = new Date(startOfWeek);
     weekStart.setDate(weekStart.getDate() - weekOffset * 7);
     const weekEnd = new Date(weekStart);
@@ -52,7 +53,7 @@ export async function GET() {
       (d) => d >= weekStart && d <= weekEnd
     ).length;
 
-    if (daysInWeek >= 3) {
+    if (daysInWeek >= STREAK.WEEKLY_GOAL) {
       currentStreak++;
     } else if (weekOffset > 0) {
       break;
@@ -63,7 +64,7 @@ export async function GET() {
     weekDays,
     daysThisWeek,
     currentStreak,
-    meetsWeeklyGoal: daysThisWeek >= 3,
+    meetsWeeklyGoal: daysThisWeek >= STREAK.WEEKLY_GOAL,
     gymDaysCount: gymDays.length,
   });
 }

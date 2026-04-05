@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
 import type { WorkoutSessionWithDetails, ExerciseSet } from "@/types";
+import { QUERY_CONFIG } from "@/constants";
 
 export type PreviousSetsResult = {
   date: string;
@@ -17,7 +18,7 @@ export function usePreviousSets(exerciseId: string, beforeDate?: string) {
       apiFetch(
         `/api/exercises/${exerciseId}/previous-sets${beforeDate ? `?before=${beforeDate}` : ""}`,
       ),
-    staleTime: 5 * 60 * 1000,
+    staleTime: QUERY_CONFIG.GC_TIME,
   });
 }
 

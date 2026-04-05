@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { VALIDATION, ROUTES } from "@/constants";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -34,22 +35,22 @@ export default function OnboardingPage() {
     const weightNum = parseFloat(weightKg);
     const heightNum = parseFloat(heightCm);
 
-    if (!ageNum || ageNum < 10 || ageNum > 100) {
+    if (!ageNum || ageNum < VALIDATION.AGE_MIN || ageNum > VALIDATION.AGE_MAX) {
       setError("Enter a valid age.");
       return;
     }
-    if (!weightNum || weightNum < 20 || weightNum > 300) {
+    if (!weightNum || weightNum < VALIDATION.WEIGHT_KG_MIN || weightNum > VALIDATION.WEIGHT_KG_MAX) {
       setError("Enter a valid weight in kg.");
       return;
     }
-    if (!heightNum || heightNum < 100 || heightNum > 250) {
+    if (!heightNum || heightNum < VALIDATION.HEIGHT_CM_MIN || heightNum > VALIDATION.HEIGHT_CM_MAX) {
       setError("Enter a valid height in cm.");
       return;
     }
 
     const isEditing = !!profile?.age;
     await updateProfile.mutateAsync({ age: ageNum, weightKg: weightNum, heightCm: heightNum });
-    router.push(isEditing ? "/profile" : "/workout");
+    router.push(isEditing ? ROUTES.PROFILE : ROUTES.HOME);
   }
 
   if (isLoading) return null;
@@ -79,8 +80,8 @@ export default function OnboardingPage() {
                 placeholder="e.g. 25"
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
-                min={10}
-                max={100}
+                min={VALIDATION.AGE_MIN}
+                max={VALIDATION.AGE_MAX}
                 required
               />
             </div>
@@ -93,8 +94,8 @@ export default function OnboardingPage() {
                 placeholder="e.g. 75"
                 value={weightKg}
                 onChange={(e) => setWeightKg(e.target.value)}
-                min={20}
-                max={300}
+                min={VALIDATION.WEIGHT_KG_MIN}
+                max={VALIDATION.WEIGHT_KG_MAX}
                 step={0.1}
                 required
               />
@@ -108,8 +109,8 @@ export default function OnboardingPage() {
                 placeholder="e.g. 175"
                 value={heightCm}
                 onChange={(e) => setHeightCm(e.target.value)}
-                min={100}
-                max={250}
+                min={VALIDATION.HEIGHT_CM_MIN}
+                max={VALIDATION.HEIGHT_CM_MAX}
                 required
               />
             </div>
@@ -128,7 +129,7 @@ export default function OnboardingPage() {
 
             {profile?.age && (
               <Link
-                href="/profile"
+                href={ROUTES.PROFILE}
                 className="block text-center text-sm text-muted-foreground hover:text-foreground"
               >
                 Cancel

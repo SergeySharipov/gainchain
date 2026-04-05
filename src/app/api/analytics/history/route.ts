@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { ANALYTICS } from "@/constants";
 
 export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const limit = parseInt(req.nextUrl.searchParams.get("limit") ?? "10");
+  const limit = parseInt(req.nextUrl.searchParams.get("limit") ?? String(ANALYTICS.HISTORY_DEFAULT_LIMIT));
   const cursor = req.nextUrl.searchParams.get("cursor");
 
   const sessions = await prisma.workoutSession.findMany({

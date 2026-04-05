@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { sendPasswordResetEmail } from "@/lib/email";
+import { TIMINGS } from "@/constants";
 
 export async function POST(req: NextRequest) {
   try {
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
     await prisma.passwordResetToken.deleteMany({ where: { userId: user.id } });
 
     const token = crypto.randomBytes(32).toString("hex");
-    const expires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+    const expires = new Date(Date.now() + TIMINGS.PASSWORD_RESET_EXPIRES_MS);
 
     await prisma.passwordResetToken.create({
       data: { token, userId: user.id, expires },

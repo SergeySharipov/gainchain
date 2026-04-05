@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
+import { ANALYTICS } from "@/constants";
 
 type WeeklyVolumeData = {
   muscleGroup: string;
@@ -45,6 +46,6 @@ export function useProgress() {
 export function useWorkoutHistory() {
   return useQuery<{ items: HistoryItem[]; nextCursor: string | null }>({
     queryKey: ["analytics", "history"],
-    queryFn: () => apiFetch("/api/analytics/history?limit=20"),
+    queryFn: () => apiFetch(`/api/analytics/history?limit=${ANALYTICS.HISTORY_UI_LIMIT}`),
   });
 }

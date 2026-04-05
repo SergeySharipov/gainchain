@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-utils";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { AI_COACH } from "@/constants";
 
 const SYSTEM_PROMPT = `You are GainChain AI Coach — a concise, neuroscience-informed gym coach inspired by Andrew Huberman's principles. Keep responses to 1-2 sentences max.
 
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
   const { exerciseName, muscleGroup, setCount, repHistory } = body;
 
   const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+  const model = genAI.getGenerativeModel({ model: AI_COACH.MODEL });
 
   const result = await model.generateContent({
     contents: [
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
         ],
       },
     ],
-    generationConfig: { maxOutputTokens: 100 },
+    generationConfig: { maxOutputTokens: AI_COACH.MAX_OUTPUT_TOKENS },
   });
 
   const message = result.response.text();

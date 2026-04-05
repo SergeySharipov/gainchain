@@ -1,6 +1,7 @@
 "use client";
 
 import { useStreak } from "@/hooks/use-streak";
+import { STREAK } from "@/constants";
 import { WeekTracker } from "@/components/streak/week-tracker";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
@@ -25,7 +26,7 @@ export default function StreakPage() {
     meetsWeeklyGoal: false,
   };
 
-  const goalProgress = Math.min((streak.daysThisWeek / 3) * 100, 100);
+  const goalProgress = Math.min((streak.daysThisWeek / STREAK.WEEKLY_GOAL) * 100, 100);
 
   return (
     <div className="p-4 space-y-6">
@@ -52,7 +53,7 @@ export default function StreakPage() {
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-sm">Weekly Goal</h3>
           <span className="font-mono text-sm text-cyan">
-            {streak.daysThisWeek}/3 days
+            {streak.daysThisWeek}/{STREAK.WEEKLY_GOAL} days
           </span>
         </div>
         <Progress value={goalProgress} className="h-2" />

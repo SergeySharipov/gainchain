@@ -1,16 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { AUTH_COOKIES, ROUTES } from "@/constants";
 
 const AUTH_PAGES = [
-  "/sign-in",
-  "/sign-up",
-  "/forgot-password",
-  "/reset-password",
+  ROUTES.SIGN_IN,
+  ROUTES.SIGN_UP,
+  ROUTES.FORGOT_PASSWORD,
+  ROUTES.RESET_PASSWORD,
 ];
 
 export function proxy(req: NextRequest) {
   const sessionToken =
-    req.cookies.get("authjs.session-token")?.value ||
-    req.cookies.get("__Secure-authjs.session-token")?.value;
+    req.cookies.get(AUTH_COOKIES.SESSION_TOKEN)?.value ||
+    req.cookies.get(AUTH_COOKIES.SECURE_SESSION_TOKEN)?.value;
 
   const isLoggedIn = !!sessionToken;
   const { pathname } = req.nextUrl;
@@ -21,13 +22,13 @@ export function proxy(req: NextRequest) {
 
   if (isAuthPage) {
     if (isLoggedIn) {
-      return NextResponse.redirect(new URL("/workout", req.url));
+      return NextResponse.redirect(new URL(ROUTES.HOME, req.url));
     }
     return NextResponse.next();
   }
 
   if (!isLoggedIn) {
-    return NextResponse.redirect(new URL("/sign-in", req.url));
+    return NextResponse.redirect(new URL(ROUTES.SIGN_IN, req.url));
   }
 
   return NextResponse.next();
