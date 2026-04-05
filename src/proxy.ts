@@ -28,7 +28,9 @@ export function proxy(req: NextRequest) {
   }
 
   if (!isLoggedIn) {
-    return NextResponse.redirect(new URL(ROUTES.SIGN_IN, req.url));
+    const signInUrl = new URL(ROUTES.SIGN_IN, req.url);
+    signInUrl.searchParams.set("callbackUrl", pathname);
+    return NextResponse.redirect(signInUrl);
   }
 
   return NextResponse.next();
