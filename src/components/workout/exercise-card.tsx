@@ -128,7 +128,7 @@ export function ExerciseCard({
             <SheetHeader>
               <SheetTitle>{exercise.name}</SheetTitle>
             </SheetHeader>
-            <div className="px-4 pb-4">
+            <div className="px-4 pb-4 mb-8">
               <div
                 className="relative w-full"
                 style={{ paddingBottom: "56.25%" }}

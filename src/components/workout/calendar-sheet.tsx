@@ -66,18 +66,20 @@ export function CalendarSheet({
 
   const todayStr = localDateString(today);
 
-  const dayMap = new Map(
-    calendarDays.map((d) => [d.date, d])
-  );
+  const dayMap = new Map(calendarDays.map((d) => [d.date, d]));
 
   const prevMonth = () => {
-    if (month === 1) { setMonth(12); setYear(year - 1); }
-    else setMonth(month - 1);
+    if (month === 1) {
+      setMonth(12);
+      setYear(year - 1);
+    } else setMonth(month - 1);
   };
 
   const nextMonth = () => {
-    if (month === 12) { setMonth(1); setYear(year + 1); }
-    else setMonth(month + 1);
+    if (month === 12) {
+      setMonth(1);
+      setYear(year + 1);
+    } else setMonth(month + 1);
   };
 
   const handleDayClick = (day: number) => {
@@ -88,12 +90,15 @@ export function CalendarSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="bg-navy-light border-glass-border rounded-t-2xl h-[85vh]">
+      <SheetContent
+        side="bottom"
+        className="bg-navy-light border-glass-border rounded-t-2xl"
+      >
         <SheetHeader>
           <SheetTitle className="text-foreground">Calendar</SheetTitle>
         </SheetHeader>
 
-        <div className="space-y-4 mt-4">
+        <div className="space-y-4 mb-8">
           {/* Month Navigation */}
           <div className="flex items-center justify-between px-2">
             <Button variant="ghost" size="icon" onClick={prevMonth}>
@@ -110,14 +115,17 @@ export function CalendarSheet({
           {/* Day Headers */}
           <div className="grid grid-cols-7 text-center">
             {DAY_NAMES.map((d) => (
-              <div key={d} className="text-[10px] text-muted-foreground font-medium py-1">
+              <div
+                key={d}
+                className="text-xs text-muted-foreground font-medium py-1"
+              >
                 {d}
               </div>
             ))}
           </div>
 
           {/* Calendar Grid */}
-          <div className="grid grid-cols-7 gap-y-1">
+          <div className="grid grid-cols-7 gap-y-2">
             {/* Empty cells for offset */}
             {Array.from({ length: firstDay }).map((_, i) => (
               <div key={`empty-${i}`} />
@@ -136,20 +144,23 @@ export function CalendarSheet({
                   key={day}
                   onClick={() => handleDayClick(day)}
                   className={cn(
-                    "flex flex-col items-center justify-center py-1.5 rounded-lg transition-colors relative",
+                    "min-h-[43px] flex flex-col items-center py-2 rounded-lg transition-colors relative",
                     isSelected && "bg-cyan text-navy font-bold",
                     isToday && "ring-2 ring-cyan ring-inset",
-                    !isSelected && "hover:bg-white/5"
+                    !isSelected && "hover:bg-white/5",
                   )}
                 >
-                  <span className="text-sm">{day}</span>
-                  {/* Muscle group dots */}
+                  <span className="text-sm leading-none">{day}</span>
+                  {/* Muscle group dots — up to 4 per row */}
                   {entry && entry.muscleGroups.length > 0 && (
-                    <div className="flex gap-0.5 mt-0.5">
-                      {entry.muscleGroups.slice(0, 3).map((mg, idx) => (
+                    <div className="flex flex-wrap justify-center w-[30px] gap-0.5 mt-1.5">
+                      {entry.muscleGroups.map((mg, idx) => (
                         <div
                           key={idx}
-                          className={cn("w-1.5 h-1.5 rounded-full", DOT_COLORS[mg])}
+                          className={cn(
+                            "w-1.5 h-1.5 rounded-full",
+                            DOT_COLORS[mg],
+                          )}
                         />
                       ))}
                     </div>
