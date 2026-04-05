@@ -13,6 +13,13 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
             staleTime: QUERY_CONFIG.STALE_TIME,
             gcTime: QUERY_CONFIG.GC_TIME,
             refetchOnWindowFocus: false,
+            retry: 1,
+          },
+          mutations: {
+            retry: false,
+            onError: (error) => {
+              console.error("[mutation error]", error.message);
+            },
           },
         },
       })

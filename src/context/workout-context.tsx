@@ -54,7 +54,8 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
         const newSession = await createSession.mutateAsync(viewDate);
         sessionId = newSession.id;
       }
-      addExercise.mutate({ sessionId: sessionId!, exerciseId });
+      if (!sessionId) return;
+      await addExercise.mutateAsync({ sessionId, exerciseId });
     },
     [session, createSession, viewDate, addExercise]
   );

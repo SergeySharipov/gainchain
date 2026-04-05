@@ -6,17 +6,40 @@ export async function POST(req: NextRequest) {
   try {
     const { token, password } = await req.json();
 
-    if (!token) {
-      return NextResponse.json({ error: "Reset token is missing." }, { status: 400 });
+    if (!token || typeof token !== "string") {
+      return NextResponse.json(
+        { error: "Reset token is missing." },
+        { status: 400 }
+      );
     }
-    if (!password || password.length < 8) {
-      return NextResponse.json({ error: "Password must be at least 8 characters." }, { status: 400 });
+    if (!password || typeof password !== "string" || password.length < 8) {
+      return NextResponse.json(
+        { error: "Password must be at least 8 characters." },
+        { status: 400 }
+      );
+    }
+    if (password.length > 128) {
+      return NextResponse.json(
+        { error: "Password must be 128 characters or fewer." },
+        { status: 400 }
+      );
     }
 
-    const record = await prisma.passwordResetToken.findUnique({ where: { token } });
+    const record = await prisma.passwordResetToken.findUnique({
+      where: { token },
+    });
 
     if (!record || record.expires < new Date()) {
-      return NextResponse.json({ error: "This reset link is invalid or has expired." }, { status: 400 });
+      // Clean up expired token if it exists
+      if (record) {
+        await prisma.passwordResetToken
+          .delete({ where: { token } })
+          .catch(() => {});
+      }
+      return NextResponse.json(
+        { error: "This reset link is invalid or has expired." },
+        { status: 400 }
+      );
     }
 
     const hashed = await bcrypt.hash(password, 12);
@@ -26,11 +49,16 @@ export async function POST(req: NextRequest) {
         where: { id: record.userId },
         data: { password: hashed },
       }),
-      prisma.passwordResetToken.delete({ where: { token } }),
+      prisma.passwordResetToken.deleteMany({
+        where: { userId: record.userId },
+      }),
     ]);
 
     return NextResponse.json({ success: true });
   } catch {
-    return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Something went wrong." },
+      { status: 500 }
+    );
   }
 }

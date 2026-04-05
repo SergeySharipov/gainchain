@@ -43,19 +43,26 @@ export default function SignUpPage() {
     }
 
     // Auto sign-in after successful registration
-    const result = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
+    try {
+      const result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
 
-    setLoading(false);
+      setLoading(false);
 
-    if (result?.error) {
+      if (result?.error) {
+        // Account was created but auto-signin failed — redirect to sign-in
+        router.push(ROUTES.SIGN_IN);
+      } else {
+        router.refresh();
+        router.push(ROUTES.ONBOARDING);
+      }
+    } catch {
+      setLoading(false);
+      // Account was created — redirect to sign-in as fallback
       router.push(ROUTES.SIGN_IN);
-    } else {
-      router.push(ROUTES.ONBOARDING);
-      router.refresh();
     }
   }
 

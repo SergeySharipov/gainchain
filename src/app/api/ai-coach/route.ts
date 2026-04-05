@@ -16,47 +16,61 @@ Key principles you reference:
 
 Be direct, encouraging, and specific to the exercise context provided.`;
 
+const FALLBACK_MESSAGES = [
+  "Keep pushing — progressive overload is the key to hypertrophy. Every rep counts toward motor unit recruitment.",
+  "Remember: sleep is when your muscles actually grow. Aim for 7-9 hours tonight.",
+  "You're building neural pathways with every set. Consistency beats intensity.",
+  "3+ sessions per week is the sweet spot for hypertrophy. Your nervous system thanks you.",
+  "Avoid NSAIDs post-workout — the inflammation signal is what triggers muscle adaptation.",
+];
+
+function sanitize(input: unknown, maxLength: number): string {
+  if (typeof input !== "string") return "N/A";
+  return input.slice(0, maxLength).replace(/[^\w\s.,!?()-]/g, "");
+}
+
 export async function POST(req: NextRequest) {
   const { error } = await requireAuth();
   if (error) return error;
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    // Return a fallback message when no API key is configured
-    const fallbackMessages = [
-      "Keep pushing — progressive overload is the key to hypertrophy. Every rep counts toward motor unit recruitment.",
-      "Remember: sleep is when your muscles actually grow. Aim for 7-9 hours tonight.",
-      "You're building neural pathways with every set. Consistency beats intensity.",
-      "3+ sessions per week is the sweet spot for hypertrophy. Your nervous system thanks you.",
-      "Avoid NSAIDs post-workout — the inflammation signal is what triggers muscle adaptation.",
-    ];
     return NextResponse.json({
       message:
-        fallbackMessages[Math.floor(Math.random() * fallbackMessages.length)],
+        FALLBACK_MESSAGES[Math.floor(Math.random() * FALLBACK_MESSAGES.length)],
     });
   }
 
   const body = await req.json();
-  const { exerciseName, muscleGroup, setCount, repHistory } = body;
+  const exerciseName = sanitize(body.exerciseName, 100);
+  const muscleGroup = sanitize(body.muscleGroup, 30);
+  const setCount = Math.max(0, Math.min(Number(body.setCount) || 0, 100));
+  const repHistory = sanitize(body.repHistory, 200);
 
-  const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({ model: AI_COACH.MODEL });
+  try {
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: AI_COACH.MODEL });
 
-  const result = await model.generateContent({
-    contents: [
-      {
-        role: "user",
-        parts: [
-          {
-            text: `${SYSTEM_PROMPT}\n\nContext: User just completed set #${setCount} of ${exerciseName} (${muscleGroup}). Recent rep history: ${repHistory || "N/A"}. Give a brief coaching tip.`,
-          },
-        ],
-      },
-    ],
-    generationConfig: { maxOutputTokens: AI_COACH.MAX_OUTPUT_TOKENS },
-  });
+    const result = await model.generateContent({
+      contents: [
+        {
+          role: "user",
+          parts: [
+            {
+              text: `${SYSTEM_PROMPT}\n\nContext: User just completed set #${setCount} of ${exerciseName} (${muscleGroup}). Recent rep history: ${repHistory}. Give a brief coaching tip.`,
+            },
+          ],
+        },
+      ],
+      generationConfig: { maxOutputTokens: AI_COACH.MAX_OUTPUT_TOKENS },
+    });
 
-  const message = result.response.text();
-
-  return NextResponse.json({ message });
+    const message = result.response.text();
+    return NextResponse.json({ message });
+  } catch {
+    return NextResponse.json({
+      message:
+        FALLBACK_MESSAGES[Math.floor(Math.random() * FALLBACK_MESSAGES.length)],
+    });
+  }
 }

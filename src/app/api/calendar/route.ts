@@ -7,8 +7,18 @@ export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const month = parseInt(req.nextUrl.searchParams.get("month") ?? String(new Date().getMonth() + 1));
-  const year = parseInt(req.nextUrl.searchParams.get("year") ?? String(new Date().getFullYear()));
+  const monthParam = req.nextUrl.searchParams.get("month");
+  const yearParam = req.nextUrl.searchParams.get("year");
+
+  const month = monthParam ? parseInt(monthParam, 10) : new Date().getMonth() + 1;
+  const year = yearParam ? parseInt(yearParam, 10) : new Date().getFullYear();
+
+  if (isNaN(month) || isNaN(year) || month < 1 || month > 12 || year < 2000 || year > 2100) {
+    return NextResponse.json(
+      { error: "Invalid month or year" },
+      { status: 400 }
+    );
+  }
 
   const startDate = new Date(year, month - 1, 1);
   const endDate = new Date(year, month, 0, 23, 59, 59, 999);

@@ -11,6 +11,6 @@ export function useExercises(muscleGroup?: MuscleGroup) {
       apiFetch(
         `/api/exercises${muscleGroup ? `?muscleGroup=${muscleGroup}` : ""}`
       ),
-    staleTime: Infinity,
+    staleTime: 60 * 60 * 1000, // 1 hour — exercises rarely change
   });
 }

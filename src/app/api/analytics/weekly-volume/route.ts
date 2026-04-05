@@ -46,15 +46,17 @@ export async function GET() {
     });
   });
 
-  const data = ALL_MUSCLE_GROUPS.map((group) => ({
-    muscleGroup: group,
-    sets: volumeByGroup[group].sets,
-    volume: Math.round(volumeByGroup[group].volume),
-    target: MUSCLE_TARGETS[group],
-    percentage: Math.round(
-      (volumeByGroup[group].sets / MUSCLE_TARGETS[group]) * 100
-    ),
-  }));
+  const data = ALL_MUSCLE_GROUPS.map((group) => {
+    const target = MUSCLE_TARGETS[group];
+    const sets = volumeByGroup[group].sets;
+    return {
+      muscleGroup: group,
+      sets,
+      volume: Math.round(volumeByGroup[group].volume),
+      target,
+      percentage: target > 0 ? Math.round((sets / target) * 100) : 0,
+    };
+  });
 
   return NextResponse.json(data);
 }

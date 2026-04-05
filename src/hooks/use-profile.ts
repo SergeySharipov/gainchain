@@ -3,10 +3,27 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
 
+export type UserProfile = {
+  id: string;
+  name: string | null;
+  email: string;
+  image: string | null;
+  age: number | null;
+  weightKg: number | null;
+  heightCm: number | null;
+  settings: { showAICoach?: boolean; weightUnit?: "lb" | "kg" };
+  createdAt: string;
+  achievements: {
+    id: string;
+    type: string;
+    unlockedAt: string;
+  }[];
+};
+
 export function useProfile() {
-  return useQuery({
+  return useQuery<UserProfile>({
     queryKey: ["profile"],
-    queryFn: () => apiFetch<any>("/api/profile"),
+    queryFn: () => apiFetch<UserProfile>("/api/profile"),
   });
 }
 

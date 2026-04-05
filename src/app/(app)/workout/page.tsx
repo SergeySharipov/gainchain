@@ -75,25 +75,30 @@ function WorkoutPageContent() {
     }) => {
       if (!activeExerciseLog) return;
 
-      if (data.setId) {
-        await updateSet.mutateAsync({
-          exerciseLogId: activeExerciseLog.id,
-          setId: data.setId,
-          weight: data.weight,
-          reps: data.reps,
-          difficulty: data.difficulty,
-        });
-      } else {
-        await addSet.mutateAsync({
-          exerciseLogId: activeExerciseLog.id,
-          weight: data.weight,
-          reps: data.reps,
-          difficulty: data.difficulty,
-        });
-      }
+      try {
+        if (data.setId) {
+          await updateSet.mutateAsync({
+            exerciseLogId: activeExerciseLog.id,
+            setId: data.setId,
+            weight: data.weight,
+            reps: data.reps,
+            difficulty: data.difficulty,
+          });
+        } else {
+          await addSet.mutateAsync({
+            exerciseLogId: activeExerciseLog.id,
+            weight: data.weight,
+            reps: data.reps,
+            difficulty: data.difficulty,
+          });
+        }
 
-      setSetEntryOpen(false);
-      setTargetSet(null);
+        setSetEntryOpen(false);
+        setTargetSet(null);
+      } catch {
+        // Error is handled by the global mutation error handler;
+        // keep the sheet open so the user can retry.
+      }
     },
     [addSet, updateSet, activeExerciseLog]
   );
@@ -101,12 +106,16 @@ function WorkoutPageContent() {
   const handleDeleteSet = useCallback(
     async (setId: string) => {
       if (!activeExerciseLog) return;
-      await deleteSet.mutateAsync({
-        exerciseLogId: activeExerciseLog.id,
-        setId,
-      });
-      setSetEntryOpen(false);
-      setTargetSet(null);
+      try {
+        await deleteSet.mutateAsync({
+          exerciseLogId: activeExerciseLog.id,
+          setId,
+        });
+        setSetEntryOpen(false);
+        setTargetSet(null);
+      } catch {
+        // Keep sheet open on failure so user can retry.
+      }
     },
     [deleteSet, activeExerciseLog]
   );
