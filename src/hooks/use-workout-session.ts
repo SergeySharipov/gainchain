@@ -23,6 +23,7 @@ export function usePreviousSets(exerciseId: string, beforeDate?: string) {
 
 const SESSION_BASE = "workout-session";
 const CALENDAR_BASE = "calendar";
+const ANALYTICS_BASE = "analytics";
 
 export function useActiveSession(date?: string) {
   const queryClient = useQueryClient();
@@ -93,8 +94,11 @@ export function useAddSet(sessionId: string | undefined) {
           body: JSON.stringify({ weight, reps, difficulty }),
         },
       ),
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
+      if (variables.difficulty) {
+        queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
+      }
     },
   });
 }
@@ -124,8 +128,11 @@ export function useUpdateSet(sessionId: string | undefined) {
           body: JSON.stringify({ setId, weight, reps, difficulty }),
         },
       ),
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
+      if (variables.difficulty) {
+        queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
+      }
     },
   });
 }
