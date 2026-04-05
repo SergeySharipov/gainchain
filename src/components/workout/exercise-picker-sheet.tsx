@@ -15,6 +15,12 @@ import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
 import type { MuscleGroup } from "@/types";
 
+function extractVideoId(thumbnailUrl: string | null | undefined): string | null {
+  if (!thumbnailUrl) return null;
+  const match = thumbnailUrl.match(/\/vi\/([^/]+)\//);
+  return match ? match[1] : null;
+}
+
 export function ExercisePickerSheet({
   open,
   onOpenChange,
@@ -26,6 +32,8 @@ export function ExercisePickerSheet({
 }) {
   const [search, setSearch] = useState("");
   const [filterGroup, setFilterGroup] = useState<MuscleGroup | null>(null);
+  const [videoId, setVideoId] = useState<string | null>(null);
+  const [videoName, setVideoName] = useState("");
   const { data: exercises = [] } = useExercises();
 
   const filtered = exercises.filter((ex) => {
@@ -45,6 +53,27 @@ export function ExercisePickerSheet({
   );
 
   return (
+    <>
+    {videoId && (
+      <Sheet open={!!videoId} onOpenChange={(o) => !o && setVideoId(null)}>
+        <SheetContent side="bottom" className="rounded-t-2xl pb-safe">
+          <SheetHeader>
+            <SheetTitle>{videoName}</SheetTitle>
+          </SheetHeader>
+          <div className="px-4 pb-4">
+            <div className="relative w-full" style={{ paddingBottom: "56.25%" }}>
+              <iframe
+                src={`https://www.youtube.com/embed/${videoId}?autoplay=1`}
+                title={videoName}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="absolute inset-0 w-full h-full rounded-xl"
+              />
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+    )}
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
@@ -130,6 +159,10 @@ export function ExercisePickerSheet({
                         containerClassName="w-12 h-10 rounded-lg bg-white/[0.05] flex items-center justify-center text-lg overflow-hidden"
                         className="w-full h-full object-cover scale-[1.35]"
                         ringClassName={MUSCLE_GROUP_CONFIG[ex.muscleGroup as MuscleGroup]?.ringColor}
+                        onImageClick={extractVideoId(ex.thumbnailUrl) ? () => {
+                          setVideoId(extractVideoId(ex.thumbnailUrl));
+                          setVideoName(ex.name);
+                        } : undefined}
                       />
                       <span className="text-sm">{ex.name}</span>
                     </button>
@@ -141,5 +174,6 @@ export function ExercisePickerSheet({
         </div>
       </SheetContent>
     </Sheet>
+    </>
   );
 }
