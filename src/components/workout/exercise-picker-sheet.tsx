@@ -1,27 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { YoutubeThumbnail } from "./youtube-thumbnail";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { YoutubeThumbnail, extractVideoId } from "./youtube-thumbnail";
+import { VideoSheet } from "./video-sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { useExercises } from "@/hooks/use-exercises";
 import { MUSCLE_GROUP_CONFIG, ALL_MUSCLE_GROUPS } from "@/lib/muscle-groups";
 import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
 import type { MuscleGroup } from "@/types";
-
-function extractVideoId(
-  thumbnailUrl: string | null | undefined,
-): string | null {
-  if (!thumbnailUrl) return null;
-  const match = thumbnailUrl.match(/\/vi\/([^/]+)\//);
-  return match ? match[1] : null;
-}
 
 export function ExercisePickerSheet({
   open,
@@ -56,29 +44,12 @@ export function ExercisePickerSheet({
 
   return (
     <>
-      {videoId && (
-        <Sheet open={!!videoId} onOpenChange={(o) => !o && setVideoId(null)}>
-          <SheetContent side="bottom" className="rounded-t-2xl pb-safe">
-            <SheetHeader>
-              <SheetTitle>{videoName}</SheetTitle>
-            </SheetHeader>
-            <div className="px-4 pb-4 mb-8">
-              <div
-                className="relative w-full"
-                style={{ paddingBottom: "56.25%" }}
-              >
-                <iframe
-                  src={`https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1`}
-                  title={videoName}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  className="absolute inset-0 w-full h-full rounded-xl"
-                />
-              </div>
-            </div>
-          </SheetContent>
-        </Sheet>
-      )}
+      <VideoSheet
+        videoId={videoId}
+        title={videoName}
+        open={!!videoId}
+        onOpenChange={(o) => !o && setVideoId(null)}
+      />
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side="bottom"

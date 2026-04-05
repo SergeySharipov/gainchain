@@ -3,7 +3,10 @@
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 
-function extractVideoId(thumbnailUrl: string): string | null {
+export function extractVideoId(
+  thumbnailUrl: string | null | undefined,
+): string | null {
+  if (!thumbnailUrl) return null;
   const match = thumbnailUrl.match(/\/vi\/([^/]+)\//);
   return match ? match[1] : null;
 }

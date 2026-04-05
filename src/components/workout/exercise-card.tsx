@@ -5,7 +5,8 @@ import { Trash2, MoreVertical } from "lucide-react";
 import { SetChip, AddSetChip } from "./set-chip";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { ExerciseLogWithDetails, ExerciseSet } from "@/types";
-import { YoutubeThumbnail } from "./youtube-thumbnail";
+import { YoutubeThumbnail, extractVideoId } from "./youtube-thumbnail";
+import { VideoSheet } from "./video-sheet";
 import { usePreviousSets } from "@/hooks/use-workout-session";
 import { useWorkout } from "@/context/workout-context";
 import {
@@ -14,20 +15,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-
-function extractVideoId(
-  thumbnailUrl: string | null | undefined,
-): string | null {
-  if (!thumbnailUrl) return null;
-  const match = thumbnailUrl.match(/\/vi\/([^/]+)\//);
-  return match ? match[1] : null;
-}
 
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr);
@@ -122,29 +109,12 @@ export function ExerciseCard({
         </div>
       </div>
 
-      {videoId && (
-        <Sheet open={videoOpen} onOpenChange={setVideoOpen}>
-          <SheetContent side="bottom" className="rounded-t-2xl pb-safe">
-            <SheetHeader>
-              <SheetTitle>{exercise.name}</SheetTitle>
-            </SheetHeader>
-            <div className="px-4 pb-4 mb-8">
-              <div
-                className="relative w-full"
-                style={{ paddingBottom: "56.25%" }}
-              >
-                <iframe
-                  src={`https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1`}
-                  title={exercise.name}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  className="absolute inset-0 w-full h-full rounded-xl"
-                />
-              </div>
-            </div>
-          </SheetContent>
-        </Sheet>
-      )}
+      <VideoSheet
+        videoId={videoId}
+        title={exercise.name}
+        open={videoOpen}
+        onOpenChange={setVideoOpen}
+      />
     </>
   );
 }
