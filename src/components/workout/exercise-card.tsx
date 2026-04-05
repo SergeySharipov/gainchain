@@ -21,7 +21,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 
-function extractVideoId(thumbnailUrl: string | null | undefined): string | null {
+function extractVideoId(
+  thumbnailUrl: string | null | undefined,
+): string | null {
   if (!thumbnailUrl) return null;
   const match = thumbnailUrl.match(/\/vi\/([^/]+)\//);
   return match ? match[1] : null;
@@ -52,88 +54,97 @@ export function ExerciseCard({
 
   return (
     <>
-    <div className="glass rounded-xl px-4 pt-2 pb-4 space-y-2">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => videoId && setVideoOpen(true)}
-            className={videoId ? "cursor-pointer" : "cursor-default"}
-            aria-label={videoId ? `Watch ${exercise.name} video` : undefined}
-          >
-            <YoutubeThumbnail
-              thumbnailUrl={exercise.thumbnailUrl}
-              alt={exercise.name}
-              containerClassName="m-1 w-12 h-10 rounded-lg bg-white/[0.05] flex items-center justify-center text-lg overflow-hidden"
-              className="w-full h-full object-cover scale-[1.35]"
-              ringClassName={config.ringColor}
-            />
-          </button>
-          <div>
-            <h3 className="font-semibold text-sm leading-tight">{exercise.name}</h3>
-            {previous ? (
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                Last : {formatDate(previous.date)} ({previous.daysAgo === 1 ? "yesterday" : `${previous.daysAgo}d ago`})
-              </p>
-            ) : null}
-          </div>
-        </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger className="inline-flex items-center justify-center h-8 w-8 rounded-md text-muted-foreground hover:bg-white/[0.05]">
-            <MoreVertical className="h-4 w-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              onClick={onDelete}
-              className="text-red-400 focus:text-red-400 focus:bg-red-400/10"
+      <div className="glass rounded-xl px-4 pt-2 pb-4 space-y-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => videoId && setVideoOpen(true)}
+              className={videoId ? "cursor-pointer" : "cursor-default"}
+              aria-label={videoId ? `Watch ${exercise.name} video` : undefined}
             >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Remove
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      {previous && previous.sets.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto scrollbar-hide opacity-35 pointer-events-none select-none">
-          {previous.sets.map((set) => (
-            <SetChip key={set.id} set={set} />
-          ))}
-        </div>
-      )}
-
-      <div className="flex flex-wrap gap-2">
-        {sets.map((set) => (
-          <SetChip
-            key={set.id}
-            set={set}
-            onClick={() => onCompleteSet(set)}
-          />
-        ))}
-        <AddSetChip onClick={onAddPlannedSet} />
-      </div>
-    </div>
-
-    {videoId && (
-      <Sheet open={videoOpen} onOpenChange={setVideoOpen}>
-        <SheetContent side="bottom" className="rounded-t-2xl pb-safe">
-          <SheetHeader>
-            <SheetTitle>{exercise.name}</SheetTitle>
-          </SheetHeader>
-          <div className="px-4 pb-4">
-            <div className="relative w-full" style={{ paddingBottom: "56.25%" }}>
-              <iframe
-                src={`https://www.youtube.com/embed/${videoId}?autoplay=1`}
-                title={exercise.name}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="absolute inset-0 w-full h-full rounded-xl"
+              <YoutubeThumbnail
+                thumbnailUrl={exercise.thumbnailUrl}
+                alt={exercise.name}
+                containerClassName="m-1 w-12 h-10 rounded-lg bg-white/[0.05] flex items-center justify-center text-lg overflow-hidden"
+                className="w-full h-full object-cover scale-[1.35]"
+                ringClassName={config.ringColor}
               />
+            </button>
+            <div>
+              <h3 className="font-semibold text-sm leading-tight">
+                {exercise.name}
+              </h3>
+              {previous ? (
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Last : {formatDate(previous.date)} (
+                  {previous.daysAgo === 1
+                    ? "yesterday"
+                    : `${previous.daysAgo}d ago`}
+                  )
+                </p>
+              ) : null}
             </div>
           </div>
-        </SheetContent>
-      </Sheet>
-    )}
+          <DropdownMenu>
+            <DropdownMenuTrigger className="inline-flex items-center justify-center h-8 w-8 rounded-md text-muted-foreground hover:bg-white/[0.05]">
+              <MoreVertical className="h-4 w-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={onDelete}
+                className="text-red-400 focus:text-red-400 focus:bg-red-400/10"
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Remove
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        {previous && previous.sets.length > 0 && (
+          <div className="flex gap-2 overflow-x-auto scrollbar-hide opacity-35 pointer-events-none select-none">
+            {previous.sets.map((set) => (
+              <SetChip key={set.id} set={set} />
+            ))}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          {sets.map((set) => (
+            <SetChip
+              key={set.id}
+              set={set}
+              onClick={() => onCompleteSet(set)}
+            />
+          ))}
+          <AddSetChip onClick={onAddPlannedSet} />
+        </div>
+      </div>
+
+      {videoId && (
+        <Sheet open={videoOpen} onOpenChange={setVideoOpen}>
+          <SheetContent side="bottom" className="rounded-t-2xl pb-safe">
+            <SheetHeader>
+              <SheetTitle>{exercise.name}</SheetTitle>
+            </SheetHeader>
+            <div className="px-4 pb-4">
+              <div
+                className="relative w-full"
+                style={{ paddingBottom: "56.25%" }}
+              >
+                <iframe
+                  src={`https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1`}
+                  title={exercise.name}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="absolute inset-0 w-full h-full rounded-xl"
+                />
+              </div>
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
     </>
   );
 }
