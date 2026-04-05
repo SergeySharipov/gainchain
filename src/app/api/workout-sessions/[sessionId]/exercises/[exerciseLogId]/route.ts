@@ -18,6 +18,17 @@ export async function DELETE(
     return NextResponse.json({ error: "Session not found" }, { status: 404 });
   }
 
+  // Verify the exercise log belongs to this session
+  const exerciseLog = await prisma.exerciseLog.findFirst({
+    where: { id: exerciseLogId, sessionId },
+  });
+  if (!exerciseLog) {
+    return NextResponse.json(
+      { error: "Exercise not found in this session" },
+      { status: 404 }
+    );
+  }
+
   await prisma.exerciseLog.delete({
     where: { id: exerciseLogId },
   });

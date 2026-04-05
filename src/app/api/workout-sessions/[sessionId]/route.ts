@@ -39,9 +39,15 @@ export async function PATCH(
   const { sessionId } = await params;
   const body = await req.json();
 
+  // Whitelist allowed fields to prevent mass assignment
+  const allowedFields: Record<string, unknown> = {};
+  if (body.duration !== undefined) allowedFields.duration = body.duration;
+  if (body.completedAt !== undefined)
+    allowedFields.completedAt = body.completedAt;
+
   const session = await prisma.workoutSession.updateMany({
     where: { id: sessionId, userId: userId! },
-    data: body,
+    data: allowedFields,
   });
 
   return NextResponse.json(session);

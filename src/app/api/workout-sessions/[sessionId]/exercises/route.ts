@@ -6,10 +6,18 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ sessionId: string }> }
 ) {
-  const { error } = await requireAuth();
+  const { error, userId } = await requireAuth();
   if (error) return error;
   const { sessionId } = await params;
   const { exerciseId } = await req.json();
+
+  // Verify the session belongs to the user
+  const session = await prisma.workoutSession.findFirst({
+    where: { id: sessionId, userId: userId! },
+  });
+  if (!session) {
+    return NextResponse.json({ error: "Session not found" }, { status: 404 });
+  }
 
   const maxOrder = await prisma.exerciseLog.findFirst({
     where: { sessionId },
