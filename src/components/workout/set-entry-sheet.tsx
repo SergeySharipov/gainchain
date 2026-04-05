@@ -30,6 +30,7 @@ export function SetEntrySheet({
   onDelete,
   isPending,
   isDeleting,
+  isFutureDay = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -44,6 +45,7 @@ export function SetEntrySheet({
   onDelete?: (setId: string) => void;
   isPending: boolean;
   isDeleting?: boolean;
+  isFutureDay?: boolean;
 }) {
   const [weight, setWeight] = useState(0);
   const [reps, setReps] = useState(10);
@@ -168,22 +170,24 @@ export function SetEntrySheet({
           </div>
 
           {/* Difficulty Selector */}
-          <div className="flex gap-2 justify-center">
-            {DIFFICULTIES.map((d) => (
-              <button
-                key={d.value}
-                onClick={() => setDifficulty(difficulty === d.value ? null : d.value)}
-                className={cn(
-                  "px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all",
-                  difficulty === d.value
-                    ? `${d.color} text-white`
-                    : "bg-white/[0.05] text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {d.label}
-              </button>
-            ))}
-          </div>
+          {!isFutureDay && (
+            <div className="flex gap-2 justify-center">
+              {DIFFICULTIES.map((d) => (
+                <button
+                  key={d.value}
+                  onClick={() => setDifficulty(difficulty === d.value ? null : d.value)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all",
+                    difficulty === d.value
+                      ? `${d.color} text-white`
+                      : "bg-white/[0.05] text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Actions */}
           <div className="flex flex-col gap-6 pt-2">

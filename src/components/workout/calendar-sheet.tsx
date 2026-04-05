@@ -98,7 +98,7 @@ export function CalendarSheet({
           <SheetTitle className="text-foreground">Calendar</SheetTitle>
         </SheetHeader>
 
-        <div className="space-y-4 mb-8">
+        <div className="space-y-4 mb-8 px-2">
           {/* Month Navigation */}
           <div className="flex items-center justify-between px-2">
             <Button variant="ghost" size="icon" onClick={prevMonth}>
@@ -125,7 +125,7 @@ export function CalendarSheet({
           </div>
 
           {/* Calendar Grid */}
-          <div className="grid grid-cols-7 gap-y-2">
+          <div className="grid grid-cols-7 gap-2">
             {/* Empty cells for offset */}
             {Array.from({ length: firstDay }).map((_, i) => (
               <div key={`empty-${i}`} />
