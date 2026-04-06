@@ -10,6 +10,7 @@ import { FabAddExercise } from "@/components/workout/fab-add-exercise";
 import { ExercisePickerSheet } from "@/components/workout/exercise-picker-sheet";
 import { SetEntrySheet } from "@/components/workout/set-entry-sheet";
 import { CalendarSheet } from "@/components/workout/calendar-sheet";
+import { AddFromDaySheet } from "@/components/workout/add-from-day-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import type {
   ExerciseLogWithDetails,
@@ -25,6 +26,7 @@ function WorkoutPageContent() {
     session,
     isLoading,
     handleAddExercise,
+    handleAddMultipleExercises,
     addSet,
     updateSet,
     deleteSet,
@@ -32,6 +34,7 @@ function WorkoutPageContent() {
   } = useWorkout();
 
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [fromDayOpen, setFromDayOpen] = useState(false);
   const [setEntryOpen, setSetEntryOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [activeExerciseLog, setActiveExerciseLog] =
@@ -175,12 +178,21 @@ function WorkoutPageContent() {
         )}
       </div>
 
-      <FabAddExercise onClick={() => setPickerOpen(true)} />
+      <FabAddExercise
+        onFromList={() => setPickerOpen(true)}
+        onFromDay={() => setFromDayOpen(true)}
+      />
 
       <ExercisePickerSheet
         open={pickerOpen}
         onOpenChange={setPickerOpen}
         onSelect={handleAddExercise}
+      />
+
+      <AddFromDaySheet
+        open={fromDayOpen}
+        onOpenChange={setFromDayOpen}
+        onAddExercises={handleAddMultipleExercises}
       />
 
       <SetEntrySheet

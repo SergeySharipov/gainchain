@@ -24,6 +24,7 @@ type WorkoutContextValue = {
   session: WorkoutSessionWithDetails | null;
   isLoading: boolean;
   handleAddExercise: (exerciseId: string) => Promise<void>;
+  handleAddMultipleExercises: (exerciseIds: string[]) => Promise<void>;
   addSet: ReturnType<typeof useAddSet>;
   updateSet: ReturnType<typeof useUpdateSet>;
   deleteSet: ReturnType<typeof useDeleteSet>;
@@ -60,6 +61,22 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
     [session, createSession, viewDate, addExercise]
   );
 
+  const handleAddMultipleExercises = useCallback(
+    async (exerciseIds: string[]) => {
+      if (exerciseIds.length === 0) return;
+      let sessionId = session?.id;
+      if (!session) {
+        const newSession = await createSession.mutateAsync(viewDate);
+        sessionId = newSession.id;
+      }
+      if (!sessionId) return;
+      for (const exerciseId of exerciseIds) {
+        await addExercise.mutateAsync({ sessionId, exerciseId });
+      }
+    },
+    [session, createSession, viewDate, addExercise]
+  );
+
   return (
     <WorkoutContext.Provider
       value={{
@@ -68,6 +85,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
         session: session ?? null,
         isLoading,
         handleAddExercise,
+        handleAddMultipleExercises,
         addSet,
         updateSet,
         deleteSet,
