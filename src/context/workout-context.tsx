@@ -23,6 +23,7 @@ type WorkoutContextValue = {
   selectDate: (date: string) => void;
   session: WorkoutSessionWithDetails | null;
   isLoading: boolean;
+  getOrCreateSessionId: () => Promise<string>;
   handleAddExercise: (exerciseId: string) => Promise<void>;
   handleAddMultipleExercises: (exerciseIds: string[]) => Promise<void>;
   addSet: ReturnType<typeof useAddSet>;
@@ -47,6 +48,12 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
     const todayStr = localDateString();
     setViewDate(date === todayStr ? undefined : date);
   }, []);
+
+  const getOrCreateSessionId = useCallback(async (): Promise<string> => {
+    if (session?.id) return session.id;
+    const newSession = await createSession.mutateAsync(viewDate);
+    return newSession.id;
+  }, [session, createSession, viewDate]);
 
   const handleAddExercise = useCallback(
     async (exerciseId: string) => {
@@ -84,6 +91,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
         selectDate,
         session: session ?? null,
         isLoading,
+        getOrCreateSessionId,
         handleAddExercise,
         handleAddMultipleExercises,
         addSet,

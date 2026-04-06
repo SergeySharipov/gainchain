@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, List, CalendarDays } from "lucide-react";
+import { Plus, List, CalendarDays, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function FabAddExercise({
   onFromList,
   onFromDay,
+  onGenerate,
 }: {
   onFromList: () => void;
   onFromDay: () => void;
+  onGenerate: () => void;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -21,6 +23,11 @@ export function FabAddExercise({
   const handleFromDay = () => {
     setOpen(false);
     onFromDay();
+  };
+
+  const handleGenerate = () => {
+    setOpen(false);
+    onGenerate();
   };
 
   return (
@@ -56,6 +63,18 @@ export function FabAddExercise({
                 className="w-11 h-11 rounded-full bg-navy-light border border-glass-border text-foreground shadow-lg flex items-center justify-center hover:bg-white/10 transition-colors active:scale-95"
               >
                 <CalendarDays className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold bg-navy-light text-foreground px-3 py-1.5 rounded-full shadow-lg border border-glass-border whitespace-nowrap">
+                Generate with AI
+              </span>
+              <button
+                onClick={handleGenerate}
+                className="w-11 h-11 rounded-full bg-navy-light border border-glass-border text-foreground shadow-lg flex items-center justify-center hover:bg-white/10 transition-colors active:scale-95"
+              >
+                <Sparkles className="h-5 w-5" />
               </button>
             </div>
           </>

@@ -11,6 +11,7 @@ import { ExercisePickerSheet } from "@/components/workout/exercise-picker-sheet"
 import { SetEntrySheet } from "@/components/workout/set-entry-sheet";
 import { CalendarSheet } from "@/components/workout/calendar-sheet";
 import { AddFromDaySheet } from "@/components/workout/add-from-day-sheet";
+import { AiGenerateSheet } from "@/components/workout/ai-generate-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import type {
   ExerciseLogWithDetails,
@@ -35,6 +36,7 @@ function WorkoutPageContent() {
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [fromDayOpen, setFromDayOpen] = useState(false);
+  const [generateOpen, setGenerateOpen] = useState(false);
   const [setEntryOpen, setSetEntryOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [activeExerciseLog, setActiveExerciseLog] =
@@ -181,6 +183,7 @@ function WorkoutPageContent() {
       <FabAddExercise
         onFromList={() => setPickerOpen(true)}
         onFromDay={() => setFromDayOpen(true)}
+        onGenerate={() => setGenerateOpen(true)}
       />
 
       <ExercisePickerSheet
@@ -193,6 +196,11 @@ function WorkoutPageContent() {
         open={fromDayOpen}
         onOpenChange={setFromDayOpen}
         onAddExercises={handleAddMultipleExercises}
+      />
+
+      <AiGenerateSheet
+        open={generateOpen}
+        onOpenChange={setGenerateOpen}
       />
 
       <SetEntrySheet
