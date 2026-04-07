@@ -62,6 +62,24 @@ const exercises: {
   { name: "Pec Dec", muscleGroup: "CHEST", ...yt("z9GlJby0WOI") },
   { name: "Cable Crossover", muscleGroup: "CHEST", ...yt("9GBk0xZA8Mo") },
 
+  // Back
+  { name: "Pull Up", muscleGroup: "BACK", ...yt("0hp113mARo4") },
+  { name: "Chin Up", muscleGroup: "BACK", ...yt("skRWYYBju3Q") },
+  { name: "Lat Pull Down", muscleGroup: "BACK", ...yt("tTB2bvHsUdU") },
+  {
+    name: "Behind The Neck Lat Pull Down",
+    muscleGroup: "BACK",
+    ...yt("tTB2bvHsUdU"),
+  },
+  { name: "Bent Over Row", muscleGroup: "BACK", ...yt("_xfyB49-wuY") },
+  { name: "One Arm Dumbbell Row", muscleGroup: "BACK", ...yt("EhblQZefBVU") },
+  { name: "Seated Cable Row", muscleGroup: "BACK", ...yt("Ma_1UuJ2yGU") },
+  { name: "Hyperextension", muscleGroup: "BACK", ...yt("US2w6-B3DDw") },
+  { name: "Deadlift", muscleGroup: "BACK", ...yt("gBV_lTXoG5c") },
+  { name: "T-Bar Row", muscleGroup: "BACK", ...yt("600FkgKKW1c") },
+  { name: "Machine Row", muscleGroup: "BACK", ...yt("XoKTLWLeQjw") },
+  { name: "Incline Dumbbell Row", muscleGroup: "BACK", ...yt("Y5UPFpiv7R4") },
+
   // Biceps
   { name: "Barbell Curl", muscleGroup: "BICEPS", ...yt("j9PQzei6B9M") },
   {
@@ -90,7 +108,6 @@ const exercises: {
   { name: "Cable Curl", muscleGroup: "BICEPS", ...yt("bJf8SgpmbVM") },
 
   // Legs
-  { name: "Deadlift", muscleGroup: "LEGS", ...yt("DKKILCl2f7A") },
   { name: "Romanian Deadlift", muscleGroup: "LEGS", ...yt("BJKya_6nFvs") },
   {
     name: "Stiff-Legged Dumbbell Deadlifts",
@@ -257,33 +274,72 @@ const exercises: {
 async function main() {
   console.log("Seeding exercises...");
 
+  const existingExercises = await prisma.exercise.findMany({
+    select: { id: true, name: true, muscleGroup: true },
+  });
+
+  const exactExerciseIndex = new Map(
+    existingExercises.map((ex) => [`${ex.name}||${ex.muscleGroup}`, ex]),
+  );
+  const nameExerciseIndex = existingExercises.reduce((map, ex) => {
+    const list = map.get(ex.name) ?? [];
+    list.push(ex);
+    map.set(ex.name, list);
+    return map;
+  }, new Map<string, Array<(typeof existingExercises)[number]>>());
+
   for (const exercise of exercises) {
-    await prisma.exercise.upsert({
-      where: {
-        name_muscleGroup: {
-          name: exercise.name,
-          muscleGroup: exercise.muscleGroup,
+    const exactKey = `${exercise.name}||${exercise.muscleGroup}`;
+    const existingExact = exactExerciseIndex.get(exactKey);
+
+    if (existingExact) {
+      await prisma.exercise.update({
+        where: { id: existingExact.id },
+        data: {
+          thumbnailUrl: exercise.thumbnailUrl,
+          videoUrl: exercise.videoUrl,
         },
-      },
-      update: {
-        thumbnailUrl: exercise.thumbnailUrl,
-        videoUrl: exercise.videoUrl,
-      },
-      create: exercise,
-    });
+      });
+      continue;
+    }
+
+    const sameName = nameExerciseIndex.get(exercise.name) ?? [];
+    if (sameName.length === 1) {
+      const existing = sameName[0];
+      await prisma.exercise.update({
+        where: { id: existing.id },
+        data: {
+          muscleGroup: exercise.muscleGroup,
+          thumbnailUrl: exercise.thumbnailUrl,
+          videoUrl: exercise.videoUrl,
+        },
+      });
+      continue;
+    }
+
+    await prisma.exercise.create({ data: exercise });
   }
 
-  // Cleanup old exercises not in the seed list
-  const seedNames = exercises.map((e) => e.name);
-  const existingExercises = await prisma.exercise.findMany();
-  for (const dbEx of existingExercises) {
-    if (!seedNames.includes(dbEx.name)) {
+  // Cleanup old exercises not in the seed list.
+  // Use the same composite key as the unique index so moved exercises
+  // are treated correctly when only the muscle group changes.
+  const seedExerciseKeys = exercises.map((e) => `${e.name}||${e.muscleGroup}`);
+  const existingExercisesAfterSeed = await prisma.exercise.findMany({
+    select: { id: true, name: true, muscleGroup: true },
+  });
+
+  for (const dbEx of existingExercisesAfterSeed) {
+    const exerciseKey = `${dbEx.name}||${dbEx.muscleGroup}`;
+    if (!seedExerciseKeys.includes(exerciseKey)) {
       try {
-        console.log(`Deleting removed exercise: ${dbEx.name}...`);
+        console.log(
+          `Deleting removed exercise: ${dbEx.name} (${dbEx.muscleGroup})...`,
+        );
         await prisma.exercise.delete({ where: { id: dbEx.id } });
       } catch {
         console.warn(
-          `Could not delete ${dbEx.name} (it might be referenced by existing logs).`,
+          `Could not delete ${dbEx.name} (${dbEx.muscleGroup})` +
+            " (it might be referenced by existing logs).",
         );
       }
     }
