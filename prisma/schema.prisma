@@ -35,6 +35,7 @@ model User {
   gymDays             GymDay[]
   achievements        Achievement[]
   passwordResetTokens PasswordResetToken[]
+  bodyMeasurements    BodyMeasurement[]
 }
 
 model Account {
@@ -164,6 +165,20 @@ model Achievement {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, type])
+}
+
+model BodyMeasurement {
+  id     String   @id @default(cuid())
+  userId String
+  type   String   // "weight" | "biceps" | "chest" | "waist"
+  value  Float
+  unit   String   // "kg" | "cm"
+  date   DateTime @db.Date
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type, date])
+  @@index([userId, type])
 }
 
 // ── Enums ───────────────────────────────────────────────────

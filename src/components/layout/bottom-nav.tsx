@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Dumbbell, BarChart3, Flame, User } from "lucide-react";
+import { Dumbbell, BarChart3, Flame, User, Ruler } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const tabs = [
   { href: "/workout", label: "Workout", icon: Dumbbell },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/measurements", label: "Body", icon: Ruler },
   { href: "/streak", label: "Streak", icon: Flame },
   { href: "/profile", label: "Profile", icon: User },
 ];
