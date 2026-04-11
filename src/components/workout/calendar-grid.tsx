@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCalendar } from "@/hooks/use-calendar";
@@ -35,13 +34,19 @@ function getFirstDayOfMonth(year: number, month: number) {
 export function CalendarGrid({
   selectedDate,
   onSelectDate,
+  month,
+  year,
+  onMonthChange,
+  onYearChange,
 }: {
   selectedDate?: string;
   onSelectDate: (date: string) => void;
+  month: number;
+  year: number;
+  onMonthChange: (month: number) => void;
+  onYearChange: (year: number) => void;
 }) {
   const today = new Date();
-  const [month, setMonth] = useState(today.getMonth() + 1);
-  const [year, setYear] = useState(today.getFullYear());
 
   const { data: calendarDays = [] } = useCalendar(month, year);
 
@@ -57,16 +62,16 @@ export function CalendarGrid({
 
   const prevMonth = () => {
     if (month === 1) {
-      setMonth(12);
-      setYear(year - 1);
-    } else setMonth(month - 1);
+      onMonthChange(12);
+      onYearChange(year - 1);
+    } else onMonthChange(month - 1);
   };
 
   const nextMonth = () => {
     if (month === 12) {
-      setMonth(1);
-      setYear(year + 1);
-    } else setMonth(month + 1);
+      onMonthChange(1);
+      onYearChange(year + 1);
+    } else onMonthChange(month + 1);
   };
 
   return (
