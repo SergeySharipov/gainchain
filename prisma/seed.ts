@@ -2,9 +2,11 @@ import { PrismaClient, MuscleGroup } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { config } from "dotenv";
 import path from "path";
+import bcryptjs from "bcryptjs";
 
-// Load environment variables from .env.local
+// Load environment variables from .env.local and .env
 config({ path: path.join(__dirname, "..", ".env.local") });
+config({ path: path.join(__dirname, "..", ".env") });
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
@@ -352,6 +354,7 @@ async function main() {
 
   const testUserEmail = process.env.TEST_USER_EMAIL;
   const testUserName = process.env.TEST_USER_NAME;
+  const testUserPassword = process.env.TEST_USER_PASSWORD;
   const testUserAge = process.env.TEST_USER_AGE
     ? parseInt(process.env.TEST_USER_AGE)
     : undefined;
@@ -363,6 +366,10 @@ async function main() {
     : undefined;
 
   if (testUserEmail && testUserName) {
+    const hashedPassword = testUserPassword
+      ? await bcryptjs.hash(testUserPassword, 10)
+      : undefined;
+
     await prisma.user.upsert({
       where: { email: testUserEmail },
       update: {
@@ -370,6 +377,7 @@ async function main() {
         age: testUserAge,
         weightKg: testUserWeightKg,
         heightCm: testUserHeightCm,
+        ...(hashedPassword && { password: hashedPassword }),
       },
       create: {
         email: testUserEmail,
@@ -377,6 +385,7 @@ async function main() {
         age: testUserAge,
         weightKg: testUserWeightKg,
         heightCm: testUserHeightCm,
+        ...(hashedPassword && { password: hashedPassword }),
       },
     });
     console.log(`Seeded test user: ${testUserEmail}`);
