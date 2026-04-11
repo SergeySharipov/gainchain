@@ -4,9 +4,19 @@ import { useMomentum } from "@/hooks/use-streak";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TrendingUp, TrendingDown, Minus, Zap } from "lucide-react";
 
-// Index 0=Sun,1=Mon,...,6=Sat. Only Mon/Wed/Fri get a label.
-const DAY_LABELS = ["", "M", "", "W", "", "F", ""];
-const LABEL_WIDTH = "w-3"; // fixed width for the label column
+// SVG-based year grid — scales proportionally via viewBox at any container width
+const CELL = 10;
+const GAP = 3;
+const STEP = CELL + GAP; // 13
+const COLS = 54;
+const LABEL_X = 24; // space for M/W/F labels on the left
+const MONTH_Y = 18; // space for month labels on top
+const SVG_W = LABEL_X + COLS * STEP;
+const SVG_H = MONTH_Y + 7 * STEP;
+const DAY_LABELS: [number, string][] = [[1, "M"], [3, "W"], [5, "F"]];
+const TRAINED_COLOR = "var(--color-cyan, #22d3ee)";
+const EMPTY_COLOR = "rgba(255,255,255,0.06)";
+const TEXT_COLOR = "var(--muted-foreground)";
 
 function YearRow({
   year,
@@ -16,21 +26,20 @@ function YearRow({
   trainedSet: Set<string>;
 }) {
   const startOfYear = new Date(year, 0, 1);
-  const startDow = startOfYear.getDay(); // 0=Sun column offset
-  const today = new Date();
+  const startDow = startOfYear.getDay();
   const endDate = new Date(year, 11, 31);
   const totalDays =
     Math.floor((endDate.getTime() - startOfYear.getTime()) / 86400000) + 1;
-  const cols = Math.ceil((totalDays + startDow) / 7);
 
-  // cells[col * 7 + row]: null = padding, true/false = trained/rest
+  // cells[col * 7 + row]: null = padding, true/false = trained/not
   const cells: (boolean | null)[] = Array(startDow).fill(null);
   for (let i = 0; i < totalDays; i++) {
     const d = new Date(year, 0, i + 1);
     cells.push(trainedSet.has(d.toISOString().split("T")[0]));
   }
+  while (cells.length < COLS * 7) cells.push(null);
 
-  // Month label col positions
+  // Month label positions
   const monthLabels: { col: number; label: string }[] = [];
   for (let m = 0; m < 12; m++) {
     const firstDay = new Date(year, m, 1);
@@ -47,62 +56,62 @@ function YearRow({
 
   return (
     <div>
-      {/* Year label */}
       <div className="text-[10px] font-mono text-muted-foreground mb-1">
         {year}
       </div>
+      <svg
+        width="100%"
+        viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+        className="block"
+      >
+        {/* Month labels */}
+        {monthLabels.map(({ col, label }) => (
+          <text
+            key={label}
+            x={LABEL_X + col * STEP}
+            y={MONTH_Y - 2}
+            fill={TEXT_COLOR}
+            fontSize="14"
+            fontFamily="ui-monospace, monospace"
+          >
+            {label}
+          </text>
+        ))}
 
-      <div className="flex gap-0.5">
-        {/* Month labels sit above the dot columns; label col is blank here */}
-        <div className={`${LABEL_WIDTH} shrink-0`} />
+        {/* Day-of-week labels (M/W/F) */}
+        {DAY_LABELS.map(([row, label]) => (
+          <text
+            key={label}
+            x={LABEL_X - 4}
+            y={MONTH_Y + row * STEP + CELL - 1}
+            fill={TEXT_COLOR}
+            fontSize="14"
+            fontFamily="ui-monospace, monospace"
+            textAnchor="end"
+          >
+            {label}
+          </text>
+        ))}
 
-        <div className="flex-1 min-w-0">
-          {/* Month labels row */}
-          <div className="relative h-3 mb-0.5 ml-4 mr-1 flex justify-between">
-            {monthLabels.map(({ label }) => (
-              <span
-                key={label}
-                className="text-[8px] text-muted-foreground leading-none"
-              >
-                {label}
-              </span>
-            ))}
-          </div>
-
-          {/* 7 rows, one per day-of-week */}
-          {Array.from({ length: 7 }, (_, row) => (
-            <div key={row} className="flex gap-0.5 items-center mb-0.5">
-              {/* Inline day label — takes space even when empty to keep alignment */}
-              <div
-                className={`${LABEL_WIDTH} shrink-0 text-[8px] text-muted-foreground font-mono leading-none flex items-center`}
-                style={{ height: 8 }}
-              >
-                {DAY_LABELS[row]}
-              </div>
-
-              {/* Dots for this row across all columns */}
-              <div
-                className="grid gap-0.5 flex-1"
-                style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
-              >
-                {Array.from({ length: cols }, (_, col) => {
-                  const val = cells[col * 7 + row];
-                  if (val === null || val === undefined)
-                    return <div key={col} className="w-full aspect-square" />;
-                  return (
-                    <div
-                      key={col}
-                      className={`w-full aspect-square rounded-[2px] ${
-                        val ? "bg-cyan" : "bg-white/[0.06]"
-                      }`}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+        {/* Dot grid */}
+        {Array.from({ length: COLS }, (_, col) =>
+          Array.from({ length: 7 }, (_, row) => {
+            const val = cells[col * 7 + row];
+            if (val === null || val === undefined) return null;
+            return (
+              <rect
+                key={`${col}-${row}`}
+                x={LABEL_X + col * STEP}
+                y={MONTH_Y + row * STEP}
+                width={CELL}
+                height={CELL}
+                rx={2}
+                fill={val ? TRAINED_COLOR : EMPTY_COLOR}
+              />
+            );
+          }),
+        )}
+      </svg>
     </div>
   );
 }
