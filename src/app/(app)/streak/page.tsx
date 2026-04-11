@@ -10,10 +10,14 @@ const GAP = 3;
 const STEP = CELL + GAP; // 13
 const COLS = 54;
 const LABEL_X = 24; // space for M/W/F labels on the left
-const MONTH_Y = 18; // space for month labels on top
+const MONTH_Y = 26; // space for month labels on top
 const SVG_W = LABEL_X + COLS * STEP;
 const SVG_H = MONTH_Y + 7 * STEP;
-const DAY_LABELS: [number, string][] = [[1, "M"], [3, "W"], [5, "F"]];
+const DAY_LABELS: [number, string][] = [
+  [1, "M"],
+  [3, "W"],
+  [5, "F"],
+];
 const TRAINED_COLOR = "var(--color-cyan, #22d3ee)";
 const EMPTY_COLOR = "rgba(255,255,255,0.06)";
 const TEXT_COLOR = "var(--muted-foreground)";
@@ -56,20 +60,19 @@ function YearRow({
 
   return (
     <div>
-      <div className="text-[10px] font-mono text-muted-foreground mb-1">
+      <div className="text-[10px] font-mono flex justify-between">
         {year}
+        <span className="text-cyan">
+          {cells.filter((v) => v === true).length} days
+        </span>
       </div>
-      <svg
-        width="100%"
-        viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-        className="block"
-      >
+      <svg width="100%" viewBox={`0 0 ${SVG_W} ${SVG_H}`} className="block">
         {/* Month labels */}
         {monthLabels.map(({ col, label }) => (
           <text
             key={label}
             x={LABEL_X + col * STEP}
-            y={MONTH_Y - 2}
+            y={MONTH_Y - 10}
             fill={TEXT_COLOR}
             fontSize="14"
             fontFamily="ui-monospace, monospace"
@@ -131,7 +134,7 @@ function TrainingHistory({ gymDayDates }: { gymDayDates: string[] }) {
   const currentYear = new Date().getFullYear();
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {Array.from(
         { length: currentYear - minYear + 1 },
         (_, i) => currentYear - i,
@@ -166,6 +169,9 @@ export default function MomentumPage() {
   };
 
   const sessionDiff = momentum.sessionsThisMonth - momentum.sessionsLastMonth;
+
+  const gymDayDates = momentum.gymDayDates ?? [];
+  const trainedCount = gymDayDates.length;
   const overdue =
     momentum.avgGapDays !== null &&
     momentum.daysSinceLast !== null &&
@@ -253,7 +259,7 @@ export default function MomentumPage() {
             <span className="w-2 h-2 rounded-[2px] bg-white/[0.06] inline-block" />{" "}
             empty
             <span className="w-2 h-2 rounded-[2px] bg-cyan inline-block" />{" "}
-            trained
+            trained ({trainedCount + " days"})
           </div>
         </div>
         <TrainingHistory gymDayDates={momentum.gymDayDates ?? []} />
