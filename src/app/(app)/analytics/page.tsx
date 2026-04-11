@@ -1,67 +1,129 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useWeeklyVolume, useProgress, useWorkoutHistory } from "@/hooks/use-analytics";
+import { useMonthlySummary, useMuscleRecency, useRecentPRs, useWorkoutHistory } from "@/hooks/use-analytics";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { MuscleGroup } from "@/types";
+import { Trophy, TrendingUp, TrendingDown, Minus } from "lucide-react";
 
-const VolumeChart = dynamic(() => import("@/components/analytics/volume-bar-chart"), {
-  ssr: false,
-  loading: () => <Skeleton className="h-64 w-full bg-white/[0.05]" />,
-});
+function Delta({ current, previous }: { current: number; previous: number }) {
+  const diff = current - previous;
+  if (diff === 0 || previous === 0) return <Minus className="h-3 w-3 text-muted-foreground inline" />;
+  const pct = Math.round(Math.abs(diff / previous) * 100);
+  if (diff > 0) return <span className="text-green-400 text-xs flex items-center gap-0.5"><TrendingUp className="h-3 w-3" />+{pct}%</span>;
+  return <span className="text-red-400 text-xs flex items-center gap-0.5"><TrendingDown className="h-3 w-3" />-{pct}%</span>;
+}
 
-const ProgressChart = dynamic(() => import("@/components/analytics/progress-line-chart"), {
-  ssr: false,
-  loading: () => <Skeleton className="h-48 w-full bg-white/[0.05]" />,
-});
+function recencyColor(days: number) {
+  if (days <= 4) return "text-green-400";
+  if (days <= 7) return "text-amber-400";
+  return "text-red-400";
+}
+
+function recencyDot(days: number) {
+  if (days <= 4) return "bg-green-400";
+  if (days <= 7) return "bg-amber-400";
+  return "bg-red-400";
+}
 
 export default function AnalyticsPage() {
-  const { data: volumeData, isLoading: volumeLoading } = useWeeklyVolume();
-  const { data: progressData, isLoading: progressLoading } = useProgress();
+  const { data: monthly, isLoading: monthlyLoading } = useMonthlySummary();
+  const { data: muscleData, isLoading: muscleLoading } = useMuscleRecency();
+  const { data: prs, isLoading: prsLoading } = useRecentPRs();
   const { data: historyData, isLoading: historyLoading } = useWorkoutHistory();
+
+  const now = new Date();
+  const monthName = now.toLocaleString("en-US", { month: "long" });
+  const lastMonthName = new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleString("en-US", { month: "long" });
 
   return (
     <div className="p-4 space-y-6">
       <h1 className="text-xl font-semibold">Analytics</h1>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="glass rounded-xl p-4">
-          <div className="text-xs text-muted-foreground">This Week</div>
-          <div className="font-mono text-2xl font-bold text-cyan">
-            {volumeData?.reduce((acc, d) => acc + d.sets, 0) ?? 0}
-          </div>
-          <div className="text-xs text-muted-foreground">total sets</div>
+      {/* Monthly Comparison */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold text-sm">{monthName} vs {lastMonthName}</h3>
         </div>
-        <div className="glass rounded-xl p-4">
-          <div className="text-xs text-muted-foreground">Volume</div>
-          <div className="font-mono text-2xl font-bold text-foreground">
-            {(
-              volumeData?.reduce((acc, d) => acc + d.volume, 0) ?? 0
-            ).toLocaleString()}
-          </div>
-          <div className="text-xs text-muted-foreground">LB lifted</div>
-        </div>
-      </div>
-
-      {/* Weekly Volume Chart */}
-      <div className="glass rounded-xl p-4 space-y-3">
-        <h3 className="font-semibold text-sm">Weekly Volume by Muscle</h3>
-        {volumeLoading ? (
-          <Skeleton className="h-64 w-full bg-white/[0.05]" />
+        {monthlyLoading ? (
+          <Skeleton className="h-24 w-full bg-white/[0.05]" />
         ) : (
-          <VolumeChart data={volumeData ?? []} />
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { label: "Sessions", cur: monthly?.thisMonth.sessions ?? 0, prev: monthly?.lastMonth.sessions ?? 0 },
+              { label: "Sets", cur: monthly?.thisMonth.sets ?? 0, prev: monthly?.lastMonth.sets ?? 0 },
+              { label: "Volume", cur: monthly?.thisMonth.volume ?? 0, prev: monthly?.lastMonth.volume ?? 0 },
+            ].map(({ label, cur, prev }) => (
+              <div key={label} className="glass rounded-xl p-3 space-y-1">
+                <div className="text-xs text-muted-foreground">{label}</div>
+                <div className="font-mono text-lg font-bold text-foreground">
+                  {label === "Volume" ? cur.toLocaleString() : cur}
+                </div>
+                <Delta current={cur} previous={prev} />
+              </div>
+            ))}
+          </div>
         )}
       </div>
 
-      {/* Progress Over Time */}
-      <div className="glass rounded-xl p-4 space-y-3">
-        <h3 className="font-semibold text-sm">Progress (8 Weeks)</h3>
-        {progressLoading ? (
-          <Skeleton className="h-48 w-full bg-white/[0.05]" />
+      {/* Muscle Recency */}
+      <div className="space-y-2">
+        <h3 className="font-semibold text-sm">Muscle Status</h3>
+        {muscleLoading ? (
+          <Skeleton className="h-32 w-full bg-white/[0.05]" />
+        ) : muscleData?.length === 0 ? (
+          <div className="glass rounded-xl p-4 text-xs text-muted-foreground">No sessions yet.</div>
         ) : (
-          <ProgressChart data={progressData ?? []} />
+          <div className="glass rounded-xl divide-y divide-white/[0.05]">
+            {muscleData?.map((item) => {
+              const config = MUSCLE_GROUP_CONFIG[item.muscleGroup as MuscleGroup];
+              return (
+                <div key={item.muscleGroup} className="flex items-center justify-between px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full ${recencyDot(item.daysSince)}`} />
+                    <span className="text-sm">{config?.label ?? item.muscleGroup}</span>
+                  </div>
+                  <span className={`font-mono text-sm ${recencyColor(item.daysSince)}`}>
+                    {item.daysSince === 0 ? "today" : `${item.daysSince}d ago`}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Recent PRs */}
+      <div className="space-y-2">
+        <h3 className="font-semibold text-sm">Recent PRs</h3>
+        {prsLoading ? (
+          <Skeleton className="h-24 w-full bg-white/[0.05]" />
+        ) : prs?.length === 0 ? (
+          <div className="glass rounded-xl p-4 text-xs text-muted-foreground">No PRs yet — keep lifting!</div>
+        ) : (
+          <div className="glass rounded-xl divide-y divide-white/[0.05]">
+            {prs?.map((pr, i) => (
+              <div key={i} className="flex items-center justify-between px-4 py-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Trophy className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                  <span className="text-sm truncate">{pr.exerciseName}</span>
+                </div>
+                <div className="text-right shrink-0 ml-3">
+                  <div className="flex items-center justify-end gap-1.5">
+                    <span className="font-mono text-sm font-semibold text-foreground">{pr.weight} lb</span>
+                    {pr.previousWeight === 0 ? (
+                      <span className="text-[10px] text-amber-400 font-medium">first!</span>
+                    ) : (
+                      <span className="text-[10px] text-green-400 font-medium">+{pr.weight - pr.previousWeight} lb</span>
+                    )}
+                  </div>
+                  <div className="text-[10px] text-muted-foreground">
+                    {new Date(pr.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </div>
 

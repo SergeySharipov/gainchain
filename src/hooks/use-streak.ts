@@ -3,17 +3,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
 
-type StreakData = {
-  weekDays: boolean[];
-  daysThisWeek: number;
-  currentStreak: number;
-  meetsWeeklyGoal: boolean;
-  gymDaysCount: number;
+type MomentumData = {
+  sessionsThisMonth: number;
+  sessionsLastMonth: number;
+  avgGapDays: number | null;
+  daysSinceLast: number | null;
+  dots: boolean[];
 };
 
-export function useStreak() {
-  return useQuery<StreakData>({
-    queryKey: ["streak"],
-    queryFn: () => apiFetch("/api/gym-days/streak"),
+export function useMomentum() {
+  return useQuery<MomentumData>({
+    queryKey: ["momentum"],
+    queryFn: () => apiFetch("/api/gym-days/momentum"),
   });
 }

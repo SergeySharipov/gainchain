@@ -9,7 +9,7 @@ const tabs = [
   { href: "/workout", label: "Workout", icon: Dumbbell },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/measurements", label: "Body", icon: Ruler },
-  { href: "/streak", label: "Streak", icon: Flame },
+  { href: "/streak", label: "Momentum", icon: Flame },
   { href: "/profile", label: "Profile", icon: User },
 ];
 
