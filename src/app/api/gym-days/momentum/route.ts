@@ -7,36 +7,22 @@ export async function GET() {
   if (error) return error;
 
   const now = new Date();
-  const yearAgo = new Date(now);
-  yearAgo.setDate(yearAgo.getDate() - 364);
-  yearAgo.setHours(0, 0, 0, 0);
 
-  const gymDays = await prisma.gymDay.findMany({
-    where: { userId: userId!, date: { gte: yearAgo } },
+  // Fetch all gym days (used for grid, monthly counts, gaps)
+  const allGymDays = await prisma.gymDay.findMany({
+    where: { userId: userId! },
     orderBy: { date: "asc" },
   });
 
-  // 365-day dot grid
-  const trainedSet = new Set(
-    gymDays.map((gd) => new Date(gd.date).toISOString().split("T")[0])
+  // All-time dates for per-year grid
+  const gymDayDates = allGymDays.map(
+    (gd) => new Date(gd.date).toISOString().split("T")[0]
   );
-
-  const dots: boolean[] = [];
-  for (let i = 364; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    dots.push(trainedSet.has(d.toISOString().split("T")[0]));
-  }
 
   // Monthly counts
   const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
-
-  const allGymDays = await prisma.gymDay.findMany({
-    where: { userId: userId! },
-    orderBy: { date: "asc" },
-  });
 
   const sessionsThisMonth = allGymDays.filter(
     (gd) => new Date(gd.date) >= startOfThisMonth
@@ -70,6 +56,6 @@ export async function GET() {
     sessionsLastMonth,
     avgGapDays,
     daysSinceLast,
-    dots,
+    gymDayDates,
   });
 }

@@ -8,7 +8,7 @@ type MomentumData = {
   sessionsLastMonth: number;
   avgGapDays: number | null;
   daysSinceLast: number | null;
-  dots: boolean[];
+  gymDayDates: string[];
 };
 
 export function useMomentum() {

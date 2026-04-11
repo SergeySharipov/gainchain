@@ -4,39 +4,133 @@ import { useMomentum } from "@/hooks/use-streak";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TrendingUp, TrendingDown, Minus, Zap } from "lucide-react";
 
-function DotGrid({ dots }: { dots: boolean[] }) {
-  // dots is 365 items, oldest first → show as a grid of 53 weeks × 7 days
-  const cols = 53;
-  // Pad front to align to week boundary (start from Sunday)
+// Index 0=Sun,1=Mon,...,6=Sat. Only Mon/Wed/Fri get a label.
+const DAY_LABELS = ["", "M", "", "W", "", "F", ""];
+const LABEL_WIDTH = "w-3"; // fixed width for the label column
+
+function YearRow({
+  year,
+  trainedSet,
+}: {
+  year: number;
+  trainedSet: Set<string>;
+}) {
+  const startOfYear = new Date(year, 0, 1);
+  const startDow = startOfYear.getDay(); // 0=Sun column offset
   const today = new Date();
-  const dayOfWeek = today.getDay(); // 0 = Sun
-  // We want last 365 days ending today, displayed in a 53-col × 7-row grid
-  const startPad = (7 - ((365 - dayOfWeek - 1) % 7)) % 7;
-  const padded = [...Array(startPad).fill(null), ...dots];
+  const endDate = new Date(year, 11, 31);
+  const totalDays =
+    Math.floor((endDate.getTime() - startOfYear.getTime()) / 86400000) + 1;
+  const cols = Math.ceil((totalDays + startDow) / 7);
+
+  // cells[col * 7 + row]: null = padding, true/false = trained/rest
+  const cells: (boolean | null)[] = Array(startDow).fill(null);
+  for (let i = 0; i < totalDays; i++) {
+    const d = new Date(year, 0, i + 1);
+    cells.push(trainedSet.has(d.toISOString().split("T")[0]));
+  }
+
+  // Month label col positions
+  const monthLabels: { col: number; label: string }[] = [];
+  for (let m = 0; m < 12; m++) {
+    const firstDay = new Date(year, m, 1);
+    if (firstDay > endDate) break;
+    const dayIndex = Math.floor(
+      (firstDay.getTime() - startOfYear.getTime()) / 86400000,
+    );
+    const col = Math.floor((dayIndex + startDow) / 7);
+    monthLabels.push({
+      col,
+      label: firstDay.toLocaleString("en-US", { month: "short" }),
+    });
+  }
 
   return (
-    <div
-      className="grid gap-0.5"
-      style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
-    >
-      {Array.from({ length: cols }).map((_, col) =>
-        Array.from({ length: 7 }).map((_, row) => {
-          const idx = col * 7 + row;
-          const val = padded[idx];
-          if (val === null)
-            return (
-              <div key={`${col}-${row}`} className="w-full aspect-square" />
-            );
-          return (
-            <div
-              key={`${col}-${row}`}
-              className={`w-full aspect-square rounded-[2px] ${
-                val ? "bg-cyan" : "bg-white/[0.06]"
-              }`}
-            />
-          );
-        }),
-      )}
+    <div>
+      {/* Year label */}
+      <div className="text-[10px] font-mono text-muted-foreground mb-1">
+        {year}
+      </div>
+
+      <div className="flex gap-0.5">
+        {/* Month labels sit above the dot columns; label col is blank here */}
+        <div className={`${LABEL_WIDTH} shrink-0`} />
+
+        <div className="flex-1 min-w-0">
+          {/* Month labels row */}
+          <div className="relative h-3 mb-0.5 ml-4 mr-1 flex justify-between">
+            {monthLabels.map(({ label }) => (
+              <span
+                key={label}
+                className="text-[8px] text-muted-foreground leading-none"
+              >
+                {label}
+              </span>
+            ))}
+          </div>
+
+          {/* 7 rows, one per day-of-week */}
+          {Array.from({ length: 7 }, (_, row) => (
+            <div key={row} className="flex gap-0.5 items-center mb-0.5">
+              {/* Inline day label — takes space even when empty to keep alignment */}
+              <div
+                className={`${LABEL_WIDTH} shrink-0 text-[8px] text-muted-foreground font-mono leading-none flex items-center`}
+                style={{ height: 8 }}
+              >
+                {DAY_LABELS[row]}
+              </div>
+
+              {/* Dots for this row across all columns */}
+              <div
+                className="grid gap-0.5 flex-1"
+                style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
+              >
+                {Array.from({ length: cols }, (_, col) => {
+                  const val = cells[col * 7 + row];
+                  if (val === null || val === undefined)
+                    return <div key={col} className="w-full aspect-square" />;
+                  return (
+                    <div
+                      key={col}
+                      className={`w-full aspect-square rounded-[2px] ${
+                        val ? "bg-cyan" : "bg-white/[0.06]"
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TrainingHistory({ gymDayDates }: { gymDayDates: string[] }) {
+  const trainedSet = new Set(gymDayDates);
+  if (gymDayDates.length === 0) {
+    return (
+      <div className="text-xs text-muted-foreground py-2">
+        No sessions yet — start training!
+      </div>
+    );
+  }
+
+  const years = [...new Set(gymDayDates.map((d) => parseInt(d.slice(0, 4))))];
+  const minYear = Math.min(...years);
+  const currentYear = new Date().getFullYear();
+
+  return (
+    <div className="space-y-5">
+      {Array.from(
+        { length: currentYear - minYear + 1 },
+        (_, i) => currentYear - i,
+      )
+        .filter((year) => years.includes(year))
+        .map((year) => (
+          <YearRow key={year} year={year} trainedSet={trainedSet} />
+        ))}
     </div>
   );
 }
@@ -59,7 +153,7 @@ export default function MomentumPage() {
     sessionsLastMonth: 0,
     avgGapDays: null,
     daysSinceLast: null,
-    dots: Array(365).fill(false),
+    gymDayDates: [],
   };
 
   const sessionDiff = momentum.sessionsThisMonth - momentum.sessionsLastMonth;
@@ -142,18 +236,18 @@ export default function MomentumPage() {
         )}
       </div>
 
-      {/* 90-day activity grid */}
+      {/* Per-year training history */}
       <div className="glass rounded-xl p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-sm">Last 365 Days</h3>
+          <h3 className="font-semibold text-sm">Training History</h3>
           <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
             <span className="w-2 h-2 rounded-[2px] bg-white/[0.06] inline-block" />{" "}
-            rest
+            empty
             <span className="w-2 h-2 rounded-[2px] bg-cyan inline-block" />{" "}
             trained
           </div>
         </div>
-        <DotGrid dots={momentum.dots} />
+        <TrainingHistory gymDayDates={momentum.gymDayDates ?? []} />
       </div>
     </div>
   );
