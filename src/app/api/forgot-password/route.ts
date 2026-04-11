@@ -38,9 +38,10 @@ export async function POST(req: NextRequest) {
     await sendPasswordResetEmail(email, resetUrl);
 
     return NextResponse.json({ success: true });
-  } catch {
+  } catch (err) {
+    console.error("[forgot-password]", err);
     return NextResponse.json(
-      { error: "Something went wrong." },
+      { error: err instanceof Error ? err.message : "Something went wrong." },
       { status: 500 },
     );
   }
