@@ -17,8 +17,8 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50">
-      <div className="max-w-[480px] mx-auto glass border-t border-glass-border rounded-tl-3xl rounded-tr-3xl">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 p-3">
+      <div className="max-w-[480px] mx-auto glass border border-glass-border rounded-3xl">
         <div className="flex items-center justify-around h-16">
           {tabs.map((tab) => {
             const isActive = pathname.startsWith(tab.href);
