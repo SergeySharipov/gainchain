@@ -15,6 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr);
@@ -26,11 +27,15 @@ export function ExerciseCard({
   onAddPlannedSet,
   onCompleteSet,
   onDelete,
+  isSelected,
+  onSelect,
 }: {
   exerciseLog: ExerciseLogWithDetails;
   onAddPlannedSet: () => void;
   onCompleteSet: (set: ExerciseSet) => void;
   onDelete: () => void;
+  isSelected?: boolean;
+  onSelect?: () => void;
 }) {
   const { exercise, sets } = exerciseLog;
   const config = MUSCLE_GROUP_CONFIG[exercise.muscleGroup];
@@ -41,9 +46,11 @@ export function ExerciseCard({
 
   return (
     <>
-      <div className="glass rounded-xl p-2 space-y-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <div
+        className={`glass rounded-xl p-2 space-y-2 transition-all ${isSelected ? `ring-2 ${config.ringColor}` : "ring-1 ring-transparent"}`}
+      >
+        <div className="flex gap-3">
+          <div className="flex items-center gap-3 w-full">
             <button
               type="button"
               onClick={() => videoId && setVideoOpen(true)}
@@ -58,7 +65,10 @@ export function ExerciseCard({
                 ringClassName={config.ringColor}
               />
             </button>
-            <div>
+            <div
+              className={cn("w-full", onSelect ? "cursor-pointer" : undefined)}
+              onClick={onSelect}
+            >
               <h3 className="font-semibold text-sm leading-tight">
                 {exercise.name}
               </h3>
@@ -74,7 +84,7 @@ export function ExerciseCard({
             </div>
           </div>
           <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center justify-center h-8 w-8 rounded-md text-muted-foreground hover:bg-white/[0.05]">
+            <DropdownMenuTrigger className="inline-flex items-center justify-center h-8 min-w-8 rounded-md text-muted-foreground hover:bg-white/[0.05]">
               <MoreVertical className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

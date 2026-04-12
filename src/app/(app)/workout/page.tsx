@@ -1,6 +1,25 @@
 "use client";
 
 import { useState, useCallback } from "react";
+
+const SELECTED_EXERCISE_COOKIE = "gym_selected_exercise_log";
+
+function getSelectedFromCookie(): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(
+    new RegExp(`(?:^|; )${SELECTED_EXERCISE_COOKIE}=([^;]*)`)
+  );
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function setSelectedCookie(id: string | null) {
+  if (typeof document === "undefined") return;
+  if (id) {
+    document.cookie = `${SELECTED_EXERCISE_COOKIE}=${encodeURIComponent(id)}; path=/; max-age=86400; SameSite=Lax`;
+  } else {
+    document.cookie = `${SELECTED_EXERCISE_COOKIE}=; path=/; max-age=0`;
+  }
+}
 import { WorkoutProvider, useWorkout } from "@/context/workout-context";
 import { WorkoutHeader } from "@/components/workout/workout-header";
 import { SessionSummary } from "@/components/workout/session-summary";
@@ -43,6 +62,15 @@ function WorkoutPageContent() {
     useState<ExerciseLogWithDetails | null>(null);
   const [targetSet, setTargetSet] = useState<ExerciseSet | null>(null);
   const [muscleFilter, setMuscleFilter] = useState<MuscleGroup | null>(null);
+  const [selectedExerciseLogId, setSelectedExerciseLogId] = useState<string | null>(
+    () => getSelectedFromCookie()
+  );
+
+  const handleSelectExercise = useCallback((id: string) => {
+    const next = id === selectedExerciseLogId ? null : id;
+    setSelectedExerciseLogId(next);
+    setSelectedCookie(next);
+  }, [selectedExerciseLogId]);
 
   const activeMuscleGroups = Array.from(
     new Set(
@@ -175,6 +203,8 @@ function WorkoutPageContent() {
               onAddPlannedSet={() => handleOpenAddSet(log)}
               onCompleteSet={(set) => handleOpenEditSet(log, set)}
               onDelete={() => deleteExercise.mutate(log.id)}
+              isSelected={selectedExerciseLogId === log.id}
+              onSelect={() => handleSelectExercise(log.id)}
             />
           ))
         )}
