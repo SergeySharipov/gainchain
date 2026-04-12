@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { GoogleGenerativeAI } from "@google/generative-ai";
@@ -31,26 +32,44 @@ function formatDate(d: Date): string {
   return d.toISOString().split("T")[0];
 }
 
+function isMissingTableError(err: unknown): boolean {
+  return err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2021";
+}
+
 // GET — return the most recent saved feedback
 export async function GET() {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const feedback = await prisma.aiFeedback.findFirst({
-    where: { userId: userId! },
-    orderBy: { createdAt: "desc" },
-  });
+  try {
+    const feedback = await prisma.aiFeedback.findFirst({
+      where: { userId: userId! },
+      orderBy: { createdAt: "desc" },
+    });
 
-  if (!feedback) return NextResponse.json(null);
+    if (!feedback) return NextResponse.json(null);
 
-  return NextResponse.json({
-    message: feedback.message,
-    createdAt: feedback.createdAt.toISOString(),
-  });
+    return NextResponse.json({
+      message: feedback.message,
+      createdAt: feedback.createdAt.toISOString(),
+    });
+  } catch (err: unknown) {
+    if (isMissingTableError(err)) {
+      return NextResponse.json(
+        { error: "AI feedback table is missing. Run database migrations and try again." },
+        { status: 503 },
+      );
+    }
+    console.error("[ai-feedback] fetch error:", err);
+    return NextResponse.json(
+      { error: "Failed to load AI feedback." },
+      { status: 500 },
+    );
+  }
 }
 
 // POST — generate new feedback and save it
-export async function POST(_req: NextRequest) {
+export async function POST() {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
@@ -177,6 +196,12 @@ ${measurementsBlock}`;
       createdAt: saved.createdAt.toISOString(),
     });
   } catch (err: unknown) {
+    if (isMissingTableError(err)) {
+      return NextResponse.json(
+        { error: "AI feedback table is missing. Run database migrations and try again." },
+        { status: 503 },
+      );
+    }
     console.error("[ai-feedback] generation error:", err);
     const e = err as { status?: number; errorDetails?: { "@type": string; retryDelay?: string }[] };
     if (e?.status === 429) {

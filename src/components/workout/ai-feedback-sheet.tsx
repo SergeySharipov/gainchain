@@ -44,8 +44,8 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
     try {
       const result = await apiFetch<FeedbackData | null>("/api/ai-feedback");
       setData(result);
-    } catch {
-      // No saved feedback yet — that's fine, show empty state
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load feedback");
     } finally {
       setLoading(false);
     }
