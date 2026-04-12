@@ -188,7 +188,6 @@ model MeasurementCategory {
   key       String
   label     String
   unit      String @default("cm")
-  color     String @default("#00e5ff")
   sortOrder Int    @default(0)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

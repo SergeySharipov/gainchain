@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { getMeasurementCategoryColor } from "@/lib/colors";
 
 const MeasurementChart = dynamic(
   () => import("@/components/measurements/measurement-chart"),
@@ -35,8 +36,12 @@ const MeasurementChart = dynamic(
 export default function MeasurementsPage() {
   const { data: measurements, isLoading: measurementsLoading } =
     useMeasurements();
-  const { data: categories, isLoading: categoriesLoading } =
-    useMeasurementCategories();
+  const {
+    data: categories,
+    isLoading: categoriesLoading,
+    isError: categoriesError,
+    error: categoriesErrorValue,
+  } = useMeasurementCategories();
   const deleteEntry = useDeleteMeasurement();
   const deleteCategory = useDeleteCategory();
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("");
@@ -53,9 +58,13 @@ export default function MeasurementsPage() {
   }>({ open: false, editCategory: null });
 
   const isLoading = measurementsLoading || categoriesLoading;
+  const categoriesWithColor = (categories ?? []).map((category, index) => ({
+    ...category,
+    color: getMeasurementCategoryColor(index),
+  }));
   const selectedCategory =
-    categories?.find((category) => category.id === selectedCategoryId) ??
-    categories?.[0] ??
+    categoriesWithColor.find((category) => category.id === selectedCategoryId) ??
+    categoriesWithColor[0] ??
     null;
 
   function openAddEntry(category: MeasurementCategory) {
@@ -98,6 +107,10 @@ export default function MeasurementsPage() {
             className="h-48 w-full bg-white/[0.05] rounded-xl"
           />
         ))
+      ) : categoriesError ? (
+        <div className="glass rounded-xl p-6 text-sm text-red-300">
+          Failed to load categories: {categoriesErrorValue.message}
+        </div>
       ) : !selectedCategory ? (
         <div className="glass rounded-xl p-6 text-sm text-muted-foreground">
           Create a category to start logging body measurements.
@@ -135,7 +148,7 @@ export default function MeasurementsPage() {
                       side="bottom"
                       className="border border-white/[0.08] bg-navy-light"
                     >
-                      {categories?.map((item) => (
+                      {categoriesWithColor.map((item) => (
                         <SelectItem key={item.id} value={item.id}>
                           <span
                             className="h-2 w-2 rounded-full"
@@ -274,6 +287,7 @@ export default function MeasurementsPage() {
       />
 
       <MeasurementCategorySheet
+        key={`${categorySheet.open}-${categorySheet.editCategory?.id ?? "new"}`}
         open={categorySheet.open}
         onOpenChange={(open) => setCategorySheet((s) => ({ ...s, open }))}
         editCategory={categorySheet.editCategory}

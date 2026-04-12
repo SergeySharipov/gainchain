@@ -17,7 +17,6 @@ export type MeasurementCategory = {
   key: string;
   label: string;
   unit: string;
-  color: string;
   sortOrder: number;
 };
 
@@ -65,7 +64,7 @@ export function useDeleteMeasurement() {
 export function useCreateCategory() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: { key: string; label: string; unit: string; color: string }) =>
+    mutationFn: (data: { key: string; label: string; unit: string }) =>
       apiFetch("/api/measurements/categories", { method: "POST", body: JSON.stringify(data) }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurement-categories"] }),
   });
@@ -74,7 +73,7 @@ export function useCreateCategory() {
 export function useUpdateCategory() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...data }: { id: string; label?: string; unit?: string; color?: string }) =>
+    mutationFn: ({ id, ...data }: { id: string; label?: string; unit?: string }) =>
       apiFetch(`/api/measurements/categories/${id}`, { method: "PUT", body: JSON.stringify(data) }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurement-categories"] }),
   });

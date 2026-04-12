@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -11,12 +11,6 @@ import { Button } from "@/components/ui/button";
 import { useCreateCategory, useUpdateCategory } from "@/hooks/use-measurements";
 import type { MeasurementCategory } from "@/hooks/use-measurements";
 
-const PRESET_COLORS = [
-  "#00e5ff", "#a78bfa", "#f472b6", "#34d399",
-  "#fb923c", "#facc15", "#60a5fa", "#f87171",
-  "#4ade80", "#e879f9",
-];
-
 const COMMON_UNITS = ["cm", "lb", "kg", "in", "%", "mmHg", "bpm"];
 
 type Props = {
@@ -26,33 +20,20 @@ type Props = {
 };
 
 export function MeasurementCategorySheet({ open, onOpenChange, editCategory }: Props) {
-  const [label, setLabel] = useState("");
-  const [unit, setUnit] = useState("cm");
-  const [color, setColor] = useState(PRESET_COLORS[0]);
-  const [customUnit, setCustomUnit] = useState("");
+  const isKnownEditUnit = !!editCategory && COMMON_UNITS.includes(editCategory.unit);
+  const initialUnit = editCategory
+    ? (isKnownEditUnit ? editCategory.unit : "custom")
+    : "cm";
+  const initialCustomUnit = isKnownEditUnit || !editCategory ? "" : editCategory.unit;
+  const [label, setLabel] = useState(editCategory?.label ?? "");
+  const [unit, setUnit] = useState(initialUnit);
+  const [customUnit, setCustomUnit] = useState(initialCustomUnit);
 
   const create = useCreateCategory();
   const update = useUpdateCategory();
 
   const isEditing = !!editCategory;
   const isPending = create.isPending || update.isPending;
-
-  useEffect(() => {
-    if (open) {
-      if (editCategory) {
-        setLabel(editCategory.label);
-        setColor(editCategory.color);
-        const knownUnit = COMMON_UNITS.includes(editCategory.unit);
-        setUnit(knownUnit ? editCategory.unit : "custom");
-        setCustomUnit(knownUnit ? "" : editCategory.unit);
-      } else {
-        setLabel("");
-        setUnit("cm");
-        setColor(PRESET_COLORS[0]);
-        setCustomUnit("");
-      }
-    }
-  }, [open, editCategory]);
 
   const effectiveUnit = unit === "custom" ? customUnit : unit;
 
@@ -64,7 +45,6 @@ export function MeasurementCategorySheet({ open, onOpenChange, editCategory }: P
         id: editCategory!.id,
         label: label.trim(),
         unit: effectiveUnit.trim(),
-        color,
       });
     } else {
       const key = label.trim().toLowerCase().replace(/\s+/g, "_") + "_" + Date.now();
@@ -72,7 +52,6 @@ export function MeasurementCategorySheet({ open, onOpenChange, editCategory }: P
         key,
         label: label.trim(),
         unit: effectiveUnit.trim(),
-        color,
       });
     }
     onOpenChange(false);
@@ -135,23 +114,6 @@ export function MeasurementCategorySheet({ open, onOpenChange, editCategory }: P
                 className="w-full bg-white/[0.06] border border-white/[0.08] rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-white/20"
               />
             )}
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground">Color</label>
-            <div className="flex gap-2 flex-wrap">
-              {PRESET_COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setColor(c)}
-                  className={`w-8 h-8 rounded-full border-2 transition-all ${
-                    color === c ? "border-white scale-110" : "border-transparent"
-                  }`}
-                  style={{ backgroundColor: c }}
-                />
-              ))}
-            </div>
           </div>
 
           <Button

@@ -7,7 +7,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   if (error) return error;
 
   const { id } = await params;
-  const { label, unit, color } = await request.json();
+  const { label, unit } = await request.json();
 
   const existing = await prisma.measurementCategory.findUnique({ where: { id } });
   if (!existing || existing.userId !== userId) {
@@ -19,7 +19,6 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     data: {
       ...(label ? { label } : {}),
       ...(unit ? { unit } : {}),
-      ...(color ? { color } : {}),
     },
   });
 
