@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCalendar } from "@/hooks/use-calendar";
@@ -41,19 +42,27 @@ export function CalendarGrid({
 }: {
   selectedDate?: string;
   onSelectDate: (date: string) => void;
-  month: number;
-  year: number;
-  onMonthChange: (month: number) => void;
-  onYearChange: (year: number) => void;
+  month?: number;
+  year?: number;
+  onMonthChange?: (month: number) => void;
+  onYearChange?: (year: number) => void;
 }) {
   const today = new Date();
 
-  const { data: calendarDays = [] } = useCalendar(month, year);
+  // Internal state used when this component is uncontrolled (no month/year props passed)
+  const [internalMonth, setInternalMonth] = useState(() => month ?? today.getMonth() + 1);
+  const [internalYear, setInternalYear] = useState(() => year ?? today.getFullYear());
 
-  const daysInMonth = getDaysInMonth(year, month);
-  const firstDay = getFirstDayOfMonth(year, month);
+  // Prefer controlled values when provided, fall back to internal state
+  const currentMonth = month ?? internalMonth;
+  const currentYear = year ?? internalYear;
 
-  const monthName = new Date(year, month - 1).toLocaleString("en-US", {
+  const { data: calendarDays = [] } = useCalendar(currentMonth, currentYear);
+
+  const daysInMonth = getDaysInMonth(currentYear, currentMonth);
+  const firstDay = getFirstDayOfMonth(currentYear, currentMonth);
+
+  const monthName = new Date(currentYear, currentMonth - 1).toLocaleString("en-US", {
     month: "long",
   });
 
@@ -61,17 +70,27 @@ export function CalendarGrid({
   const dayMap = new Map(calendarDays.map((d) => [d.date, d]));
 
   const prevMonth = () => {
-    if (month === 1) {
-      onMonthChange(12);
-      onYearChange(year - 1);
-    } else onMonthChange(month - 1);
+    if (currentMonth === 1) {
+      onMonthChange?.(12);
+      onYearChange?.(currentYear - 1);
+      setInternalMonth(12);
+      setInternalYear(currentYear - 1);
+    } else {
+      onMonthChange?.(currentMonth - 1);
+      setInternalMonth(currentMonth - 1);
+    }
   };
 
   const nextMonth = () => {
-    if (month === 12) {
-      onMonthChange(1);
-      onYearChange(year + 1);
-    } else onMonthChange(month + 1);
+    if (currentMonth === 12) {
+      onMonthChange?.(1);
+      onYearChange?.(currentYear + 1);
+      setInternalMonth(1);
+      setInternalYear(currentYear + 1);
+    } else {
+      onMonthChange?.(currentMonth + 1);
+      setInternalMonth(currentMonth + 1);
+    }
   };
 
   return (
@@ -82,7 +101,7 @@ export function CalendarGrid({
           <ChevronLeft className="h-5 w-5" />
         </Button>
         <span className="font-semibold text-sm uppercase tracking-wider">
-          {monthName} {year}
+          {monthName} {currentYear}
         </span>
         <Button variant="ghost" size="icon" onClick={nextMonth}>
           <ChevronRight className="h-5 w-5" />
@@ -92,7 +111,10 @@ export function CalendarGrid({
       {/* Day Headers */}
       <div className="grid grid-cols-7 text-center">
         {DAY_NAMES.map((d) => (
-          <div key={d} className="text-xs text-muted-foreground font-medium py-1">
+          <div
+            key={d}
+            className="text-xs text-muted-foreground font-medium py-1"
+          >
             {d}
           </div>
         ))}
@@ -106,10 +128,12 @@ export function CalendarGrid({
 
         {Array.from({ length: daysInMonth }).map((_, i) => {
           const day = i + 1;
-          const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+          const dateStr = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
           const entry = dayMap.get(dateStr);
           const isToday = dateStr === todayStr;
-          const isSelected = selectedDate ? dateStr === selectedDate : dateStr === todayStr;
+          const isSelected = selectedDate
+            ? dateStr === selectedDate
+            : dateStr === todayStr;
 
           return (
             <button
