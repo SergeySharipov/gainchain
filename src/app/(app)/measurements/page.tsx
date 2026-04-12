@@ -16,11 +16,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MeasurementEntrySheet } from "@/components/measurements/measurement-entry-sheet";
 import { MeasurementCategorySheet } from "@/components/measurements/measurement-category-sheet";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { getMeasurementCategoryColor } from "@/lib/colors";
 
 const MeasurementChart = dynamic(
@@ -229,20 +229,23 @@ export default function MeasurementsPage() {
         })
       )}
 
-      {/* Entries dialog */}
-      <Dialog
+      {/* Entries sheet */}
+      <Sheet
         open={entriesDialog.open}
         onOpenChange={(open) => setEntriesDialog((s) => ({ ...s, open }))}
       >
-        <DialogContent className="max-h-[80vh] flex flex-col overflow-hidden p-0 gap-0">
-          <DialogHeader className="px-4 pt-4 pb-3 border-b border-white/[0.06]">
-            <DialogTitle>{dialogCategory?.label} entries</DialogTitle>
-          </DialogHeader>
-          <div className="overflow-y-auto flex-1 divide-y divide-white/[0.05]">
+        <SheetContent
+          side="bottom"
+          className="bg-navy-light border-glass-border rounded-t-2xl pb-safe max-h-[80vh] flex flex-col overflow-hidden"
+        >
+          <SheetHeader>
+            <SheetTitle>{dialogCategory?.label} entries</SheetTitle>
+          </SheetHeader>
+          <div className="overflow-y-auto flex-1 divide-y divide-white/[0.05] px-4">
             {dialogEntries.map((entry) => (
               <div
                 key={entry.id}
-                className="flex items-center justify-between px-4 py-3"
+                className="flex items-center justify-between py-3"
               >
                 <div className="flex items-center gap-3">
                   <span className="text-xs text-muted-foreground w-24">
@@ -281,28 +284,28 @@ export default function MeasurementsPage() {
               </div>
             ))}
             {dialogEntries.length === 0 && (
-              <div className="px-4 py-8 text-center text-sm text-muted-foreground">
+              <div className="py-8 text-center text-sm text-muted-foreground">
                 No entries yet.
               </div>
             )}
           </div>
           {dialogCategory && (
-            <div className="px-4 py-3 border-t border-white/[0.06]">
+            <div className="px-4 pb-4">
               <button
                 type="button"
                 onClick={() => {
                   setEntriesDialog((s) => ({ ...s, open: false }));
                   if (dialogCategory) openAddEntry(dialogCategory);
                 }}
-                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground w-full justify-center py-1"
+                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground w-full justify-center py-2"
               >
                 <Plus className="h-4 w-4" />
                 Add entry
               </button>
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
       <MeasurementEntrySheet
         open={entrySheet.open}
