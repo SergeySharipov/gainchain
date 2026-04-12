@@ -39,17 +39,29 @@ export default function OnboardingPage() {
       setError("Enter a valid age.");
       return;
     }
-    if (!weightNum || weightNum < VALIDATION.WEIGHT_KG_MIN || weightNum > VALIDATION.WEIGHT_KG_MAX) {
+    if (
+      !weightNum ||
+      weightNum < VALIDATION.WEIGHT_KG_MIN ||
+      weightNum > VALIDATION.WEIGHT_KG_MAX
+    ) {
       setError("Enter a valid weight in kg.");
       return;
     }
-    if (!heightNum || heightNum < VALIDATION.HEIGHT_CM_MIN || heightNum > VALIDATION.HEIGHT_CM_MAX) {
+    if (
+      !heightNum ||
+      heightNum < VALIDATION.HEIGHT_CM_MIN ||
+      heightNum > VALIDATION.HEIGHT_CM_MAX
+    ) {
       setError("Enter a valid height in cm.");
       return;
     }
 
     const isEditing = !!profile?.age;
-    await updateProfile.mutateAsync({ age: ageNum, weightKg: weightNum, heightCm: heightNum });
+    await updateProfile.mutateAsync({
+      age: ageNum,
+      weightKg: weightNum,
+      heightCm: heightNum,
+    });
     router.push(isEditing ? ROUTES.PROFILE : ROUTES.HOME);
   }
 
@@ -67,8 +79,12 @@ export default function OnboardingPage() {
 
         <div className="glass rounded-2xl p-8 space-y-6">
           <div className="space-y-1 text-left">
-            <h2 className="text-lg font-semibold text-foreground">Your stats</h2>
-            <p className="text-sm text-muted-foreground">Used to personalise your experience</p>
+            <h2 className="text-lg font-semibold text-foreground">
+              Your stats
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Used to personalise your experience
+            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -76,7 +92,6 @@ export default function OnboardingPage() {
               <Label htmlFor="age">Age</Label>
               <Input
                 id="age"
-                type="number"
                 placeholder="e.g. 25"
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
@@ -90,7 +105,6 @@ export default function OnboardingPage() {
               <Label htmlFor="weight">Weight (kg)</Label>
               <Input
                 id="weight"
-                type="number"
                 placeholder="e.g. 75"
                 value={weightKg}
                 onChange={(e) => setWeightKg(e.target.value)}
@@ -105,7 +119,6 @@ export default function OnboardingPage() {
               <Label htmlFor="height">Height (cm)</Label>
               <Input
                 id="height"
-                type="number"
                 placeholder="e.g. 175"
                 value={heightCm}
                 onChange={(e) => setHeightCm(e.target.value)}
@@ -115,16 +128,18 @@ export default function OnboardingPage() {
               />
             </div>
 
-            {error && (
-              <p className="text-sm text-red-400 text-left">{error}</p>
-            )}
+            {error && <p className="text-sm text-red-400 text-left">{error}</p>}
 
             <Button
               type="submit"
               disabled={updateProfile.isPending}
               className="w-full bg-cyan text-navy hover:bg-cyan/90 font-semibold h-12 text-base"
             >
-              {updateProfile.isPending ? "Saving…" : profile?.age ? "Save changes" : "Let's go"}
+              {updateProfile.isPending
+                ? "Saving…"
+                : profile?.age
+                  ? "Save changes"
+                  : "Let's go"}
             </Button>
 
             {profile?.age && (

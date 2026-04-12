@@ -8,7 +8,10 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { useCreateMeasurement, useUpdateMeasurement } from "@/hooks/use-measurements";
+import {
+  useCreateMeasurement,
+  useUpdateMeasurement,
+} from "@/hooks/use-measurements";
 import type { MeasurementPoint } from "@/hooks/use-measurements";
 
 type Props = {
@@ -59,17 +62,23 @@ export function MeasurementEntrySheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="bg-navy-light border-glass-border rounded-t-2xl pb-safe">
+      <SheetContent
+        side="bottom"
+        className="bg-navy-light border-glass-border rounded-t-2xl pb-safe"
+      >
         <SheetHeader>
-          <SheetTitle>{isEditing ? "Edit" : "Log"} {categoryLabel}</SheetTitle>
+          <SheetTitle>
+            {isEditing ? "Edit" : "Log"} {categoryLabel}
+          </SheetTitle>
         </SheetHeader>
 
         <div className="px-4 pb-4 space-y-4">
           <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground">Value ({unit})</label>
+            <label className="text-xs text-muted-foreground">
+              Value ({unit})
+            </label>
             <div className="relative">
               <input
-                type="number"
                 inputMode="decimal"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
@@ -98,7 +107,11 @@ export function MeasurementEntrySheet({
             disabled={!value || isPending}
             onClick={handleSubmit}
           >
-            {isPending ? "Saving…" : isEditing ? "Save Changes" : "Log Measurement"}
+            {isPending
+              ? "Saving…"
+              : isEditing
+                ? "Save Changes"
+                : "Log Measurement"}
           </Button>
         </div>
       </SheetContent>

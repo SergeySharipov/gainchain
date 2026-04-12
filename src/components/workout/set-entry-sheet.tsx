@@ -124,7 +124,6 @@ export function SetEntrySheet({
                 <Minus className="h-4 w-4" />
               </Button>
               <input
-                type="number"
                 value={weight}
                 onChange={(e) => setWeight(Number(e.target.value))}
                 className="w-20 text-center font-mono text-2xl font-bold bg-transparent border-b border-cyan/30 focus:border-cyan outline-none"
@@ -153,7 +152,6 @@ export function SetEntrySheet({
                 <Minus className="h-4 w-4" />
               </Button>
               <input
-                type="number"
                 value={reps}
                 onChange={(e) => setReps(Number(e.target.value))}
                 className="w-20 text-center font-mono text-2xl font-bold bg-transparent border-b border-cyan/30 focus:border-cyan outline-none"
@@ -175,7 +173,9 @@ export function SetEntrySheet({
               {DIFFICULTIES.map((d) => (
                 <button
                   key={d.value}
-                  onClick={() => setDifficulty(difficulty === d.value ? null : d.value)}
+                  onClick={() =>
+                    setDifficulty(difficulty === d.value ? null : d.value)
+                  }
                   className={cn(
                     "px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all",
                     difficulty === d.value
@@ -204,7 +204,13 @@ export function SetEntrySheet({
                 onClick={() => handleSave(!difficulty)}
                 disabled={isPending}
               >
-                {isPending ? "SAVING..." : difficulty ? (isEditMode && targetSet?.completed ? "SAVE" : "COMPLETE SET") : "PLAN SET"}
+                {isPending
+                  ? "SAVING..."
+                  : difficulty
+                    ? isEditMode && targetSet?.completed
+                      ? "SAVE"
+                      : "COMPLETE SET"
+                    : "PLAN SET"}
               </Button>
             </div>
             {isEditMode && onDelete && (
