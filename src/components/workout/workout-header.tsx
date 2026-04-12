@@ -1,16 +1,18 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Menu, Timer, Calendar } from "lucide-react";
+import { Menu, Timer, Calendar, Brain } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { localDateString } from "@/lib/utils";
 import { TIMINGS } from "@/constants";
 
 export function WorkoutHeader({
   onCalendarClick,
+  onAiFeedbackClick,
   viewDate,
 }: {
   onCalendarClick?: () => void;
+  onAiFeedbackClick?: () => void;
   viewDate?: string;
 }) {
   const [elapsed, setElapsed] = useState(0);
@@ -68,6 +70,14 @@ export function WorkoutHeader({
             {formatTime(elapsed)}
           </span>
         )}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-muted-foreground"
+          onClick={onAiFeedbackClick}
+        >
+          <Brain className="h-5 w-5" />
+        </Button>
         <Button
           variant="ghost"
           size="icon"

@@ -30,6 +30,7 @@ import { SetEntrySheet } from "@/components/workout/set-entry-sheet";
 import { CalendarSheet } from "@/components/workout/calendar-sheet";
 import { AddFromDaySheet } from "@/components/workout/add-from-day-sheet";
 import { AiGenerateSheet } from "@/components/workout/ai-generate-sheet";
+import { AiFeedbackSheet } from "@/components/workout/ai-feedback-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import type {
   ExerciseLogWithDetails,
@@ -94,6 +95,7 @@ function WorkoutPageContent() {
   const [generateOpen, setGenerateOpen] = useState(false);
   const [setEntryOpen, setSetEntryOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [activeExerciseLog, setActiveExerciseLog] =
     useState<ExerciseLogWithDetails | null>(null);
   const [targetSet, setTargetSet] = useState<ExerciseSet | null>(null);
@@ -234,6 +236,7 @@ function WorkoutPageContent() {
     <>
       <WorkoutHeader
         onCalendarClick={() => setCalendarOpen(true)}
+        onAiFeedbackClick={() => setFeedbackOpen(true)}
         viewDate={viewDate}
       />
       <SessionSummary session={session ?? null} />
@@ -344,6 +347,11 @@ function WorkoutPageContent() {
         onOpenChange={setCalendarOpen}
         onSelectDate={selectDate}
         selectedDate={viewDate}
+      />
+
+      <AiFeedbackSheet
+        open={feedbackOpen}
+        onOpenChange={setFeedbackOpen}
       />
     </>
   );

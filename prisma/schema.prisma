@@ -37,6 +37,7 @@ model User {
   passwordResetTokens     PasswordResetToken[]
   bodyMeasurements        BodyMeasurement[]
   measurementCategories   MeasurementCategory[]
+  aiFeedbacks             AiFeedback[]
 }
 
 model Account {
@@ -193,6 +194,17 @@ model MeasurementCategory {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, key])
+  @@index([userId])
+}
+
+model AiFeedback {
+  id        String   @id @default(cuid())
+  userId    String
+  message   String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
 }
 
