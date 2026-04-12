@@ -113,9 +113,6 @@
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
   body {
     @apply bg-navy text-foreground;
   }
@@ -132,26 +129,66 @@
 }
 
 /* Muscle group utility classes (explicit for Tailwind scanner) */
-.text-muscle-triceps { color: #06b6d4; }
-.bg-muscle-triceps { background-color: #06b6d4; }
-.border-muscle-triceps { border-color: #06b6d4; }
-.ring-muscle-triceps { --tw-ring-color: #06b6d4; }
-.text-muscle-calves { color: #84cc16; }
-.bg-muscle-calves { background-color: #84cc16; }
-.border-muscle-calves { border-color: #84cc16; }
-.ring-muscle-calves { --tw-ring-color: #84cc16; }
-.text-muscle-forearms { color: #ec4899; }
-.bg-muscle-forearms { background-color: #ec4899; }
-.border-muscle-forearms { border-color: #ec4899; }
-.ring-muscle-forearms { --tw-ring-color: #ec4899; }
-.text-muscle-traps { color: #14b8a6; }
-.bg-muscle-traps { background-color: #14b8a6; }
-.border-muscle-traps { border-color: #14b8a6; }
-.ring-muscle-traps { --tw-ring-color: #14b8a6; }
-.text-muscle-cardio { color: #6b7280; }
-.bg-muscle-cardio { background-color: #6b7280; }
-.border-muscle-cardio { border-color: #6b7280; }
-.ring-muscle-cardio { --tw-ring-color: #6b7280; }
+.text-muscle-triceps {
+  color: #06b6d4;
+}
+.bg-muscle-triceps {
+  background-color: #06b6d4;
+}
+.border-muscle-triceps {
+  border-color: #06b6d4;
+}
+.ring-muscle-triceps {
+  --tw-ring-color: #06b6d4;
+}
+.text-muscle-calves {
+  color: #84cc16;
+}
+.bg-muscle-calves {
+  background-color: #84cc16;
+}
+.border-muscle-calves {
+  border-color: #84cc16;
+}
+.ring-muscle-calves {
+  --tw-ring-color: #84cc16;
+}
+.text-muscle-forearms {
+  color: #ec4899;
+}
+.bg-muscle-forearms {
+  background-color: #ec4899;
+}
+.border-muscle-forearms {
+  border-color: #ec4899;
+}
+.ring-muscle-forearms {
+  --tw-ring-color: #ec4899;
+}
+.text-muscle-traps {
+  color: #14b8a6;
+}
+.bg-muscle-traps {
+  background-color: #14b8a6;
+}
+.border-muscle-traps {
+  border-color: #14b8a6;
+}
+.ring-muscle-traps {
+  --tw-ring-color: #14b8a6;
+}
+.text-muscle-cardio {
+  color: #6b7280;
+}
+.bg-muscle-cardio {
+  background-color: #6b7280;
+}
+.border-muscle-cardio {
+  border-color: #6b7280;
+}
+.ring-muscle-cardio {
+  --tw-ring-color: #6b7280;
+}
 
 /* Hide scrollbar for tabs */
 .scrollbar-hide {
@@ -164,9 +201,15 @@
 
 /* Pulsing animation for streak */
 @keyframes pulse-ring {
-  0% { box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.4); }
-  70% { box-shadow: 0 0 0 8px rgba(0, 229, 255, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(0, 229, 255, 0); }
+  0% {
+    box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(0, 229, 255, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(0, 229, 255, 0);
+  }
 }
 .pulse-ring {
   animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
@@ -174,8 +217,12 @@
 
 /* AI scanning line */
 @keyframes scan-line {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
 }
 .scan-line {
   animation: scan-line 2s ease-in-out infinite;
