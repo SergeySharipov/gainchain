@@ -7,10 +7,11 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "db:migrate": "DATABASE_URL=\"postgresql://serhii@localhost:5432/gainchain\" npx prisma migrate dev",
-    "db:seed": "DATABASE_URL=\"postgresql://serhii@localhost:5432/gainchain\" npx tsx prisma/seed.ts",
-    "db:studio": "DATABASE_URL=\"postgresql://serhii@localhost:5432/gainchain\" npx prisma studio",
-    "db:generate": "DATABASE_URL=\"postgresql://serhii@localhost:5432/gainchain\" npx prisma generate"
+    "db:migrate": "npx prisma migrate dev",
+    "db:deploy": "npx prisma migrate deploy",
+    "db:seed": "npx tsx prisma/seed.ts",
+    "db:studio": "npx prisma studio",
+    "db:generate": "npx prisma generate"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

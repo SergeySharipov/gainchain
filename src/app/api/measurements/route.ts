@@ -11,12 +11,12 @@ export async function GET() {
     orderBy: { date: "asc" },
   });
 
-  // Group by type, sorted by date asc
-  const grouped: Record<string, { date: string; value: number; unit: string }[]> = {};
+  const grouped: Record<string, { id: string; date: string; value: number; unit: string }[]> = {};
 
   for (const row of rows) {
     if (!grouped[row.type]) grouped[row.type] = [];
     grouped[row.type].push({
+      id: row.id,
       date: row.date.toISOString().split("T")[0],
       value: row.value,
       unit: row.unit,
@@ -24,4 +24,27 @@ export async function GET() {
   }
 
   return NextResponse.json(grouped);
+}
+
+export async function POST(request: Request) {
+  const { error, userId } = await requireAuth();
+  if (error) return error;
+
+  const { type, value, unit, date } = await request.json();
+  if (!type || value == null || !unit || !date) {
+    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+  }
+
+  const row = await prisma.bodyMeasurement.upsert({
+    where: { userId_type_date: { userId: userId!, type, date: new Date(date) } },
+    update: { value, unit },
+    create: { userId: userId!, type, value, unit, date: new Date(date) },
+  });
+
+  return NextResponse.json({
+    id: row.id,
+    date: row.date.toISOString().split("T")[0],
+    value: row.value,
+    unit: row.unit,
+  });
 }

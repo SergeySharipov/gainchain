@@ -1,24 +1,93 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
 
 export type MeasurementPoint = {
+  id: string;
   date: string;
   value: number;
   unit: string;
 };
 
-export type MeasurementsData = {
-  weight?: MeasurementPoint[];
-  biceps?: MeasurementPoint[];
-  chest?: MeasurementPoint[];
-  waist?: MeasurementPoint[];
+export type MeasurementsData = Record<string, MeasurementPoint[]>;
+
+export type MeasurementCategory = {
+  id: string;
+  key: string;
+  label: string;
+  unit: string;
+  color: string;
+  sortOrder: number;
 };
 
 export function useMeasurements() {
   return useQuery<MeasurementsData>({
     queryKey: ["measurements"],
     queryFn: () => apiFetch("/api/measurements"),
+  });
+}
+
+export function useMeasurementCategories() {
+  return useQuery<MeasurementCategory[]>({
+    queryKey: ["measurement-categories"],
+    queryFn: () => apiFetch("/api/measurements/categories"),
+  });
+}
+
+export function useCreateMeasurement() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { type: string; value: number; unit: string; date: string }) =>
+      apiFetch("/api/measurements", { method: "POST", body: JSON.stringify(data) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurements"] }),
+  });
+}
+
+export function useUpdateMeasurement() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, value, date }: { id: string; value?: number; date?: string }) =>
+      apiFetch(`/api/measurements/${id}`, { method: "PUT", body: JSON.stringify({ value, date }) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurements"] }),
+  });
+}
+
+export function useDeleteMeasurement() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/api/measurements/${id}`, { method: "DELETE" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurements"] }),
+  });
+}
+
+export function useCreateCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { key: string; label: string; unit: string; color: string }) =>
+      apiFetch("/api/measurements/categories", { method: "POST", body: JSON.stringify(data) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurement-categories"] }),
+  });
+}
+
+export function useUpdateCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...data }: { id: string; label?: string; unit?: string; color?: string }) =>
+      apiFetch(`/api/measurements/categories/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurement-categories"] }),
+  });
+}
+
+export function useDeleteCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/api/measurements/categories/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["measurement-categories"] });
+      queryClient.invalidateQueries({ queryKey: ["measurements"] });
+    },
   });
 }
