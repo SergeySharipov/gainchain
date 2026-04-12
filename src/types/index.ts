@@ -9,12 +9,12 @@ import type {
 
 export type { Exercise, ExerciseLog, ExerciseSet, WorkoutSession, MuscleGroup, Difficulty };
 
-export type ExerciseLogWithDetails = ExerciseLog & {
+export type ExerciseLogWithDetails = Omit<ExerciseLog, "exercise" | "sets"> & {
   exercise: Exercise;
   sets: ExerciseSet[];
 };
 
-export type WorkoutSessionWithDetails = WorkoutSession & {
+export type WorkoutSessionWithDetails = Omit<WorkoutSession, "exerciseLogs"> & {
   exerciseLogs: ExerciseLogWithDetails[];
 };
 
