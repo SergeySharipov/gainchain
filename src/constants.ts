@@ -13,6 +13,10 @@ export const AUTH_COOKIES = {
   SECURE_SESSION_TOKEN: "__Secure-authjs.session-token",
 } as const;
 
+export const APP_COOKIES = {
+  SELECTED_EXERCISE_LOG: "gym_selected_exercise_log",
+} as const;
+
 export const QUERY_CONFIG = {
   STALE_TIME: 60 * 1000,       // 1 minute
   GC_TIME: 5 * 60 * 1000,      // 5 minutes

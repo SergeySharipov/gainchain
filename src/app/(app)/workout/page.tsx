@@ -2,8 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { getCookie, setCookie, deleteCookie } from "@/lib/cookies";
-
-const SELECTED_EXERCISE_COOKIE = "gym_selected_exercise_log";
+import { APP_COOKIES } from "@/constants";
 import { WorkoutProvider, useWorkout } from "@/context/workout-context";
 import { WorkoutHeader } from "@/components/workout/workout-header";
 import { SessionSummary } from "@/components/workout/session-summary";
@@ -47,16 +46,16 @@ function WorkoutPageContent() {
   const [targetSet, setTargetSet] = useState<ExerciseSet | null>(null);
   const [muscleFilter, setMuscleFilter] = useState<MuscleGroup | null>(null);
   const [selectedExerciseLogId, setSelectedExerciseLogId] = useState<string | null>(
-    () => getCookie(SELECTED_EXERCISE_COOKIE)
+    () => getCookie(APP_COOKIES.SELECTED_EXERCISE_LOG)
   );
 
   const handleSelectExercise = useCallback((id: string) => {
     const next = id === selectedExerciseLogId ? null : id;
     setSelectedExerciseLogId(next);
     if (next) {
-      setCookie(SELECTED_EXERCISE_COOKIE, next);
+      setCookie(APP_COOKIES.SELECTED_EXERCISE_LOG, next);
     } else {
-      deleteCookie(SELECTED_EXERCISE_COOKIE);
+      deleteCookie(APP_COOKIES.SELECTED_EXERCISE_LOG);
     }
   }, [selectedExerciseLogId]);
 
