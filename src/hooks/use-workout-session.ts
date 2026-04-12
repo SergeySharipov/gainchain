@@ -163,6 +163,50 @@ export function useDeleteSet(sessionId: string | undefined) {
   });
 }
 
+// Reorder exercise logs within a session
+export function useReorderExercises(sessionId: string | undefined) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (orderedIds: string[]) =>
+      apiFetch(`/api/workout-sessions/${sessionId}/exercises`, {
+        method: "PATCH",
+        body: JSON.stringify({ orderedIds }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
+    },
+  });
+}
+
+// Replace an exercise in the session (swap to a different exercise)
+export function useReplaceExercise(sessionId: string | undefined) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      exerciseLogId,
+      newExerciseId,
+    }: {
+      exerciseLogId: string;
+      newExerciseId: string;
+    }) =>
+      apiFetch(
+        `/api/workout-sessions/${sessionId}/exercises/${exerciseLogId}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ newExerciseId }),
+        },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
+      queryClient.invalidateQueries({ queryKey: [CALENDAR_BASE] });
+      queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
+      queryClient.invalidateQueries({ queryKey: ["previous-sets"] });
+    },
+  });
+}
+
 // Delete an exercise log from the session
 export function useDeleteExercise(sessionId: string | undefined) {
   const queryClient = useQueryClient();

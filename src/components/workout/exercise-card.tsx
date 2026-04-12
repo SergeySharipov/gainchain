@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2, MoreVertical, BarChart2 } from "lucide-react";
+import { Trash2, MoreVertical, BarChart2, ArrowLeftRight } from "lucide-react";
 import { SetChip, AddSetChip } from "./set-chip";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { ExerciseLogWithDetails, ExerciseSet } from "@/types";
@@ -28,15 +28,25 @@ export function ExerciseCard({
   onAddPlannedSet,
   onCompleteSet,
   onDelete,
+  onReplace,
   isSelected,
   onSelect,
+  sortableProps,
 }: {
   exerciseLog: ExerciseLogWithDetails;
   onAddPlannedSet: () => void;
   onCompleteSet: (set: ExerciseSet) => void;
   onDelete: () => void;
+  onReplace: () => void;
   isSelected?: boolean;
   onSelect?: () => void;
+  sortableProps?: {
+    setNodeRef: (node: HTMLElement | null) => void;
+    style: React.CSSProperties;
+    listeners: Record<string, Function> | undefined;
+    attributes: React.HTMLAttributes<HTMLElement>;
+    isDragging: boolean;
+  };
 }) {
   const { exercise, sets } = exerciseLog;
   const config = MUSCLE_GROUP_CONFIG[exercise.muscleGroup];
@@ -49,7 +59,13 @@ export function ExerciseCard({
   return (
     <>
       <div
-        className={`glass rounded-xl p-2 space-y-2 transition-all ${isSelected ? `ring-2 ${config.ringColor}` : "ring-1 ring-transparent"}`}
+        ref={sortableProps?.setNodeRef}
+        style={sortableProps?.style}
+        className={cn(
+          "glass rounded-xl p-2 space-y-2 transition-all",
+          isSelected ? `ring-2 ${config.ringColor}` : "ring-1 ring-transparent",
+          sortableProps?.isDragging && "opacity-50 z-50"
+        )}
       >
         <div className="flex gap-3">
           <div className="flex items-center gap-3 w-full">
@@ -68,8 +84,10 @@ export function ExerciseCard({
               />
             </button>
             <div
-              className={cn("w-full", onSelect ? "cursor-pointer" : undefined)}
+              className={cn("w-full", onSelect ? "cursor-pointer" : undefined, "touch-none")}
               onClick={onSelect}
+              {...sortableProps?.listeners}
+              {...sortableProps?.attributes}
             >
               <h3 className="font-semibold text-sm leading-tight">
                 {exercise.name}
@@ -93,6 +111,10 @@ export function ExerciseCard({
               <DropdownMenuItem onClick={() => setStatsOpen(true)}>
                 <BarChart2 className="h-4 w-4 mr-2" />
                 Stats
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onReplace}>
+                <ArrowLeftRight className="h-4 w-4 mr-2" />
+                Replace
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={onDelete}

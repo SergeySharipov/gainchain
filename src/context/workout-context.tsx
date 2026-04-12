@@ -14,6 +14,8 @@ import {
   useUpdateSet,
   useDeleteSet,
   useDeleteExercise,
+  useReplaceExercise,
+  useReorderExercises,
 } from "@/hooks/use-workout-session";
 import { localDateString } from "@/lib/utils";
 import type { WorkoutSessionWithDetails } from "@/types";
@@ -26,6 +28,8 @@ type WorkoutContextValue = {
   getOrCreateSessionId: () => Promise<string>;
   handleAddExercise: (exerciseId: string) => Promise<void>;
   handleAddMultipleExercises: (exerciseIds: string[]) => Promise<void>;
+  handleReplaceExercise: (exerciseLogId: string, newExerciseId: string) => Promise<void>;
+  handleReorderExercises: (orderedIds: string[]) => void;
   addSet: ReturnType<typeof useAddSet>;
   updateSet: ReturnType<typeof useUpdateSet>;
   deleteSet: ReturnType<typeof useDeleteSet>;
@@ -43,6 +47,8 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
   const updateSet = useUpdateSet(session?.id);
   const deleteSet = useDeleteSet(session?.id);
   const deleteExercise = useDeleteExercise(session?.id);
+  const replaceExercise = useReplaceExercise(session?.id);
+  const reorderExercises = useReorderExercises(session?.id);
 
   const selectDate = useCallback((date: string) => {
     const todayStr = localDateString();
@@ -84,6 +90,20 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
     [session, createSession, viewDate, addExercise]
   );
 
+  const handleReplaceExercise = useCallback(
+    async (exerciseLogId: string, newExerciseId: string) => {
+      await replaceExercise.mutateAsync({ exerciseLogId, newExerciseId });
+    },
+    [replaceExercise]
+  );
+
+  const handleReorderExercises = useCallback(
+    (orderedIds: string[]) => {
+      reorderExercises.mutate(orderedIds);
+    },
+    [reorderExercises]
+  );
+
   return (
     <WorkoutContext.Provider
       value={{
@@ -94,6 +114,8 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
         getOrCreateSessionId,
         handleAddExercise,
         handleAddMultipleExercises,
+        handleReplaceExercise,
+        handleReorderExercises,
         addSet,
         updateSet,
         deleteSet,

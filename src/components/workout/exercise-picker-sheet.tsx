@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { YoutubeThumbnail, extractVideoId } from "./youtube-thumbnail";
 import { VideoSheet } from "./video-sheet";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -15,18 +15,36 @@ export function ExercisePickerSheet({
   open,
   onOpenChange,
   onSelect,
+  initialFilterGroup,
+  excludeExerciseIds,
+  title,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSelect: (exerciseId: string) => void;
+  initialFilterGroup?: MuscleGroup | null;
+  excludeExerciseIds?: string[];
+  title?: string;
 }) {
   const [search, setSearch] = useState("");
-  const [filterGroup, setFilterGroup] = useState<MuscleGroup | null>(null);
+  const [filterGroup, setFilterGroup] = useState<MuscleGroup | null>(
+    initialFilterGroup ?? null
+  );
   const [videoId, setVideoId] = useState<string | null>(null);
   const [videoName, setVideoName] = useState("");
   const { data: exercises = [] } = useExercises();
 
+  // Sync filter group when initialFilterGroup changes (e.g. opening for replace)
+  useEffect(() => {
+    if (open) {
+      setFilterGroup(initialFilterGroup ?? null);
+    }
+  }, [open, initialFilterGroup]);
+
+  const excludeSet = new Set(excludeExerciseIds ?? []);
+
   const filtered = exercises.filter((ex) => {
+    if (excludeSet.has(ex.id)) return false;
     const matchesSearch = ex.name.toLowerCase().includes(search.toLowerCase());
     const matchesGroup = !filterGroup || ex.muscleGroup === filterGroup;
     return matchesSearch && matchesGroup;
@@ -56,7 +74,7 @@ export function ExercisePickerSheet({
           className="bg-navy-light border-glass-border rounded-t-2xl h-[80vh]"
         >
           <SheetHeader>
-            <SheetTitle className="text-foreground">Add Exercise</SheetTitle>
+            <SheetTitle className="text-foreground">{title ?? "Add Exercise"}</SheetTitle>
           </SheetHeader>
 
           <div className="space-y-4 px-4 pb-4">

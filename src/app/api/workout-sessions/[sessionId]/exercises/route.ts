@@ -39,3 +39,44 @@ export async function POST(
 
   return NextResponse.json(exerciseLog, { status: 201 });
 }
+
+// Reorder exercise logs within a session
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ sessionId: string }> }
+) {
+  const { error, userId } = await requireAuth();
+  if (error) return error;
+  const { sessionId } = await params;
+  const { orderedIds } = await req.json() as { orderedIds: string[] };
+
+  if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
+    return NextResponse.json({ error: "orderedIds is required" }, { status: 400 });
+  }
+
+  const session = await prisma.workoutSession.findFirst({
+    where: { id: sessionId, userId: userId! },
+  });
+  if (!session) {
+    return NextResponse.json({ error: "Session not found" }, { status: 404 });
+  }
+
+  await prisma.$transaction(async (tx) => {
+    // First set all to negative temp values to avoid unique constraint conflicts
+    for (let i = 0; i < orderedIds.length; i++) {
+      await tx.exerciseLog.update({
+        where: { id: orderedIds[i] },
+        data: { order: -(i + 1) },
+      });
+    }
+    // Then set final values
+    for (let i = 0; i < orderedIds.length; i++) {
+      await tx.exerciseLog.update({
+        where: { id: orderedIds[i] },
+        data: { order: i },
+      });
+    }
+  });
+
+  return NextResponse.json({ success: true });
+}

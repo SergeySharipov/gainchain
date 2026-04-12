@@ -3,6 +3,22 @@
 import { useState, useCallback } from "react";
 import { getCookie, setCookie, deleteCookie } from "@/lib/cookies";
 import { APP_COOKIES } from "@/constants";
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+  arrayMove,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { WorkoutProvider, useWorkout } from "@/context/workout-context";
 import { WorkoutHeader } from "@/components/workout/workout-header";
 import { SessionSummary } from "@/components/workout/session-summary";
@@ -22,6 +38,41 @@ import type {
   Difficulty,
 } from "@/types";
 
+function SortableExerciseCard({
+  log,
+  ...cardProps
+}: {
+  log: ExerciseLogWithDetails;
+} & Omit<React.ComponentProps<typeof ExerciseCard>, "exerciseLog" | "sortableProps">) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: log.id });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  return (
+    <ExerciseCard
+      exerciseLog={log}
+      sortableProps={{
+        setNodeRef,
+        style,
+        listeners: listeners ?? {},
+        attributes: attributes ?? {},
+        isDragging,
+      }}
+      {...cardProps}
+    />
+  );
+}
+
 function WorkoutPageContent() {
   const {
     viewDate,
@@ -30,6 +81,8 @@ function WorkoutPageContent() {
     isLoading,
     handleAddExercise,
     handleAddMultipleExercises,
+    handleReplaceExercise,
+    handleReorderExercises,
     addSet,
     updateSet,
     deleteSet,
@@ -45,6 +98,32 @@ function WorkoutPageContent() {
     useState<ExerciseLogWithDetails | null>(null);
   const [targetSet, setTargetSet] = useState<ExerciseSet | null>(null);
   const [muscleFilter, setMuscleFilter] = useState<MuscleGroup | null>(null);
+  const [replaceTarget, setReplaceTarget] = useState<ExerciseLogWithDetails | null>(null);
+
+  const pointerSensor = useSensor(PointerSensor, {
+    activationConstraint: { distance: 8 },
+  });
+  const touchSensor = useSensor(TouchSensor, {
+    activationConstraint: { delay: 200, tolerance: 5 },
+  });
+  const sensors = useSensors(pointerSensor, touchSensor);
+
+  const handleDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      const { active, over } = event;
+      if (!over || active.id === over.id || !session) return;
+
+      const logs = session.exerciseLogs;
+      const oldIndex = logs.findIndex((l) => l.id === active.id);
+      const newIndex = logs.findIndex((l) => l.id === over.id);
+      if (oldIndex === -1 || newIndex === -1) return;
+
+      const reordered = arrayMove(logs, oldIndex, newIndex);
+      handleReorderExercises(reordered.map((l) => l.id));
+    },
+    [session, handleReorderExercises]
+  );
+
   const [selectedExerciseLogId, setSelectedExerciseLogId] = useState<string | null>(
     () => getCookie(APP_COOKIES.SELECTED_EXERCISE_LOG)
   );
@@ -183,17 +262,29 @@ function WorkoutPageContent() {
             </button>
           </div>
         ) : (
-          filteredLogs?.map((log) => (
-            <ExerciseCard
-              key={log.id}
-              exerciseLog={log}
-              onAddPlannedSet={() => handleOpenAddSet(log)}
-              onCompleteSet={(set) => handleOpenEditSet(log, set)}
-              onDelete={() => deleteExercise.mutate(log.id)}
-              isSelected={selectedExerciseLogId === log.id}
-              onSelect={() => handleSelectExercise(log.id)}
-            />
-          ))
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={filteredLogs?.map((l) => l.id) ?? []}
+              strategy={verticalListSortingStrategy}
+            >
+              {filteredLogs?.map((log) => (
+                <SortableExerciseCard
+                  key={log.id}
+                  log={log}
+                  onAddPlannedSet={() => handleOpenAddSet(log)}
+                  onCompleteSet={(set) => handleOpenEditSet(log, set)}
+                  onDelete={() => deleteExercise.mutate(log.id)}
+                  onReplace={() => setReplaceTarget(log)}
+                  isSelected={selectedExerciseLogId === log.id}
+                  onSelect={() => handleSelectExercise(log.id)}
+                />
+              ))}
+            </SortableContext>
+          </DndContext>
         )}
       </div>
 
@@ -230,6 +321,22 @@ function WorkoutPageContent() {
         isPending={addSet.isPending || updateSet.isPending}
         isDeleting={deleteSet.isPending}
         isFutureDay={!!viewDate && new Date(viewDate) > new Date(new Date().toDateString())}
+      />
+
+      <ExercisePickerSheet
+        open={!!replaceTarget}
+        onOpenChange={(o) => !o && setReplaceTarget(null)}
+        onSelect={async (exerciseId) => {
+          if (replaceTarget) {
+            await handleReplaceExercise(replaceTarget.id, exerciseId);
+            setReplaceTarget(null);
+          }
+        }}
+        initialFilterGroup={replaceTarget?.exercise.muscleGroup}
+        excludeExerciseIds={
+          session?.exerciseLogs.map((log) => log.exercise.id) ?? []
+        }
+        title="Replace Exercise"
       />
 
       <CalendarSheet
