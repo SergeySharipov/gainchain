@@ -33,13 +33,10 @@ export function FabAddExercise({
   return (
     <>
       {open && (
-        <div
-          className="fixed inset-0 z-[55]"
-          onClick={() => setOpen(false)}
-        />
+        <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
       )}
 
-      <div className="fixed bottom-24 right-4 z-[60] flex flex-col items-end gap-3">
+      <div className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-3">
         {open && (
           <>
             <div className="flex items-center gap-2">

@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2, MoreVertical } from "lucide-react";
+import { Trash2, MoreVertical, BarChart2 } from "lucide-react";
 import { SetChip, AddSetChip } from "./set-chip";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { ExerciseLogWithDetails, ExerciseSet } from "@/types";
 import { YoutubeThumbnail, extractVideoId } from "./youtube-thumbnail";
 import { VideoSheet } from "./video-sheet";
+import { ExerciseStatsSheet } from "./exercise-stats-sheet";
 import { usePreviousSets } from "@/hooks/use-workout-session";
 import { useWorkout } from "@/context/workout-context";
 import {
@@ -40,6 +41,7 @@ export function ExerciseCard({
   const { exercise, sets } = exerciseLog;
   const config = MUSCLE_GROUP_CONFIG[exercise.muscleGroup];
   const [videoOpen, setVideoOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
   const videoId = extractVideoId(exercise.thumbnailUrl);
   const { viewDate } = useWorkout();
   const { data: previous } = usePreviousSets(exercise.id, viewDate);
@@ -88,6 +90,10 @@ export function ExerciseCard({
               <MoreVertical className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => setStatsOpen(true)}>
+                <BarChart2 className="h-4 w-4 mr-2" />
+                Stats
+              </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={onDelete}
                 className="text-red-400 focus:text-red-400 focus:bg-red-400/10"
@@ -124,6 +130,12 @@ export function ExerciseCard({
         title={exercise.name}
         open={videoOpen}
         onOpenChange={setVideoOpen}
+      />
+      <ExerciseStatsSheet
+        exerciseId={exercise.id}
+        exerciseName={exercise.name}
+        open={statsOpen}
+        onOpenChange={setStatsOpen}
       />
     </>
   );

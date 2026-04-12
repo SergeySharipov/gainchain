@@ -175,6 +175,7 @@ export function useDeleteExercise(sessionId: string | undefined) {
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
+      queryClient.invalidateQueries({ queryKey: [CALENDAR_BASE] });
     },
   });
 }

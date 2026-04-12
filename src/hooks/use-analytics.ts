@@ -62,3 +62,35 @@ export function useRecentPRs() {
     queryFn: () => apiFetch("/api/analytics/recent-prs"),
   });
 }
+
+export type ExerciseStatsPeriod = "all" | "year" | "6months" | "3months" | "30days";
+
+export type ExerciseStatsChartPoint = {
+  date: string;
+  oneRepMax: number;
+  volume: number;
+  maxWeight: number;
+  maxReps: number;
+  totalSets: number;
+  totalReps: number;
+};
+
+export type ExerciseStatsSummary = {
+  maxOneRepMax: { value: number; date: string };
+  maxVolume: { value: number; date: string };
+  maxWeight: { value: number; date: string };
+  maxReps: { value: number; date: string };
+};
+
+export type ExerciseStatsData = {
+  chartData: ExerciseStatsChartPoint[];
+  summary: ExerciseStatsSummary;
+};
+
+export function useExerciseStats(exerciseId: string | null, period: ExerciseStatsPeriod) {
+  return useQuery<ExerciseStatsData>({
+    queryKey: ["analytics", "exercise-stats", exerciseId, period],
+    queryFn: () => apiFetch(`/api/analytics/exercise-stats?exerciseId=${exerciseId}&period=${period}`),
+    enabled: !!exerciseId,
+  });
+}
