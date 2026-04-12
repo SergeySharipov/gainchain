@@ -57,7 +57,7 @@ export default function ExerciseStatsChart({ data, metricKey, color, gradientId 
             fontFamily: "var(--font-space-mono)",
           }}
           labelStyle={{ color: "#e2e8f0" }}
-          formatter={(value: number) => [value, ""]}
+          formatter={(value) => [value ?? 0, ""]}
         />
         <Area
           type="monotone"
