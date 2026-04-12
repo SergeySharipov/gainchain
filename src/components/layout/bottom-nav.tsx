@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Dumbbell, BarChart3, Flame, User } from "lucide-react";
+import { Dumbbell, BarChart3, Flame, User, Ruler } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const tabs = [
   { href: "/workout", label: "Workout", icon: Dumbbell },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/streak", label: "Streak", icon: Flame },
+  { href: "/measurements", label: "Body", icon: Ruler },
+  { href: "/streak", label: "Momentum", icon: Flame },
   { href: "/profile", label: "Profile", icon: User },
 ];
 
@@ -16,9 +17,9 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50">
-      <div className="max-w-[480px] mx-auto glass border-t border-glass-border">
-        <div className="flex items-center justify-around h-16">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 p-3">
+      <div className="mx-auto max-w-[480px] glass border border-glass-border rounded-3xl p-2">
+        <div className="grid grid-cols-5 gap-2">
           {tabs.map((tab) => {
             const isActive = pathname.startsWith(tab.href);
             return (
@@ -26,14 +27,14 @@ export function BottomNav() {
                 key={tab.href}
                 href={tab.href}
                 className={cn(
-                  "flex flex-col items-center gap-1 px-3 py-2 text-xs transition-colors",
+                  "flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-center text-[10px] transition-all",
                   isActive
                     ? "text-cyan"
-                    : "text-muted-foreground hover:text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <tab.icon className="h-5 w-5" />
-                <span className="font-medium">{tab.label}</span>
+                <tab.icon className="h-[18px] w-[18px]" />
+                <span className="font-medium leading-tight">{tab.label}</span>
               </Link>
             );
           })}

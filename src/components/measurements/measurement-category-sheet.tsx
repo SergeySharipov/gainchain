@@ -1,0 +1,130 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { useCreateCategory, useUpdateCategory } from "@/hooks/use-measurements";
+import type { MeasurementCategory } from "@/hooks/use-measurements";
+
+const COMMON_UNITS = ["cm", "lb", "kg", "in", "%", "mmHg", "bpm"];
+
+type Props = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  editCategory?: MeasurementCategory | null;
+};
+
+export function MeasurementCategorySheet({ open, onOpenChange, editCategory }: Props) {
+  const isKnownEditUnit = !!editCategory && COMMON_UNITS.includes(editCategory.unit);
+  const initialUnit = editCategory
+    ? (isKnownEditUnit ? editCategory.unit : "custom")
+    : "cm";
+  const initialCustomUnit = isKnownEditUnit || !editCategory ? "" : editCategory.unit;
+  const [label, setLabel] = useState(editCategory?.label ?? "");
+  const [unit, setUnit] = useState(initialUnit);
+  const [customUnit, setCustomUnit] = useState(initialCustomUnit);
+
+  const create = useCreateCategory();
+  const update = useUpdateCategory();
+
+  const isEditing = !!editCategory;
+  const isPending = create.isPending || update.isPending;
+
+  const effectiveUnit = unit === "custom" ? customUnit : unit;
+
+  async function handleSubmit() {
+    if (!label.trim() || !effectiveUnit.trim()) return;
+
+    if (isEditing) {
+      await update.mutateAsync({
+        id: editCategory!.id,
+        label: label.trim(),
+        unit: effectiveUnit.trim(),
+      });
+    } else {
+      const key = label.trim().toLowerCase().replace(/\s+/g, "_") + "_" + Date.now();
+      await create.mutateAsync({
+        key,
+        label: label.trim(),
+        unit: effectiveUnit.trim(),
+      });
+    }
+    onOpenChange(false);
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="bottom" className="bg-navy-light border-glass-border rounded-t-2xl pb-safe">
+        <SheetHeader>
+          <SheetTitle>{isEditing ? "Edit" : "New"} Category</SheetTitle>
+        </SheetHeader>
+
+        <div className="px-4 pb-4 space-y-4">
+          <div className="space-y-1.5">
+            <label className="text-xs text-muted-foreground">Name</label>
+            <input
+              type="text"
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              placeholder="e.g. Neck, Hips, Body Fat"
+              className="w-full bg-white/[0.06] border border-white/[0.08] rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-white/20"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs text-muted-foreground">Unit</label>
+            <div className="flex flex-wrap gap-2">
+              {COMMON_UNITS.map((u) => (
+                <button
+                  key={u}
+                  type="button"
+                  onClick={() => setUnit(u)}
+                  className={`px-3 py-1.5 rounded-lg text-sm border transition-colors ${
+                    unit === u
+                      ? "bg-white/15 border-white/30 text-foreground"
+                      : "bg-white/[0.04] border-white/[0.08] text-muted-foreground"
+                  }`}
+                >
+                  {u}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setUnit("custom")}
+                className={`px-3 py-1.5 rounded-lg text-sm border transition-colors ${
+                  unit === "custom"
+                    ? "bg-white/15 border-white/30 text-foreground"
+                    : "bg-white/[0.04] border-white/[0.08] text-muted-foreground"
+                }`}
+              >
+                custom
+              </button>
+            </div>
+            {unit === "custom" && (
+              <input
+                type="text"
+                value={customUnit}
+                onChange={(e) => setCustomUnit(e.target.value)}
+                placeholder="Enter unit"
+                className="w-full bg-white/[0.06] border border-white/[0.08] rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-white/20"
+              />
+            )}
+          </div>
+
+          <Button
+            className="w-full"
+            disabled={!label.trim() || !effectiveUnit.trim() || isPending}
+            onClick={handleSubmit}
+          >
+            {isPending ? "Saving…" : isEditing ? "Save Changes" : "Create Category"}
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

@@ -1,0 +1,324 @@
+"use client";
+
+import { useState } from "react";
+import dynamic from "next/dynamic";
+import { Plus, Pencil, Trash2, List } from "lucide-react";
+import {
+  useMeasurements,
+  useMeasurementCategories,
+  useDeleteMeasurement,
+} from "@/hooks/use-measurements";
+import type {
+  MeasurementCategory,
+  MeasurementPoint,
+} from "@/hooks/use-measurements";
+import { Skeleton } from "@/components/ui/skeleton";
+import { MeasurementEntrySheet } from "@/components/measurements/measurement-entry-sheet";
+import { MeasurementCategorySheet } from "@/components/measurements/measurement-category-sheet";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { getMeasurementCategoryColor } from "@/lib/colors";
+
+const MeasurementChart = dynamic(
+  () => import("@/components/measurements/measurement-chart"),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-[140px] w-full bg-white/[0.05]" />,
+  },
+);
+
+export default function MeasurementsPage() {
+  const { data: measurements, isLoading: measurementsLoading } =
+    useMeasurements();
+  const {
+    data: categories,
+    isLoading: categoriesLoading,
+    isError: categoriesError,
+    error: categoriesErrorValue,
+  } = useMeasurementCategories();
+  const deleteEntry = useDeleteMeasurement();
+
+  const [entrySheet, setEntrySheet] = useState<{
+    open: boolean;
+    category: MeasurementCategory | null;
+    editEntry: MeasurementPoint | null;
+  }>({ open: false, category: null, editEntry: null });
+
+  const [categorySheet, setCategorySheet] = useState<{
+    open: boolean;
+    editCategory: MeasurementCategory | null;
+  }>({ open: false, editCategory: null });
+
+  const [entriesDialog, setEntriesDialog] = useState<{
+    open: boolean;
+    category: (MeasurementCategory & { color: string }) | null;
+  }>({ open: false, category: null });
+
+  const isLoading = measurementsLoading || categoriesLoading;
+  const categoriesWithColor = (categories ?? []).map((category, index) => ({
+    ...category,
+    color: getMeasurementCategoryColor(index),
+  }));
+
+  function openAddEntry(category: MeasurementCategory) {
+    setEntrySheet({ open: true, category, editEntry: null });
+  }
+
+  function openEditEntry(category: MeasurementCategory, entry: MeasurementPoint) {
+    setEntrySheet({ open: true, category, editEntry: entry });
+  }
+
+  function openEditCategory(category: MeasurementCategory) {
+    setCategorySheet({ open: true, editCategory: category });
+  }
+
+  function openEntriesDialog(category: MeasurementCategory & { color: string }) {
+    setEntriesDialog({ open: true, category });
+  }
+
+  const dialogCategory = entriesDialog.category;
+  const dialogEntries = dialogCategory
+    ? [...(measurements?.[dialogCategory.key] ?? [])].sort((a, b) =>
+        b.date.localeCompare(a.date),
+      )
+    : [];
+
+  return (
+    <div className="p-4 space-y-4 pb-24">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">Body Measurements</h1>
+        <button
+          type="button"
+          onClick={() => setCategorySheet({ open: true, editCategory: null })}
+          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground bg-white/[0.06] px-3 py-1.5 rounded-lg"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          New category
+        </button>
+      </div>
+
+      {isLoading ? (
+        Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-52 w-full bg-white/[0.05] rounded-xl" />
+        ))
+      ) : categoriesError ? (
+        <div className="glass rounded-xl p-6 text-sm text-red-300">
+          Failed to load categories: {categoriesErrorValue.message}
+        </div>
+      ) : categoriesWithColor.length === 0 ? (
+        <div className="glass rounded-xl p-6 text-sm text-muted-foreground">
+          Create a category to start logging body measurements.
+        </div>
+      ) : (
+        categoriesWithColor.map((category) => {
+          const points = measurements?.[category.key] ?? [];
+          const sorted = [...points].sort((a, b) =>
+            a.date.localeCompare(b.date),
+          );
+          const latest = sorted.at(-1);
+          const prev = sorted.at(-2);
+          const delta =
+            latest && prev ? +(latest.value - prev.value).toFixed(1) : null;
+          const lastDate = latest
+            ? new Date(latest.date).toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })
+            : null;
+
+          return (
+            <div key={category.id} className="glass rounded-xl p-4 space-y-3">
+              {/* Header row */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="block h-2.5 w-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: category.color }}
+                  />
+                  <span className="font-semibold text-sm">{category.label}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => openEditCategory(category)}
+                    className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAddEntry(category)}
+                    className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Latest value */}
+              {latest && (
+                <div className="flex items-baseline gap-2">
+                  <span
+                    className="font-mono text-3xl font-bold tracking-tight"
+                    style={{ color: category.color }}
+                  >
+                    {latest.value}
+                  </span>
+                  <span className="text-sm text-muted-foreground">{category.unit}</span>
+                  {delta !== null && (
+                    <span
+                      className={`text-sm font-mono ${delta < 0 ? "text-green-400" : delta > 0 ? "text-red-400" : "text-muted-foreground"}`}
+                    >
+                      {delta > 0 ? "+" : ""}
+                      {delta}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* Chart */}
+              {sorted.length >= 2 ? (
+                <MeasurementChart
+                  data={sorted}
+                  color={category.color}
+                  gradientId={`grad-${category.key}`}
+                />
+              ) : sorted.length === 0 ? (
+                <button
+                  type="button"
+                  onClick={() => openAddEntry(category)}
+                  className="flex items-center justify-center h-[72px] w-full text-sm text-muted-foreground border border-dashed border-white/[0.08] rounded-lg hover:border-white/20 hover:text-foreground transition-colors"
+                >
+                  <Plus className="h-4 w-4 mr-1.5" />
+                  Log first entry
+                </button>
+              ) : (
+                <div className="flex items-center justify-center h-[48px] text-xs text-muted-foreground">
+                  Log one more entry to see chart
+                </div>
+              )}
+
+              {/* Footer */}
+              <div className="flex items-center justify-between">
+                {lastDate ? (
+                  <span className="text-xs text-muted-foreground">
+                    Last recorded: {lastDate} · {sorted.length}{" "}
+                    {sorted.length === 1 ? "entry" : "entries"}
+                  </span>
+                ) : (
+                  <span />
+                )}
+                {sorted.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => openEntriesDialog(category)}
+                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    <List className="h-3.5 w-3.5" />
+                    View all
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })
+      )}
+
+      {/* Entries dialog */}
+      <Dialog
+        open={entriesDialog.open}
+        onOpenChange={(open) => setEntriesDialog((s) => ({ ...s, open }))}
+      >
+        <DialogContent className="max-h-[80vh] flex flex-col overflow-hidden p-0 gap-0">
+          <DialogHeader className="px-4 pt-4 pb-3 border-b border-white/[0.06]">
+            <DialogTitle>{dialogCategory?.label} entries</DialogTitle>
+          </DialogHeader>
+          <div className="overflow-y-auto flex-1 divide-y divide-white/[0.05]">
+            {dialogEntries.map((entry) => (
+              <div
+                key={entry.id}
+                className="flex items-center justify-between px-4 py-3"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-muted-foreground w-24">
+                    {new Date(entry.date).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </span>
+                  <span className="font-mono text-sm font-medium">
+                    {entry.value}
+                    <span className="text-xs text-muted-foreground ml-1">
+                      {entry.unit}
+                    </span>
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEntriesDialog((s) => ({ ...s, open: false }));
+                      if (dialogCategory) openEditEntry(dialogCategory, entry);
+                    }}
+                    className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
+                  >
+                    <Pencil className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteEntry.mutate(entry.id)}
+                    className="p-1.5 rounded-md text-muted-foreground hover:text-red-400 hover:bg-red-400/10"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+            ))}
+            {dialogEntries.length === 0 && (
+              <div className="px-4 py-8 text-center text-sm text-muted-foreground">
+                No entries yet.
+              </div>
+            )}
+          </div>
+          {dialogCategory && (
+            <div className="px-4 py-3 border-t border-white/[0.06]">
+              <button
+                type="button"
+                onClick={() => {
+                  setEntriesDialog((s) => ({ ...s, open: false }));
+                  if (dialogCategory) openAddEntry(dialogCategory);
+                }}
+                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground w-full justify-center py-1"
+              >
+                <Plus className="h-4 w-4" />
+                Add entry
+              </button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <MeasurementEntrySheet
+        open={entrySheet.open}
+        onOpenChange={(open) => setEntrySheet((s) => ({ ...s, open }))}
+        categoryKey={entrySheet.category?.key ?? ""}
+        categoryLabel={entrySheet.category?.label ?? ""}
+        unit={entrySheet.category?.unit ?? ""}
+        editEntry={entrySheet.editEntry}
+      />
+
+      <MeasurementCategorySheet
+        key={`${categorySheet.open}-${categorySheet.editCategory?.id ?? "new"}`}
+        open={categorySheet.open}
+        onOpenChange={(open) => setCategorySheet((s) => ({ ...s, open }))}
+        editCategory={categorySheet.editCategory}
+      />
+    </div>
+  );
+}
