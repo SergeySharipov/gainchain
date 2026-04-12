@@ -54,6 +54,6 @@ export const ANALYTICS = {
 } as const;
 
 export const AI_COACH = {
-  MODEL: "gemini-2.0-flash",
-  MAX_OUTPUT_TOKENS: 100,
+  MODEL: "gemini-3.1-flash-lite-preview",
+  MAX_OUTPUT_TOKENS: 1024,
 } as const;

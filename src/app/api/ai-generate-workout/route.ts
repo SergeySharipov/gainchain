@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-utils";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { prisma } from "@/lib/prisma";
+import { AI_COACH } from "@/constants";
 
 export type GeneratedExercise = {
   exerciseId: string;
@@ -62,7 +63,7 @@ Output format (exactly this structure):
   try {
     const genAI = new GoogleGenerativeAI(apiKey);
     const model = genAI.getGenerativeModel({
-      model: "gemini-3.1-flash-lite-preview",
+      model: AI_COACH.MODEL,
     });
 
     const result = await model.generateContent({

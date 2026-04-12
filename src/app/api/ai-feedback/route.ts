@@ -176,7 +176,19 @@ ${measurementsBlock}`;
       message,
       createdAt: saved.createdAt.toISOString(),
     });
-  } catch {
+  } catch (err: unknown) {
+    console.error("[ai-feedback] generation error:", err);
+    const e = err as { status?: number; errorDetails?: { "@type": string; retryDelay?: string }[] };
+    if (e?.status === 429) {
+      // Extract retry delay from Google's error details (e.g. "59s" → 59)
+      const retryDetail = e.errorDetails?.find((d) => d["@type"]?.includes("RetryInfo"));
+      const retryStr = retryDetail?.retryDelay ?? "60s";
+      const retrySeconds = parseInt(retryStr) || 60;
+      return NextResponse.json(
+        { error: "quota_exceeded", retrySeconds },
+        { status: 429 },
+      );
+    }
     return NextResponse.json(
       { error: "Failed to generate AI feedback. Please try again." },
       { status: 500 },

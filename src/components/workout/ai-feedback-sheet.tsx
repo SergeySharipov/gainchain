@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Sheet,
   SheetContent,
@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Brain, RefreshCw } from "lucide-react";
-import { apiFetch } from "@/lib/api-client";
+import { apiFetch, ApiError } from "@/lib/api-client";
 import ReactMarkdown from "react-markdown";
 
 type FeedbackData = { message: string; createdAt: string };
@@ -34,6 +34,8 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retryIn, setRetryIn] = useState<number | null>(null);
+  const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Load last saved feedback
   const loadLast = useCallback(async () => {
@@ -49,8 +51,24 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
     }
   }, []);
 
+  const startCountdown = useCallback((seconds: number) => {
+    if (countdownRef.current) clearInterval(countdownRef.current);
+    setRetryIn(seconds);
+    countdownRef.current = setInterval(() => {
+      setRetryIn((prev) => {
+        if (prev === null || prev <= 1) {
+          clearInterval(countdownRef.current!);
+          countdownRef.current = null;
+          return null;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  }, []);
+
   // Generate new feedback
   const generate = useCallback(async () => {
+    if (retryIn !== null) return;
     setGenerating(true);
     setError(null);
     try {
@@ -59,11 +77,34 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
       });
       setData(result);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
+      if (e instanceof ApiError && e.status === 429) {
+        const secs = (e.data?.retrySeconds as number) ?? 60;
+        setError("quota_exceeded");
+        startCountdown(secs);
+      } else {
+        setError(e instanceof Error ? e.message : "Something went wrong");
+      }
     } finally {
       setGenerating(false);
     }
-  }, []);
+  }, [retryIn, startCountdown]);
+
+  // Auto-retry when countdown reaches 0
+  useEffect(() => {
+    if (retryIn === null && error === "quota_exceeded") {
+      setError(null);
+      generate();
+    }
+  }, [retryIn, error, generate]);
+
+  // Clear countdown when sheet closes
+  useEffect(() => {
+    if (!open && countdownRef.current) {
+      clearInterval(countdownRef.current);
+      countdownRef.current = null;
+      setRetryIn(null);
+    }
+  }, [open]);
 
   // Load last feedback when sheet opens
   useEffect(() => {
@@ -72,7 +113,7 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
     }
   }, [open, loadLast]);
 
-  const isBusy = loading || generating;
+  const isBusy = loading || generating || retryIn !== null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -126,11 +167,23 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
           {/* Error */}
           {error && !generating && (
             <div className="py-6 text-center space-y-3">
-              <p className="text-sm text-red-400">{error}</p>
-              <Button variant="outline" size="sm" onClick={generate} className="gap-1.5">
-                <RefreshCw className="h-3.5 w-3.5" />
-                Try again
-              </Button>
+              {error === "quota_exceeded" ? (
+                <>
+                  <p className="text-sm text-muted-foreground">API rate limit reached.</p>
+                  <p className="text-2xl font-mono font-bold text-cyan tabular-nums">
+                    {retryIn !== null ? `${retryIn}s` : "..."}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Auto-retrying when ready</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-red-400">{error}</p>
+                  <Button variant="outline" size="sm" onClick={generate} className="gap-1.5">
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Try again
+                  </Button>
+                </>
+              )}
             </div>
           )}
 
