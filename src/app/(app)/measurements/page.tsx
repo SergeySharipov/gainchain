@@ -9,21 +9,37 @@ import {
   useDeleteMeasurement,
   useDeleteCategory,
 } from "@/hooks/use-measurements";
-import type { MeasurementCategory, MeasurementPoint } from "@/hooks/use-measurements";
+import type {
+  MeasurementCategory,
+  MeasurementPoint,
+} from "@/hooks/use-measurements";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MeasurementEntrySheet } from "@/components/measurements/measurement-entry-sheet";
 import { MeasurementCategorySheet } from "@/components/measurements/measurement-category-sheet";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const MeasurementChart = dynamic(
   () => import("@/components/measurements/measurement-chart"),
-  { ssr: false, loading: () => <Skeleton className="h-[140px] w-full bg-white/[0.05]" /> },
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-[140px] w-full bg-white/[0.05]" />,
+  },
 );
 
 export default function MeasurementsPage() {
-  const { data: measurements, isLoading: measurementsLoading } = useMeasurements();
-  const { data: categories, isLoading: categoriesLoading } = useMeasurementCategories();
+  const { data: measurements, isLoading: measurementsLoading } =
+    useMeasurements();
+  const { data: categories, isLoading: categoriesLoading } =
+    useMeasurementCategories();
   const deleteEntry = useDeleteMeasurement();
   const deleteCategory = useDeleteCategory();
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>("");
 
   const [entrySheet, setEntrySheet] = useState<{
     open: boolean;
@@ -37,17 +53,28 @@ export default function MeasurementsPage() {
   }>({ open: false, editCategory: null });
 
   const isLoading = measurementsLoading || categoriesLoading;
+  const selectedCategory =
+    categories?.find((category) => category.id === selectedCategoryId) ??
+    categories?.[0] ??
+    null;
 
   function openAddEntry(category: MeasurementCategory) {
     setEntrySheet({ open: true, category, editEntry: null });
   }
 
-  function openEditEntry(category: MeasurementCategory, entry: MeasurementPoint) {
+  function openEditEntry(
+    category: MeasurementCategory,
+    entry: MeasurementPoint,
+  ) {
     setEntrySheet({ open: true, category, editEntry: entry });
   }
 
   function openEditCategory(category: MeasurementCategory) {
     setCategorySheet({ open: true, editCategory: category });
+  }
+
+  function handleCategoryChange(value: string | null) {
+    setSelectedCategoryId(value ?? "");
   }
 
   return (
@@ -66,12 +93,22 @@ export default function MeasurementsPage() {
 
       {isLoading ? (
         Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-48 w-full bg-white/[0.05] rounded-xl" />
+          <Skeleton
+            key={i}
+            className="h-48 w-full bg-white/[0.05] rounded-xl"
+          />
         ))
+      ) : !selectedCategory ? (
+        <div className="glass rounded-xl p-6 text-sm text-muted-foreground">
+          Create a category to start logging body measurements.
+        </div>
       ) : (
-        categories?.map((category) => {
+        (() => {
+          const category = selectedCategory;
           const points = measurements?.[category.key] ?? [];
-          const sorted = [...points].sort((a, b) => a.date.localeCompare(b.date));
+          const sorted = [...points].sort((a, b) =>
+            a.date.localeCompare(b.date),
+          );
           const latest = sorted.at(-1);
           const first = sorted[0];
           const delta =
@@ -81,22 +118,53 @@ export default function MeasurementsPage() {
 
           return (
             <div key={category.id} className="glass rounded-xl p-4 space-y-3">
-              {/* Header */}
-              <div className="flex items-center justify-between">
+              <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: category.color }} />
-                  <h3 className="font-semibold text-sm">{category.label}</h3>
+                  <span
+                    className="block min-h-2.5 min-w-2.5 rounded-full"
+                    style={{ backgroundColor: category.color }}
+                  />
+                  <Select
+                    value={category.id}
+                    onValueChange={handleCategoryChange}
+                  >
+                    <SelectTrigger className="h-auto min-h-0 w-full max-w-full border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm font-semibold text-foreground hover:bg-white/[0.06]">
+                      <SelectValue>{category.label}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent
+                      side="bottom"
+                      className="border border-white/[0.08] bg-navy-light"
+                    >
+                      {categories?.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: item.color }}
+                          />
+                          {item.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="flex items-center gap-2">
                   {latest && (
                     <div className="flex items-baseline gap-1.5">
-                      <span className="font-mono text-xl font-bold" style={{ color: category.color }}>
+                      <span
+                        className="font-mono text-xl font-bold"
+                        style={{ color: category.color }}
+                      >
                         {latest.value}
                       </span>
-                      <span className="text-xs text-muted-foreground">{category.unit}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {category.unit}
+                      </span>
                       {delta !== null && (
-                        <span className={`text-xs font-mono ${delta < 0 ? "text-green-400" : delta > 0 ? "text-red-400" : "text-muted-foreground"}`}>
-                          {delta > 0 ? "+" : ""}{delta}
+                        <span
+                          className={`text-xs font-mono ${delta < 0 ? "text-green-400" : delta > 0 ? "text-red-400" : "text-muted-foreground"}`}
+                        >
+                          {delta > 0 ? "+" : ""}
+                          {delta}
                         </span>
                       )}
                     </div>
@@ -118,7 +186,6 @@ export default function MeasurementsPage() {
                 </div>
               </div>
 
-              {/* Chart */}
               {sorted.length >= 2 ? (
                 <MeasurementChart
                   data={sorted}
@@ -140,18 +207,26 @@ export default function MeasurementsPage() {
                 </div>
               )}
 
-              {/* Entry history */}
               {sorted.length > 0 && (
                 <div className="space-y-0 divide-y divide-white/[0.05]">
                   {[...sorted].reverse().map((entry) => (
-                    <div key={entry.id} className="flex items-center justify-between py-2">
+                    <div
+                      key={entry.id}
+                      className="flex items-center justify-between py-2"
+                    >
                       <div className="flex items-center gap-3">
                         <span className="text-xs text-muted-foreground w-20">
-                          {new Date(entry.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                          {new Date(entry.date).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })}
                         </span>
                         <span className="font-mono text-sm font-medium">
                           {entry.value}
-                          <span className="text-xs text-muted-foreground ml-1">{entry.unit}</span>
+                          <span className="text-xs text-muted-foreground ml-1">
+                            {entry.unit}
+                          </span>
                         </span>
                       </div>
                       <div className="flex items-center gap-1">
@@ -175,7 +250,6 @@ export default function MeasurementsPage() {
                 </div>
               )}
 
-              {/* Delete category (only if no entries) */}
               {sorted.length === 0 && (
                 <button
                   type="button"
@@ -187,7 +261,7 @@ export default function MeasurementsPage() {
               )}
             </div>
           );
-        })
+        })()
       )}
 
       <MeasurementEntrySheet
