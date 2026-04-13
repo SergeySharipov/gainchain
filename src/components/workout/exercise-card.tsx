@@ -130,7 +130,7 @@ export function ExerciseCard({
         {previous && previous.sets.length > 0 && (
           <div className="flex gap-2 overflow-x-auto scrollbar-hide opacity-35 pointer-events-none select-none">
             {previous.sets.map((set) => (
-              <SetChip key={set.id} set={set} exerciseName={exercise.name} />
+              <SetChip key={set.id} set={set} isTimeBased={exercise.isTimeBased} />
             ))}
           </div>
         )}
@@ -140,7 +140,7 @@ export function ExerciseCard({
             <SetChip
               key={set.id}
               set={set}
-              exerciseName={exercise.name}
+              isTimeBased={exercise.isTimeBased}
               onClick={() => onCompleteSet(set)}
             />
           ))}

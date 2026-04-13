@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import type { Difficulty, ExerciseLogWithDetails, ExerciseSet } from "@/types";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
-import { isTimeBasedExercise } from "@/lib/exercise-utils";
 
 const DIFFICULTIES: { value: Difficulty; label: string; color: string }[] = [
   { value: "WARMUP", label: "WARMUP", color: "bg-blue-500" },
@@ -86,7 +85,7 @@ export function SetEntrySheet({
     ? exerciseLog.sets.filter((s) => s.completed).length + 1
     : 1;
 
-  const timeBased = isTimeBasedExercise(exerciseLog?.exercise.name ?? "");
+  const timeBased = exerciseLog?.exercise.isTimeBased ?? false;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
