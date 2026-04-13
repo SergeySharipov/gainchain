@@ -12,9 +12,11 @@ const difficultyColors: Record<string, string> = {
 
 export function SetChip({
   set,
+  isTimeBased,
   onClick,
 }: {
   set: ExerciseSet;
+  isTimeBased?: boolean;
   onClick?: () => void;
 }) {
   const isPlanned = !set.completed;
@@ -37,7 +39,9 @@ export function SetChip({
       </span>
       <span className="font-mono text-xs">
         {set.reps ?? "-"}{" "}
-        <span className="text-[10px] font-normal opacity-60">REP</span>
+        <span className="text-[10px] font-normal opacity-60">
+          {isTimeBased ? "SEC" : "REP"}
+        </span>
       </span>
     </button>
   );

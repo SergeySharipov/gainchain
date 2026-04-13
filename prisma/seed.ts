@@ -23,6 +23,7 @@ const exercises: {
   muscleGroup: MuscleGroup;
   videoUrl: string;
   thumbnailUrl: string;
+  isTimeBased?: boolean;
 }[] = [
   // Chest
   { name: "Barbell Bench Press", muscleGroup: "CHEST", ...yt("bScKr2HQ47g") },
@@ -194,8 +195,8 @@ const exercises: {
   { name: "Lying Leg Raise", muscleGroup: "ABS", ...yt("YSbcuhtLJTo") },
   { name: "Chair Leg Raise", muscleGroup: "ABS", ...yt("-nfvJ5Hh1ZE") },
   { name: "Cable Crunch", muscleGroup: "ABS", ...yt("hTdyAvT9k4g") },
-  { name: "Plank", muscleGroup: "ABS", ...yt("fldSXH9ZCtI") },
-  { name: "Side Plank", muscleGroup: "ABS", ...yt("7BJAp7BWxA8") },
+  { name: "Plank", muscleGroup: "ABS", ...yt("fldSXH9ZCtI"), isTimeBased: true },
+  { name: "Side Plank", muscleGroup: "ABS", ...yt("7BJAp7BWxA8"), isTimeBased: true },
   { name: "Dumbbell Side Bends", muscleGroup: "ABS", ...yt("PIyzgvKc7EI") },
 
   // Triceps
@@ -300,6 +301,7 @@ async function main() {
         data: {
           thumbnailUrl: exercise.thumbnailUrl,
           videoUrl: exercise.videoUrl,
+          isTimeBased: exercise.isTimeBased ?? false,
         },
       });
       continue;
@@ -314,12 +316,15 @@ async function main() {
           muscleGroup: exercise.muscleGroup,
           thumbnailUrl: exercise.thumbnailUrl,
           videoUrl: exercise.videoUrl,
+          isTimeBased: exercise.isTimeBased ?? false,
         },
       });
       continue;
     }
 
-    await prisma.exercise.create({ data: exercise });
+    await prisma.exercise.create({
+      data: { ...exercise, isTimeBased: exercise.isTimeBased ?? false },
+    });
   }
 
   // Cleanup old exercises not in the seed list.
