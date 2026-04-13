@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import type { ExerciseSet } from "@/types";
+import { isTimeBasedExercise } from "@/lib/exercise-utils";
 
 const difficultyColors: Record<string, string> = {
   WARMUP: "border-blue-500/30 text-blue-400",
@@ -12,11 +13,14 @@ const difficultyColors: Record<string, string> = {
 
 export function SetChip({
   set,
+  exerciseName,
   onClick,
 }: {
   set: ExerciseSet;
+  exerciseName?: string;
   onClick?: () => void;
 }) {
+  const timeBased = isTimeBasedExercise(exerciseName ?? "");
   const isPlanned = !set.completed;
   return (
     <button
@@ -37,7 +41,9 @@ export function SetChip({
       </span>
       <span className="font-mono text-xs">
         {set.reps ?? "-"}{" "}
-        <span className="text-[10px] font-normal opacity-60">REP</span>
+        <span className="text-[10px] font-normal opacity-60">
+          {timeBased ? "SEC" : "REP"}
+        </span>
       </span>
     </button>
   );

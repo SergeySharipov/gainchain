@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import type { Difficulty, ExerciseLogWithDetails, ExerciseSet } from "@/types";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
+import { isTimeBasedExercise } from "@/lib/exercise-utils";
 
 const DIFFICULTIES: { value: Difficulty; label: string; color: string }[] = [
   { value: "WARMUP", label: "WARMUP", color: "bg-blue-500" },
@@ -85,6 +86,8 @@ export function SetEntrySheet({
     ? exerciseLog.sets.filter((s) => s.completed).length + 1
     : 1;
 
+  const timeBased = isTimeBasedExercise(exerciseLog?.exercise.name ?? "");
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -139,15 +142,19 @@ export function SetEntrySheet({
             </div>
           </div>
 
-          {/* Reps Control */}
+          {/* Reps / Time Control */}
           <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground w-12">REP</span>
+            <span className="text-sm text-muted-foreground w-12">
+              {timeBased ? "SEC" : "REP"}
+            </span>
             <div className="flex items-center gap-3">
               <Button
                 variant="outline"
                 size="icon"
                 className="h-10 w-10 rounded-full border-glass-border"
-                onClick={() => setReps(Math.max(1, reps - 1))}
+                onClick={() =>
+                  setReps(Math.max(timeBased ? 5 : 1, reps - (timeBased ? 5 : 1)))
+                }
               >
                 <Minus className="h-4 w-4" />
               </Button>
@@ -160,7 +167,7 @@ export function SetEntrySheet({
                 variant="outline"
                 size="icon"
                 className="h-10 w-10 rounded-full border-glass-border"
-                onClick={() => setReps(reps + 1)}
+                onClick={() => setReps(reps + (timeBased ? 5 : 1))}
               >
                 <Plus className="h-4 w-4" />
               </Button>
