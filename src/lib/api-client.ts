@@ -27,17 +27,6 @@ export async function apiFetch<T>(
     } catch {
       // Response wasn't JSON — use statusText
     }
-    // Auto-logout on auth errors so the user isn't stuck
-    if (res.status === 401 && !window.location.pathname.startsWith("/sign-in")) {
-      document.cookie.split(";").forEach((c) => {
-        const name = c.split("=")[0].trim();
-        if (name.startsWith("authjs.") || name.startsWith("__Secure-authjs.")) {
-          document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
-        }
-      });
-      window.location.href = "/sign-in";
-    }
-
     throw new ApiError(res.status, message, data);
   }
 

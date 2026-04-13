@@ -204,7 +204,9 @@ export default function ProfilePage() {
             document.cookie.split(";").forEach((c) => {
               const name = c.split("=")[0].trim();
               if (name.startsWith("authjs.") || name.startsWith("__Secure-authjs.")) {
-                document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
+                const base = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
+                document.cookie = base;
+                document.cookie = `${base};secure`;
               }
             });
             window.location.href = "/sign-in";
