@@ -27,15 +27,14 @@ export async function apiFetch<T>(
     } catch {
       // Response wasn't JSON — use statusText
     }
-    // One-shot redirect on 401 — sessionStorage flag prevents loops
+    // On 401, force server-side cookie cleanup (one-shot to prevent loops)
     if (
       res.status === 401 &&
       typeof window !== "undefined" &&
       !sessionStorage.getItem("auth_logout")
     ) {
       sessionStorage.setItem("auth_logout", "1");
-      window.location.href = "/sign-in";
-      // Halt further execution while navigating
+      window.location.href = "/api/force-logout";
       return new Promise(() => {});
     }
 

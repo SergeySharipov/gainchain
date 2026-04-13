@@ -196,21 +196,8 @@ export default function ProfilePage() {
       <Button
         variant="ghost"
         className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
-        onClick={async () => {
-          try {
-            await signOut({ callbackUrl: "/sign-in" });
-          } catch {
-            // If server-side sign out fails, clear auth cookies manually
-            document.cookie.split(";").forEach((c) => {
-              const name = c.split("=")[0].trim();
-              if (name.startsWith("authjs.") || name.startsWith("__Secure-authjs.")) {
-                const base = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
-                document.cookie = base;
-                document.cookie = `${base};secure`;
-              }
-            });
-            window.location.href = "/sign-in";
-          }
+        onClick={() => {
+          window.location.href = "/api/force-logout";
         }}
       >
         <LogOut className="h-4 w-4 mr-2" />
