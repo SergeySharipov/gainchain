@@ -27,6 +27,18 @@ export async function apiFetch<T>(
     } catch {
       // Response wasn't JSON — use statusText
     }
+    // One-shot redirect on 401 — sessionStorage flag prevents loops
+    if (
+      res.status === 401 &&
+      typeof window !== "undefined" &&
+      !sessionStorage.getItem("auth_logout")
+    ) {
+      sessionStorage.setItem("auth_logout", "1");
+      window.location.href = "/sign-in";
+      // Halt further execution while navigating
+      return new Promise(() => {});
+    }
+
     throw new ApiError(res.status, message, data);
   }
 
