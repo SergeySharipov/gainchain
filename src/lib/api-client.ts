@@ -28,7 +28,7 @@ export async function apiFetch<T>(
       // Response wasn't JSON — use statusText
     }
     // Auto-logout on auth errors so the user isn't stuck
-    if (res.status === 401) {
+    if (res.status === 401 && !window.location.pathname.startsWith("/sign-in")) {
       document.cookie.split(";").forEach((c) => {
         const name = c.split("=")[0].trim();
         if (name.startsWith("authjs.") || name.startsWith("__Secure-authjs.")) {
