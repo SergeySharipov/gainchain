@@ -38,6 +38,7 @@ model User {
   bodyMeasurements        BodyMeasurement[]
   measurementCategories   MeasurementCategory[]
   aiFeedbacks             AiFeedback[]
+  goals                   Goal[]
 }
 
 model Account {
@@ -99,6 +100,7 @@ model Exercise {
   videoUrl     String?
 
   exerciseLogs ExerciseLog[]
+  goals        Goal[]
 
   @@unique([name, muscleGroup])
 }
@@ -208,6 +210,24 @@ model AiFeedback {
   @@index([userId])
 }
 
+model Goal {
+  id             String     @id @default(cuid())
+  userId         String
+  type           GoalType
+  exerciseId     String?
+  measurementKey String?
+  metric         GoalMetric
+  targetValue    Float
+  startDate      DateTime   @default(now())
+  deadline       DateTime?
+  createdAt      DateTime   @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise Exercise? @relation(fields: [exerciseId], references: [id])
+
+  @@index([userId])
+}
+
 // ── Enums ───────────────────────────────────────────────────
 
 enum MuscleGroup {
@@ -229,4 +249,15 @@ enum Difficulty {
   EASY
   NORMAL
   HARD
+}
+
+enum GoalType {
+  EXERCISE
+  MEASUREMENT
+}
+
+enum GoalMetric {
+  REPS
+  WEIGHT
+  VALUE
 }
