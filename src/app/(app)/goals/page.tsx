@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { Plus, Trash2, Target, Trophy, Clock } from "lucide-react";
-import { useGoals, useCreateGoal, useDeleteGoal } from "@/hooks/use-goals";
+import { useState, useMemo, useEffect } from "react";
+import { Plus, Trash2, Target, Trophy, Clock, Pencil } from "lucide-react";
+import { useGoals, useCreateGoal, useUpdateGoal, useDeleteGoal } from "@/hooks/use-goals";
 import type { Goal, GoalMetric, GoalType } from "@/hooks/use-goals";
 import { useExercises } from "@/hooks/use-exercises";
 import { useMeasurementCategories } from "@/hooks/use-measurements";
@@ -81,9 +81,11 @@ const statusTextColors = {
 
 function GoalRow({
   goal,
+  onEdit,
   onDelete,
 }: {
   goal: Goal;
+  onEdit: (goal: Goal) => void;
   onDelete: (id: string) => void;
 }) {
   const { pct, achieved, status } = goalProgress(goal);
@@ -137,6 +139,13 @@ function GoalRow({
           )}
           <button
             type="button"
+            onClick={() => onEdit(goal)}
+            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
+          >
+            <Pencil className="h-3 w-3" />
+          </button>
+          <button
+            type="button"
             onClick={() => onDelete(goal.id)}
             className="p-1.5 rounded-md text-muted-foreground hover:text-red-400 hover:bg-red-400/10"
           >
@@ -160,11 +169,13 @@ function ExerciseGoalGroup({
   exerciseName,
   muscleGroup,
   goals,
+  onEdit,
   onDelete,
 }: {
   exerciseName: string;
   muscleGroup: string | null;
   goals: Goal[];
+  onEdit: (goal: Goal) => void;
   onDelete: (id: string) => void;
 }) {
   return (
@@ -182,7 +193,7 @@ function ExerciseGoalGroup({
       </div>
       <div className="divide-y divide-white/[0.05]">
         {goals.map((goal) => (
-          <GoalRow key={goal.id} goal={goal} onDelete={onDelete} />
+          <GoalRow key={goal.id} goal={goal} onEdit={onEdit} onDelete={onDelete} />
         ))}
       </div>
     </div>
@@ -191,9 +202,11 @@ function ExerciseGoalGroup({
 
 function MeasurementGoalCard({
   goal,
+  onEdit,
   onDelete,
 }: {
   goal: Goal;
+  onEdit: (goal: Goal) => void;
   onDelete: (id: string) => void;
 }) {
   return (
@@ -206,7 +219,7 @@ function MeasurementGoalCard({
         </div>
       </div>
       <div>
-        <GoalRow goal={goal} onDelete={onDelete} />
+        <GoalRow goal={goal} onEdit={onEdit} onDelete={onDelete} />
       </div>
     </div>
   );
@@ -217,21 +230,37 @@ function MeasurementGoalCard({
 function AddGoalSheet({
   open,
   onOpenChange,
+  editGoal,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  editGoal?: Goal | null;
 }) {
-  const [goalType, setGoalType] = useState<GoalType>("EXERCISE");
+  const isEditing = !!editGoal;
+  const [goalType, setGoalType] = useState<GoalType>(editGoal?.type ?? "EXERCISE");
   const [exerciseSearch, setExerciseSearch] = useState("");
-  const [selectedExerciseId, setSelectedExerciseId] = useState("");
-  const [metric, setMetric] = useState<GoalMetric>("REPS");
-  const [targetValue, setTargetValue] = useState("");
-  const [deadline, setDeadline] = useState("");
-  const [selectedMeasurementKey, setSelectedMeasurementKey] = useState("");
+  const [selectedExerciseId, setSelectedExerciseId] = useState(editGoal?.exerciseId ?? "");
+  const [metric, setMetric] = useState<GoalMetric>(editGoal?.metric ?? "REPS");
+  const [targetValue, setTargetValue] = useState(editGoal ? String(editGoal.targetValue) : "");
+  const [deadline, setDeadline] = useState(editGoal?.deadline ? editGoal.deadline.slice(0, 10) : "");
+  const [selectedMeasurementKey, setSelectedMeasurementKey] = useState(editGoal?.measurementKey ?? "");
 
   const { data: exercises = [] } = useExercises();
   const { data: categories = [] } = useMeasurementCategories();
   const createGoal = useCreateGoal();
+  const updateGoal = useUpdateGoal();
+
+  useEffect(() => {
+    if (editGoal) {
+      setGoalType(editGoal.type);
+      setSelectedExerciseId(editGoal.exerciseId ?? "");
+      setMetric(editGoal.metric);
+      setTargetValue(String(editGoal.targetValue));
+      setDeadline(editGoal.deadline ? editGoal.deadline.slice(0, 10) : "");
+      setSelectedMeasurementKey(editGoal.measurementKey ?? "");
+      setExerciseSearch("");
+    }
+  }, [editGoal]);
 
   const filteredExercises = useMemo(() => {
     if (!exerciseSearch.trim()) return exercises.slice(0, 40);
@@ -258,14 +287,25 @@ function AddGoalSheet({
     if (goalType === "EXERCISE" && !selectedExerciseId) return;
     if (goalType === "MEASUREMENT" && !selectedMeasurementKey) return;
 
-    await createGoal.mutateAsync({
-      type: goalType,
-      exerciseId: goalType === "EXERCISE" ? selectedExerciseId : undefined,
-      measurementKey: goalType === "MEASUREMENT" ? selectedMeasurementKey : undefined,
-      metric: goalType === "MEASUREMENT" ? "VALUE" : metric,
-      targetValue: tv,
-      deadline: deadline || undefined,
-    });
+    if (isEditing && editGoal) {
+      await updateGoal.mutateAsync({
+        id: editGoal.id,
+        exerciseId: goalType === "EXERCISE" ? selectedExerciseId : undefined,
+        measurementKey: goalType === "MEASUREMENT" ? selectedMeasurementKey : undefined,
+        metric: goalType === "MEASUREMENT" ? "VALUE" : metric,
+        targetValue: tv,
+        deadline: deadline || null,
+      });
+    } else {
+      await createGoal.mutateAsync({
+        type: goalType,
+        exerciseId: goalType === "EXERCISE" ? selectedExerciseId : undefined,
+        measurementKey: goalType === "MEASUREMENT" ? selectedMeasurementKey : undefined,
+        metric: goalType === "MEASUREMENT" ? "VALUE" : metric,
+        targetValue: tv,
+        deadline: deadline || undefined,
+      });
+    }
 
     reset();
     onOpenChange(false);
@@ -275,6 +315,8 @@ function AddGoalSheet({
     parseFloat(targetValue) > 0 &&
     (goalType === "EXERCISE" ? !!selectedExerciseId : !!selectedMeasurementKey);
 
+  const isPending = createGoal.isPending || updateGoal.isPending;
+
   return (
     <Sheet open={open} onOpenChange={(v) => { if (!v) reset(); onOpenChange(v); }}>
       <SheetContent
@@ -282,7 +324,7 @@ function AddGoalSheet({
         className="bg-navy-light border-glass-border rounded-t-2xl pb-safe max-h-[90vh] flex flex-col overflow-hidden"
       >
         <SheetHeader>
-          <SheetTitle>New Goal</SheetTitle>
+          <SheetTitle>{isEditing ? "Edit Goal" : "New Goal"}</SheetTitle>
         </SheetHeader>
 
         <div className="overflow-y-auto flex-1 px-4 space-y-5 py-2">
@@ -462,10 +504,10 @@ function AddGoalSheet({
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={!canSubmit || createGoal.isPending}
+            disabled={!canSubmit || isPending}
             className="w-full bg-cyan text-navy font-semibold py-3 rounded-xl text-sm disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
           >
-            {createGoal.isPending ? "Saving…" : "Save Goal"}
+            {isPending ? "Saving…" : isEditing ? "Update Goal" : "Save Goal"}
           </button>
         </div>
       </SheetContent>
@@ -479,6 +521,17 @@ export default function GoalsPage() {
   const { data: goals, isLoading } = useGoals();
   const deleteGoal = useDeleteGoal();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [editGoal, setEditGoal] = useState<Goal | null>(null);
+
+  function handleEdit(goal: Goal) {
+    setEditGoal(goal);
+    setSheetOpen(true);
+  }
+
+  function handleSheetChange(open: boolean) {
+    setSheetOpen(open);
+    if (!open) setEditGoal(null);
+  }
 
   const { exerciseGroups, measurementGoals } = useMemo(() => {
     if (!goals) return { exerciseGroups: [], measurementGoals: [] };
@@ -530,7 +583,7 @@ export default function GoalsPage() {
         </div>
         <button
           type="button"
-          onClick={() => setSheetOpen(true)}
+          onClick={() => { setEditGoal(null); setSheetOpen(true); }}
           className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground bg-white/[0.06] px-3 py-1.5 rounded-lg"
         >
           <Plus className="h-3.5 w-3.5" />
@@ -559,7 +612,7 @@ export default function GoalsPage() {
           </div>
           <button
             type="button"
-            onClick={() => setSheetOpen(true)}
+            onClick={() => { setEditGoal(null); setSheetOpen(true); }}
             className="flex items-center gap-1.5 text-sm text-cyan hover:text-cyan/80 mt-1"
           >
             <Plus className="h-4 w-4" />
@@ -575,6 +628,7 @@ export default function GoalsPage() {
           exerciseName={group.exerciseName}
           muscleGroup={group.muscleGroup}
           goals={group.goals}
+          onEdit={handleEdit}
           onDelete={(id) => deleteGoal.mutate(id)}
         />
       ))}
@@ -584,6 +638,7 @@ export default function GoalsPage() {
         <MeasurementGoalCard
           key={goal.id}
           goal={goal}
+          onEdit={handleEdit}
           onDelete={(id) => deleteGoal.mutate(id)}
         />
       ))}
@@ -599,7 +654,7 @@ export default function GoalsPage() {
         </div>
       )}
 
-      <AddGoalSheet open={sheetOpen} onOpenChange={setSheetOpen} />
+      <AddGoalSheet open={sheetOpen} onOpenChange={handleSheetChange} editGoal={editGoal} />
     </div>
   );
 }

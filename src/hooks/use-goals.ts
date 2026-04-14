@@ -32,6 +32,15 @@ export type CreateGoalInput = {
   deadline?: string;
 };
 
+export type UpdateGoalInput = {
+  id: string;
+  exerciseId?: string;
+  measurementKey?: string;
+  metric?: GoalMetric;
+  targetValue?: number;
+  deadline?: string | null;
+};
+
 export function useGoals() {
   return useQuery<Goal[]>({
     queryKey: ["goals"],
@@ -44,6 +53,15 @@ export function useCreateGoal() {
   return useMutation({
     mutationFn: (data: CreateGoalInput) =>
       apiFetch("/api/goals", { method: "POST", body: JSON.stringify(data) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["goals"] }),
+  });
+}
+
+export function useUpdateGoal() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...data }: UpdateGoalInput) =>
+      apiFetch(`/api/goals/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["goals"] }),
   });
 }
