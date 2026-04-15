@@ -31,6 +31,17 @@ const MeasurementChart = dynamic(
   },
 );
 
+const BodyComparison = dynamic(
+  () =>
+    import("@/components/measurements/body-comparison").then(
+      (m) => m.BodyComparison,
+    ),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-56 w-full bg-white/[0.05] rounded-xl" />,
+  },
+);
+
 export default function MeasurementsPage() {
   const { data: measurements, isLoading: measurementsLoading } =
     useMeasurements();
@@ -100,6 +111,8 @@ export default function MeasurementsPage() {
           New category
         </button>
       </div>
+
+      <BodyComparison />
 
       {isLoading ? (
         Array.from({ length: 3 }).map((_, i) => (
