@@ -5,7 +5,7 @@ import {
   useMeasurements,
   useMeasurementCategories,
 } from "@/hooks/use-measurements";
-import type { MeasurementsData } from "@/hooks/use-measurements";
+import type { MeasurementsData, MeasurementCategory } from "@/hooks/use-measurements";
 import { BodySilhouette } from "./body-silhouette";
 import type { SilhouetteMeasurements } from "./body-silhouette";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -133,7 +133,7 @@ export function BodyComparison() {
       return { cat, before, after, delta };
     })
     .filter(Boolean) as {
-    cat: (typeof categories)[number];
+    cat: MeasurementCategory;
     before?: { value: number; unit: string };
     after?: { value: number; unit: string };
     delta: number | null;
