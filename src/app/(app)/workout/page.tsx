@@ -324,6 +324,7 @@ function WorkoutPageContent() {
         isPending={addSet.isPending || updateSet.isPending}
         isDeleting={deleteSet.isPending}
         isFutureDay={!!viewDate && new Date(viewDate) > new Date(new Date().toDateString())}
+        viewDate={viewDate}
       />
 
       <ExercisePickerSheet
