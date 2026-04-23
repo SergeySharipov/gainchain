@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import type { Difficulty, ExerciseLogWithDetails, ExerciseSet } from "@/types";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
+import { usePreviousSets } from "@/hooks/use-workout-session";
 
 const DIFFICULTIES: { value: Difficulty; label: string; color: string }[] = [
   { value: "WARMUP", label: "WARMUP", color: "bg-blue-500" },
@@ -31,6 +32,7 @@ export function SetEntrySheet({
   isPending,
   isDeleting,
   isFutureDay = false,
+  viewDate,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -46,12 +48,18 @@ export function SetEntrySheet({
   isPending: boolean;
   isDeleting?: boolean;
   isFutureDay?: boolean;
+  viewDate?: string;
 }) {
   const [weight, setWeight] = useState(0);
   const [reps, setReps] = useState(10);
   const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
 
   const isEditMode = targetSet != null;
+
+  const { data: previous } = usePreviousSets(
+    exerciseLog?.exercise.id ?? "",
+    viewDate,
+  );
 
   useEffect(() => {
     if (open && exerciseLog) {
@@ -61,15 +69,16 @@ export function SetEntrySheet({
         setReps(targetSet.reps ?? 10);
         setDifficulty(targetSet.difficulty ?? null);
       } else {
-        // Pre-fill from last completed set
+        // Pre-fill from last completed set in this session, fall back to previous session
         const completedSets = exerciseLog.sets.filter((s) => s.completed);
         const lastCompleted = completedSets[completedSets.length - 1];
-        setWeight(lastCompleted?.weight ?? 0);
-        setReps(lastCompleted?.reps ?? 10);
+        const previousLastSet = previous?.sets[previous.sets.length - 1];
+        setWeight(lastCompleted?.weight ?? previousLastSet?.weight ?? 0);
+        setReps(lastCompleted?.reps ?? previousLastSet?.reps ?? 10);
         setDifficulty(null);
       }
     }
-  }, [open, exerciseLog, isEditMode, targetSet]);
+  }, [open, exerciseLog, isEditMode, targetSet, previous]);
 
   const handleSave = (planned?: boolean) => {
     if (!planned && !difficulty) return;

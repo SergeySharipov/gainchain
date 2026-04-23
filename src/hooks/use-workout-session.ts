@@ -19,6 +19,7 @@ export function usePreviousSets(exerciseId: string, beforeDate?: string) {
         `/api/exercises/${exerciseId}/previous-sets${beforeDate ? `?before=${beforeDate}` : ""}`,
       ),
     staleTime: QUERY_CONFIG.GC_TIME,
+    enabled: !!exerciseId,
   });
 }
 
