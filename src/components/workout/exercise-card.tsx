@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2, MoreVertical, BarChart2, ArrowLeftRight } from "lucide-react";
+import { Trash2, MoreVertical, BarChart2, ArrowLeftRight, GripVertical } from "lucide-react";
 import { SetChip, AddSetChip } from "./set-chip";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { ExerciseLogWithDetails, ExerciseSet } from "@/types";
@@ -66,9 +66,20 @@ export function ExerciseCard({
           isSelected ? `ring-2 ${config.ringColor}` : "ring-1 ring-transparent",
           sortableProps?.isDragging && "opacity-50 z-50"
         )}
+        {...sortableProps?.attributes}
       >
         <div className="flex gap-3">
           <div className="flex items-center gap-3 w-full">
+            {sortableProps && (
+              <button
+                type="button"
+                className="touch-none cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-muted-foreground flex-shrink-0 p-1 -ml-1"
+                aria-label="Drag to reorder"
+                {...sortableProps.listeners}
+              >
+                <GripVertical className="h-4 w-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => videoId && setVideoOpen(true)}
@@ -84,10 +95,8 @@ export function ExerciseCard({
               />
             </button>
             <div
-              className={cn("w-full", onSelect ? "cursor-pointer" : undefined, "touch-none")}
+              className={cn("w-full", onSelect ? "cursor-pointer" : undefined)}
               onClick={onSelect}
-              {...sortableProps?.listeners}
-              {...sortableProps?.attributes}
             >
               <h3 className="font-semibold text-sm leading-tight">
                 {exercise.name}
