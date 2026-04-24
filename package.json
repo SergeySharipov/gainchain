@@ -10,6 +10,7 @@
     "db:migrate": "npx prisma migrate dev",
     "db:deploy": "npx prisma migrate deploy",
     "db:seed": "npx tsx prisma/seed.ts",
+    "db:normalize-workout-session-dates": "npx tsx prisma/normalize-workout-session-dates.ts",
     "db:studio": "npx prisma studio",
     "db:generate": "npx prisma generate"
   },
