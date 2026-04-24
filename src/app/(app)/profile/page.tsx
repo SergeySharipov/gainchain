@@ -1,7 +1,7 @@
 "use client";
 
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
-import { useSession, signOut } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";

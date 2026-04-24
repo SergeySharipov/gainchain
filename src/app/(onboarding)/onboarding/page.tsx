@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import Link from "next/link";
@@ -9,23 +9,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { VALIDATION, ROUTES } from "@/constants";
 
-export default function OnboardingPage() {
+type Profile = NonNullable<ReturnType<typeof useProfile>["data"]>;
+
+function OnboardingForm({ profile }: { profile: Profile | undefined }) {
   const router = useRouter();
-  const { data: profile, isLoading } = useProfile();
   const updateProfile = useUpdateProfile();
-
-  const [age, setAge] = useState("");
-  const [weightKg, setWeightKg] = useState("");
-  const [heightCm, setHeightCm] = useState("");
+  const [age, setAge] = useState(profile?.age ? String(profile.age) : "");
+  const [weightKg, setWeightKg] = useState(
+    profile?.weightKg ? String(profile.weightKg) : "",
+  );
+  const [heightCm, setHeightCm] = useState(
+    profile?.heightCm ? String(profile.heightCm) : "",
+  );
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!isLoading && profile) {
-      if (profile.age) setAge(String(profile.age));
-      if (profile.weightKg) setWeightKg(String(profile.weightKg));
-      if (profile.heightCm) setHeightCm(String(profile.heightCm));
-    }
-  }, [isLoading, profile]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -64,8 +60,6 @@ export default function OnboardingPage() {
     });
     router.push(isEditing ? ROUTES.PROFILE : ROUTES.HOME);
   }
-
-  if (isLoading) return null;
 
   return (
     <div className="min-h-screen bg-navy flex items-center justify-center p-6">
@@ -155,4 +149,10 @@ export default function OnboardingPage() {
       </div>
     </div>
   );
+}
+
+export default function OnboardingPage() {
+  const { data: profile, isLoading } = useProfile();
+  if (isLoading) return null;
+  return <OnboardingForm profile={profile} />;
 }

@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import type { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
 
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr);
@@ -43,7 +44,7 @@ export function ExerciseCard({
   sortableProps?: {
     setNodeRef: (node: HTMLElement | null) => void;
     style: React.CSSProperties;
-    listeners: Record<string, Function> | undefined;
+    listeners: SyntheticListenerMap | undefined;
     attributes: React.HTMLAttributes<HTMLElement>;
     isDragging: boolean;
   };

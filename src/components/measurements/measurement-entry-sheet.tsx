@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -23,27 +23,26 @@ type Props = {
   editEntry?: MeasurementPoint | null;
 };
 
-export function MeasurementEntrySheet({
-  open,
-  onOpenChange,
+type BodyProps = {
+  categoryKey: string;
+  unit: string;
+  editEntry?: MeasurementPoint | null;
+  today: string;
+  onClose: () => void;
+};
+
+function MeasurementSheetBody({
   categoryKey,
-  categoryLabel,
   unit,
   editEntry,
-}: Props) {
-  const today = new Date().toISOString().split("T")[0];
-  const [value, setValue] = useState("");
-  const [date, setDate] = useState(today);
+  today,
+  onClose,
+}: BodyProps) {
+  const [value, setValue] = useState(editEntry ? String(editEntry.value) : "");
+  const [date, setDate] = useState(editEntry ? editEntry.date : today);
 
   const create = useCreateMeasurement();
   const update = useUpdateMeasurement();
-
-  useEffect(() => {
-    if (open) {
-      setValue(editEntry ? String(editEntry.value) : "");
-      setDate(editEntry ? editEntry.date : today);
-    }
-  }, [open, editEntry, today]);
 
   const isEditing = !!editEntry;
   const isPending = create.isPending || update.isPending;
@@ -57,8 +56,64 @@ export function MeasurementEntrySheet({
     } else {
       await create.mutateAsync({ type: categoryKey, value: num, unit, date });
     }
-    onOpenChange(false);
+    onClose();
   }
+
+  return (
+    <div className="px-4 pb-4 space-y-4">
+      <div className="space-y-1.5">
+        <label className="text-xs text-muted-foreground">
+          Value ({unit})
+        </label>
+        <div className="relative">
+          <input
+            inputMode="decimal"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="0"
+            className="w-full bg-white/[0.06] border border-white/[0.08] rounded-xl px-4 py-3 text-lg font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-white/20"
+          />
+          <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+            {unit}
+          </span>
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <label className="text-xs text-muted-foreground">Date</label>
+        <input
+          type="date"
+          value={date}
+          max={today}
+          onChange={(e) => setDate(e.target.value)}
+          className="w-full bg-white/[0.06] border border-white/[0.08] rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:border-white/20 [color-scheme:dark]"
+        />
+      </div>
+
+      <Button
+        className="w-full"
+        disabled={!value || isPending}
+        onClick={handleSubmit}
+      >
+        {isPending
+          ? "Saving…"
+          : isEditing
+            ? "Save Changes"
+            : "Log Measurement"}
+      </Button>
+    </div>
+  );
+}
+
+export function MeasurementEntrySheet({
+  open,
+  onOpenChange,
+  categoryKey,
+  categoryLabel,
+  unit,
+  editEntry,
+}: Props) {
+  const today = new Date().toISOString().split("T")[0];
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -68,52 +123,17 @@ export function MeasurementEntrySheet({
       >
         <SheetHeader>
           <SheetTitle>
-            {isEditing ? "Edit" : "Log"} {categoryLabel}
+            {editEntry ? "Edit" : "Log"} {categoryLabel}
           </SheetTitle>
         </SheetHeader>
 
-        <div className="px-4 pb-4 space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground">
-              Value ({unit})
-            </label>
-            <div className="relative">
-              <input
-                inputMode="decimal"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                placeholder="0"
-                className="w-full bg-white/[0.06] border border-white/[0.08] rounded-xl px-4 py-3 text-lg font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-white/20"
-              />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                {unit}
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground">Date</label>
-            <input
-              type="date"
-              value={date}
-              max={today}
-              onChange={(e) => setDate(e.target.value)}
-              className="w-full bg-white/[0.06] border border-white/[0.08] rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:border-white/20 [color-scheme:dark]"
-            />
-          </div>
-
-          <Button
-            className="w-full"
-            disabled={!value || isPending}
-            onClick={handleSubmit}
-          >
-            {isPending
-              ? "Saving…"
-              : isEditing
-                ? "Save Changes"
-                : "Log Measurement"}
-          </Button>
-        </div>
+        <MeasurementSheetBody
+          categoryKey={categoryKey}
+          unit={unit}
+          editEntry={editEntry}
+          today={today}
+          onClose={() => onOpenChange(false)}
+        />
       </SheetContent>
     </Sheet>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { Plus, Trash2, Target, Trophy, Clock, Pencil } from "lucide-react";
 import { useGoals, useCreateGoal, useUpdateGoal, useDeleteGoal } from "@/hooks/use-goals";
 import type { Goal, GoalMetric, GoalType } from "@/hooks/use-goals";
@@ -227,14 +227,12 @@ function MeasurementGoalCard({
 
 // ── Add Goal Sheet ────────────────────────────────────────────
 
-function AddGoalSheet({
-  open,
-  onOpenChange,
+function AddGoalBody({
   editGoal,
+  onClose,
 }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
   editGoal?: Goal | null;
+  onClose: () => void;
 }) {
   const isEditing = !!editGoal;
   const [goalType, setGoalType] = useState<GoalType>(editGoal?.type ?? "EXERCISE");
@@ -250,18 +248,6 @@ function AddGoalSheet({
   const createGoal = useCreateGoal();
   const updateGoal = useUpdateGoal();
 
-  useEffect(() => {
-    if (editGoal) {
-      setGoalType(editGoal.type);
-      setSelectedExerciseId(editGoal.exerciseId ?? "");
-      setMetric(editGoal.metric);
-      setTargetValue(String(editGoal.targetValue));
-      setDeadline(editGoal.deadline ? editGoal.deadline.slice(0, 10) : "");
-      setSelectedMeasurementKey(editGoal.measurementKey ?? "");
-      setExerciseSearch("");
-    }
-  }, [editGoal]);
-
   const filteredExercises = useMemo(() => {
     if (!exerciseSearch.trim()) return exercises.slice(0, 40);
     const q = exerciseSearch.toLowerCase();
@@ -269,16 +255,6 @@ function AddGoalSheet({
   }, [exercises, exerciseSearch]);
 
   const selectedExercise = exercises.find((e) => e.id === selectedExerciseId);
-
-  function reset() {
-    setGoalType("EXERCISE");
-    setExerciseSearch("");
-    setSelectedExerciseId("");
-    setMetric("REPS");
-    setTargetValue("");
-    setDeadline("");
-    setSelectedMeasurementKey("");
-  }
 
   async function handleSubmit() {
     const tv = parseFloat(targetValue);
@@ -307,8 +283,7 @@ function AddGoalSheet({
       });
     }
 
-    reset();
-    onOpenChange(false);
+    onClose();
   }
 
   const canSubmit =
@@ -318,16 +293,8 @@ function AddGoalSheet({
   const isPending = createGoal.isPending || updateGoal.isPending;
 
   return (
-    <Sheet open={open} onOpenChange={(v) => { if (!v) reset(); onOpenChange(v); }}>
-      <SheetContent
-        side="bottom"
-        className="bg-navy-light border-glass-border rounded-t-2xl pb-safe max-h-[90vh] flex flex-col overflow-hidden"
-      >
-        <SheetHeader>
-          <SheetTitle>{isEditing ? "Edit Goal" : "New Goal"}</SheetTitle>
-        </SheetHeader>
-
-        <div className="overflow-y-auto flex-1 px-4 space-y-5 py-2">
+    <div className="flex flex-col overflow-hidden flex-1">
+      <div className="overflow-y-auto flex-1 px-4 space-y-5 py-2">
           {/* Goal type toggle */}
           <div>
             <p className="text-xs text-muted-foreground mb-2 font-medium uppercase tracking-wide">
@@ -500,16 +467,43 @@ function AddGoalSheet({
           </div>
         </div>
 
-        <div className="px-4 pb-4 pt-2">
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!canSubmit || isPending}
-            className="w-full bg-cyan text-navy font-semibold py-3 rounded-xl text-sm disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
-          >
-            {isPending ? "Saving…" : isEditing ? "Update Goal" : "Save Goal"}
-          </button>
-        </div>
+      <div className="px-4 pb-4 pt-2">
+        <button
+          type="button"
+          onClick={handleSubmit}
+          disabled={!canSubmit || isPending}
+          className="w-full bg-cyan text-navy font-semibold py-3 rounded-xl text-sm disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
+        >
+          {isPending ? "Saving…" : isEditing ? "Update Goal" : "Save Goal"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AddGoalSheet({
+  open,
+  onOpenChange,
+  editGoal,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  editGoal?: Goal | null;
+}) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="bottom"
+        className="bg-navy-light border-glass-border rounded-t-2xl pb-safe max-h-[90vh] flex flex-col overflow-hidden"
+      >
+        <SheetHeader>
+          <SheetTitle>{editGoal ? "Edit Goal" : "New Goal"}</SheetTitle>
+        </SheetHeader>
+        <AddGoalBody
+          key={editGoal?.id ?? "new"}
+          editGoal={editGoal}
+          onClose={() => onOpenChange(false)}
+        />
       </SheetContent>
     </Sheet>
   );

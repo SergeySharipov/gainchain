@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { ALL_MUSCLE_GROUPS, MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
+import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { MuscleGroup } from "@/types";
 
 export function MuscleGroupTabs({
