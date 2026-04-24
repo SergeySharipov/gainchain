@@ -22,6 +22,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { getMeasurementCategoryColor } from "@/lib/colors";
+import { formatDateOnly } from "@/lib/date";
 
 const MeasurementChart = dynamic(
   () => import("@/components/measurements/measurement-chart"),
@@ -124,7 +125,7 @@ export default function MeasurementsPage() {
           const delta =
             latest && prev ? +(latest.value - prev.value).toFixed(1) : null;
           const lastDate = latest
-            ? new Date(latest.date).toLocaleDateString("en-US", {
+            ? formatDateOnly(latest.date, {
                 month: "short",
                 day: "numeric",
                 year: "numeric",
@@ -249,7 +250,7 @@ export default function MeasurementsPage() {
               >
                 <div className="flex items-center gap-3">
                   <span className="text-xs text-muted-foreground w-24">
-                    {new Date(entry.date).toLocaleDateString("en-US", {
+                    {formatDateOnly(entry.date, {
                       month: "short",
                       day: "numeric",
                       year: "numeric",

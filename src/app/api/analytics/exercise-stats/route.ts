@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { utcDateString } from "@/lib/date";
 
 // Epley 1RM formula
 function estimateOneRepMax(weight: number, reps: number): number {
@@ -12,15 +13,18 @@ type Period = "all" | "year" | "6months" | "3months" | "30days";
 
 function getStartDate(period: Period): Date | null {
   const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const day = now.getDate();
   switch (period) {
     case "year":
-      return new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
+      return new Date(Date.UTC(year - 1, month, day));
     case "6months":
-      return new Date(now.getFullYear(), now.getMonth() - 6, now.getDate());
+      return new Date(Date.UTC(year, month - 6, day));
     case "3months":
-      return new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
+      return new Date(Date.UTC(year, month - 3, day));
     case "30days":
-      return new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30);
+      return new Date(Date.UTC(year, month, day - 30));
     default:
       return null;
   }
@@ -71,7 +75,7 @@ export async function GET(request: Request) {
   const sessionMap = new Map<string, SessionData>();
 
   for (const set of sets) {
-    const dateKey = set.exerciseLog.session.date.toISOString().split("T")[0];
+    const dateKey = utcDateString(set.exerciseLog.session.date);
     if (!sessionMap.has(dateKey)) {
       sessionMap.set(dateKey, { date: dateKey, sets: [] });
     }
@@ -119,7 +123,7 @@ export async function GET(request: Request) {
   // Group all sets by session for volume calculation
   const allSessionMap = new Map<string, { date: string; sets: { weight: number; reps: number }[] }>();
   for (const set of allSets) {
-    const dateKey = set.exerciseLog.session.date.toISOString().split("T")[0];
+    const dateKey = utcDateString(set.exerciseLog.session.date);
     if (!allSessionMap.has(dateKey)) {
       allSessionMap.set(dateKey, { date: dateKey, sets: [] });
     }

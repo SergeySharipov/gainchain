@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Menu, Timer, Calendar, Brain } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { localDateString } from "@/lib/utils";
+import { localDateString } from "@/lib/date";
 import { TIMINGS } from "@/constants";
 
 export function WorkoutHeader({

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { localDateString, parseDateOnlyUTC, utcDateString } from "@/lib/date";
 
 export async function GET() {
   const { error, userId } = await requireAuth();
@@ -32,7 +33,6 @@ export async function GET() {
     goals.map(async (goal) => {
       let currentValue: number | null = null;
       let unit: string | undefined;
-
       if (goal.type === "EXERCISE" && goal.exerciseId) {
         const sets = await prisma.exerciseSet.findMany({
           where: {
@@ -89,8 +89,8 @@ export async function GET() {
         measurementLabel: cat?.label ?? goal.measurementKey,
         metric: goal.metric,
         targetValue: goal.targetValue,
-        startDate: goal.startDate.toISOString(),
-        deadline: goal.deadline?.toISOString() ?? null,
+        startDate: utcDateString(goal.startDate),
+        deadline: goal.deadline ? utcDateString(goal.deadline) : null,
         createdAt: goal.createdAt.toISOString(),
         currentValue,
         unit: unit ?? (goal.metric === "WEIGHT" ? "lb" : goal.metric === "REPS" ? "reps" : undefined),
@@ -126,7 +126,8 @@ export async function POST(request: Request) {
       measurementKey: measurementKey ?? null,
       metric,
       targetValue: Number(targetValue),
-      deadline: deadline ? new Date(deadline) : null,
+      startDate: parseDateOnlyUTC(localDateString()),
+      deadline: deadline ? parseDateOnlyUTC(deadline) : null,
     },
   });
 

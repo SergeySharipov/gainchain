@@ -13,6 +13,7 @@ import {
   useUpdateMeasurement,
 } from "@/hooks/use-measurements";
 import type { MeasurementPoint } from "@/hooks/use-measurements";
+import { localDateString } from "@/lib/date";
 
 type Props = {
   open: boolean;
@@ -113,7 +114,7 @@ export function MeasurementEntrySheet({
   unit,
   editEntry,
 }: Props) {
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDateString();
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

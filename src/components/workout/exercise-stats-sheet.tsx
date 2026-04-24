@@ -20,6 +20,7 @@ import {
   type ExerciseStatsPeriod,
   type ExerciseStatsChartPoint,
 } from "@/hooks/use-analytics";
+import { formatDateOnly } from "@/lib/date";
 
 const ExerciseStatsChart = dynamic(() => import("./exercise-stats-chart"), {
   ssr: false,
@@ -53,7 +54,7 @@ const PERIODS: { value: ExerciseStatsPeriod; label: string }[] = [
 
 function formatDate(dateStr: string): string {
   if (!dateStr) return "—";
-  return new Date(dateStr).toLocaleDateString("en-US", {
+  return formatDateOnly(dateStr, {
     day: "numeric",
     month: "short",
     year: "numeric",

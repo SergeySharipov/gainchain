@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { localDateString, parseDateOnlyUTC, utcDayRange } from "@/lib/utils";
+import { localDateString, parseDateOnlyUTC } from "@/lib/date";
 
 export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
@@ -9,12 +9,12 @@ export async function GET(req: NextRequest) {
 
   const dateParam = req.nextUrl.searchParams.get("date");
   const dayKey = dateParam ?? localDateString(new Date());
-  const { start, end } = utcDayRange(dayKey);
+  const targetDate = parseDateOnlyUTC(dayKey);
 
   const session = await prisma.workoutSession.findFirst({
     where: {
       userId: userId!,
-      date: { gte: start, lte: end },
+      date: targetDate,
     },
     include: {
       exerciseLogs: {
@@ -40,13 +40,12 @@ export async function POST(req: NextRequest) {
 
   const dayKey = dateParam ?? localDateString(new Date());
   const targetDate = parseDateOnlyUTC(dayKey);
-  const { start, end } = utcDayRange(dayKey);
 
   // Return existing session if one exists for the target day
   const existing = await prisma.workoutSession.findFirst({
     where: {
       userId: userId!,
-      date: { gte: start, lte: end },
+      date: targetDate,
     },
     include: {
       exerciseLogs: {

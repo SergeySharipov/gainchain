@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { AI_COACH } from "@/constants";
+import { localDateString, utcDateString } from "@/lib/date";
 
 const SYSTEM_PROMPT = `You are GainChain AI Coach — a knowledgeable, neuroscience-informed fitness analyst.
 
@@ -29,7 +30,7 @@ Rules:
 - Use markdown: bold headers, bullet points for tips`;
 
 function formatDate(d: Date): string {
-  return d.toISOString().split("T")[0];
+  return utcDateString(d);
 }
 
 function isMissingTableError(err: unknown): boolean {
@@ -97,7 +98,7 @@ export async function POST() {
     },
   });
 
-  const todayStr = formatDate(new Date());
+  const todayStr = localDateString();
   const todaySession = recentSessions.find((s) => formatDate(s.date) === todayStr);
   const pastSessions = recentSessions
     .filter((s) => formatDate(s.date) !== todayStr)

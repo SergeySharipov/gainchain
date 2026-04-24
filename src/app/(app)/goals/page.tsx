@@ -14,19 +14,16 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { diffDateOnlyDays, formatDateOnly, localDateString } from "@/lib/date";
 
 // ── helpers ──────────────────────────────────────────────────
 
 function daysUntil(dateStr: string): number {
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  const target = new Date(dateStr);
-  target.setHours(0, 0, 0, 0);
-  return Math.round((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  return diffDateOnlyDays(localDateString(), dateStr.slice(0, 10));
 }
 
 function formatDeadline(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-US", {
+  return formatDateOnly(dateStr.slice(0, 10), {
     month: "short",
     day: "numeric",
     year: "numeric",

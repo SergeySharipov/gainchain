@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { utcDateString } from "@/lib/utils";
+import { utcDateString } from "@/lib/date";
 
 export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();

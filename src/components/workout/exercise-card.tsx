@@ -17,11 +17,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { formatDateOnly } from "@/lib/date";
 import type { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
 
 function formatDate(dateStr: string): string {
-  const date = new Date(dateStr);
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return formatDateOnly(dateStr, { month: "short", day: "numeric" });
 }
 
 export function ExerciseCard({

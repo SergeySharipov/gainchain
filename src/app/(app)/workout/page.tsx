@@ -20,6 +20,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { WorkoutProvider, useWorkout } from "@/context/workout-context";
+import { localDateString } from "@/lib/date";
 import { WorkoutHeader } from "@/components/workout/workout-header";
 import { SessionSummary } from "@/components/workout/session-summary";
 import { MuscleGroupTabs } from "@/components/workout/muscle-group-tabs";
@@ -323,7 +324,7 @@ function WorkoutPageContent() {
         onDelete={handleDeleteSet}
         isPending={addSet.isPending || updateSet.isPending}
         isDeleting={deleteSet.isPending}
-        isFutureDay={!!viewDate && new Date(viewDate) > new Date(new Date().toDateString())}
+        isFutureDay={!!viewDate && viewDate > localDateString()}
         viewDate={viewDate}
       />
 

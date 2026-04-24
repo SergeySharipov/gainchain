@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { parseDateOnlyUTC, utcDateString } from "@/lib/date";
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error, userId } = await requireAuth();
@@ -18,13 +19,13 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     where: { id },
     data: {
       ...(value != null ? { value } : {}),
-      ...(date ? { date: new Date(date) } : {}),
+      ...(date ? { date: parseDateOnlyUTC(date) } : {}),
     },
   });
 
   return NextResponse.json({
     id: row.id,
-    date: row.date.toISOString().split("T")[0],
+    date: utcDateString(row.date),
     value: row.value,
     unit: row.unit,
   });

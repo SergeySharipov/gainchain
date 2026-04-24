@@ -1,16 +1,17 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { utcMonthRangeFromDate } from "@/lib/date";
 
 export async function GET() {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const now = new Date();
-
-  const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
+  const { start: startOfThisMonth } = utcMonthRangeFromDate(new Date(), 0);
+  const { start: startOfLastMonth, end: endOfLastMonth } = utcMonthRangeFromDate(
+    new Date(),
+    -1,
+  );
 
   const [thisMonthSessions, lastMonthSessions] = await Promise.all([
     prisma.workoutSession.findMany({

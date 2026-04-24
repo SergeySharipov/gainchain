@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCalendar } from "@/hooks/use-calendar";
-import { cn, localDateString } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { localDateString } from "@/lib/date";
 import type { MuscleGroup } from "@/types";
 
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { parseDateOnlyUTC, utcDateString } from "@/lib/utils";
+import {
+  diffDateOnlyDays,
+  localDateString,
+  parseDateOnlyUTC,
+  utcDateString,
+} from "@/lib/date";
 
 export async function GET(
   req: NextRequest,
@@ -15,7 +20,7 @@ export async function GET(
   const beforeParam = req.nextUrl.searchParams.get("before");
   const cutoff = beforeParam
     ? parseDateOnlyUTC(beforeParam)
-    : parseDateOnlyUTC(utcDateString(new Date()));
+    : parseDateOnlyUTC(localDateString());
 
   const log = await prisma.exerciseLog.findFirst({
     where: {
@@ -40,11 +45,7 @@ export async function GET(
   }
 
   const sessionDate = log.session.date;
-  const sessionDay = parseDateOnlyUTC(utcDateString(sessionDate));
-  const now = parseDateOnlyUTC(utcDateString(new Date()));
-  const daysAgo = Math.round(
-    (now.getTime() - sessionDay.getTime()) / (1000 * 60 * 60 * 24)
-  );
+  const daysAgo = diffDateOnlyDays(utcDateString(sessionDate), localDateString());
 
   return NextResponse.json({
     date: sessionDate,

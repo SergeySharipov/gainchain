@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { diffDateOnlyDays, localDateString, utcDateString } from "@/lib/date";
 
 export async function GET() {
   const { error, userId } = await requireAuth();
@@ -17,16 +18,17 @@ export async function GET() {
   const lastTrainedByMuscle: Record<string, Date> = {};
   for (const log of logs) {
     const mg = log.exercise.muscleGroup;
-    const date = new Date(log.session.date);
+    const date = log.session.date;
     if (!lastTrainedByMuscle[mg] || date > lastTrainedByMuscle[mg]) {
       lastTrainedByMuscle[mg] = date;
     }
   }
 
-  const now = new Date();
+  const today = localDateString();
   const result = Object.entries(lastTrainedByMuscle).map(([muscleGroup, lastDate]) => {
-    const daysSince = Math.floor((now.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24));
-    return { muscleGroup, daysSince, lastDate: lastDate.toISOString() };
+    const lastDateKey = utcDateString(lastDate);
+    const daysSince = diffDateOnlyDays(lastDateKey, today);
+    return { muscleGroup, daysSince, lastDate: lastDateKey };
   });
 
   result.sort((a, b) => b.daysSince - a.daysSince);

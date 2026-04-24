@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { localDateString, parseDateOnlyUTC } from "@/lib/date";
 
 export async function POST(req: NextRequest) {
   const { error, userId } = await requireAuth();
@@ -44,18 +45,21 @@ export async function POST(req: NextRequest) {
     // Get or create target session (today)
     let targetSessionId = toSessionId;
     if (!targetSessionId) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const endOfDay = new Date(today);
-      endOfDay.setHours(23, 59, 59, 999);
+      const todayKey = localDateString();
+      const targetDate = parseDateOnlyUTC(todayKey);
 
       let session = await tx.workoutSession.findFirst({
-        where: { userId: userId!, date: { gte: today, lte: endOfDay } },
+        where: { userId: userId!, date: targetDate },
       });
 
       if (!session) {
         session = await tx.workoutSession.create({
-          data: { userId: userId! },
+          data: { userId: userId!, date: targetDate },
+        });
+        await tx.gymDay.upsert({
+          where: { userId_date: { userId: userId!, date: targetDate } },
+          update: {},
+          create: { userId: userId!, date: targetDate },
         });
       }
       targetSessionId = session.id;

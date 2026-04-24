@@ -9,6 +9,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import type { ExerciseStatsChartPoint } from "@/hooks/use-analytics";
+import { formatDateOnly } from "@/lib/date";
 
 type Props = {
   data: ExerciseStatsChartPoint[];
@@ -19,7 +20,7 @@ type Props = {
 
 export default function ExerciseStatsChart({ data, metricKey, color, gradientId }: Props) {
   const chartData = data.map((d) => ({
-    date: new Date(d.date).toLocaleDateString("en-US", {
+    date: formatDateOnly(d.date, {
       month: "short",
       day: "numeric",
     }),

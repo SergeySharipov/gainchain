@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { CalendarGrid } from "./calendar-grid";
+import { localDateString } from "@/lib/date";
 
 export function CalendarSheet({
   open,
@@ -20,7 +21,7 @@ export function CalendarSheet({
   const [month, setMonth] = useState(today.getMonth() + 1);
   const [year, setYear] = useState(today.getFullYear());
 
-  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const todayStr = localDateString(today);
   const isTodaySelected = (selectedDate ?? todayStr) === todayStr;
 
   const handleSelectDate = (date: string) => {

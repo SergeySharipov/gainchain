@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { parseDateOnlyUTC } from "@/lib/date";
 
 export async function PATCH(
   request: Request,
@@ -23,7 +24,7 @@ export async function PATCH(
     where: { id },
     data: {
       ...(targetValue != null ? { targetValue: Number(targetValue) } : {}),
-      ...(deadline !== undefined ? { deadline: deadline ? new Date(deadline) : null } : {}),
+      ...(deadline !== undefined ? { deadline: deadline ? parseDateOnlyUTC(deadline) : null } : {}),
       ...(metric != null ? { metric } : {}),
       ...(exerciseId !== undefined ? { exerciseId: exerciseId ?? null } : {}),
       ...(measurementKey !== undefined ? { measurementKey: measurementKey ?? null } : {}),

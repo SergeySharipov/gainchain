@@ -8,6 +8,7 @@ import {
 import { useMomentum } from "@/hooks/use-streak";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
+import { localDateString } from "@/lib/date";
 import type { MuscleGroup } from "@/types";
 import { Trophy, TrendingUp, TrendingDown, Minus, Zap } from "lucide-react";
 
@@ -39,7 +40,7 @@ function YearRow({ year, trainedSet }: { year: number; trainedSet: Set<string> }
   const cells: (boolean | null)[] = Array(startDow).fill(null);
   for (let i = 0; i < totalDays; i++) {
     const d = new Date(year, 0, i + 1);
-    cells.push(trainedSet.has(d.toISOString().split("T")[0]));
+    cells.push(trainedSet.has(localDateString(d)));
   }
   while (cells.length < COLS * 7) cells.push(null);
 

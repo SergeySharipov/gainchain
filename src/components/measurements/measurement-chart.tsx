@@ -9,6 +9,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import type { MeasurementPoint } from "@/hooks/use-measurements";
+import { formatDateOnly } from "@/lib/date";
 
 type Props = {
   data: MeasurementPoint[];
@@ -18,7 +19,7 @@ type Props = {
 
 export default function MeasurementChart({ data, color, gradientId }: Props) {
   const chartData = data.map((d) => ({
-    date: new Date(d.date).toLocaleDateString("en-US", {
+    date: formatDateOnly(d.date, {
       month: "short",
       year: "2-digit",
     }),

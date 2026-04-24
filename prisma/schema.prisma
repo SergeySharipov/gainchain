@@ -109,7 +109,7 @@ model Exercise {
 model WorkoutSession {
   id             String    @id @default(cuid())
   userId         String
-  date           DateTime  @default(now())
+  date           DateTime  @default(now()) @db.Date
   duration       Int?
   completedAt    DateTime?
 
@@ -219,8 +219,8 @@ model Goal {
   measurementKey String?
   metric         GoalMetric
   targetValue    Float
-  startDate      DateTime   @default(now())
-  deadline       DateTime?
+  startDate      DateTime   @default(now()) @db.Date
+  deadline       DateTime?  @db.Date
   createdAt      DateTime   @default(now())
 
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)

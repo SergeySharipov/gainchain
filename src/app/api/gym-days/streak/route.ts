@@ -2,16 +2,16 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { STREAK } from "@/constants";
+import { parseDateOnlyUTC, utcDateString, utcWeekRange } from "@/lib/date";
 
 export async function GET() {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const now = new Date();
-
   // Get all gym days in the last STREAK.LOOKBACK_DAYS for streak calculation
-  const sixtyDaysAgo = new Date(now);
-  sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - STREAK.LOOKBACK_DAYS);
+  const { start: startOfWeek } = utcWeekRange();
+  const sixtyDaysAgo = new Date(startOfWeek);
+  sixtyDaysAgo.setUTCDate(sixtyDaysAgo.getUTCDate() - STREAK.LOOKBACK_DAYS);
 
   const gymDays = await prisma.gymDay.findMany({
     where: {
@@ -21,14 +21,9 @@ export async function GET() {
     orderBy: { date: "desc" },
   });
 
-  // Calculate current week (Sun-Sat)
-  const startOfWeek = new Date(now);
-  startOfWeek.setDate(now.getDate() - now.getDay());
-  startOfWeek.setHours(0, 0, 0, 0);
-
   const weekDays: boolean[] = Array(7).fill(false);
   gymDays.forEach((gd) => {
-    const d = new Date(gd.date);
+    const d = parseDateOnlyUTC(utcDateString(gd.date));
     const diff = Math.floor(
       (d.getTime() - startOfWeek.getTime()) / (1000 * 60 * 60 * 24)
     );
@@ -41,13 +36,13 @@ export async function GET() {
 
   // Calculate streak (consecutive weeks with 3+ gym days)
   let currentStreak = 0;
-  const gymDayDates = gymDays.map((gd) => new Date(gd.date));
+  const gymDayDates = gymDays.map((gd) => parseDateOnlyUTC(utcDateString(gd.date)));
 
   for (let weekOffset = 0; weekOffset < STREAK.MAX_WEEKS; weekOffset++) {
     const weekStart = new Date(startOfWeek);
-    weekStart.setDate(weekStart.getDate() - weekOffset * 7);
+    weekStart.setUTCDate(weekStart.getUTCDate() - weekOffset * 7);
     const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekEnd.getDate() + 6);
+    weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
 
     const daysInWeek = gymDayDates.filter(
       (d) => d >= weekStart && d <= weekEnd

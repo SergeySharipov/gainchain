@@ -17,7 +17,7 @@ import {
   useReplaceExercise,
   useReorderExercises,
 } from "@/hooks/use-workout-session";
-import { localDateString } from "@/lib/utils";
+import { localDateString } from "@/lib/date";
 import type { WorkoutSessionWithDetails } from "@/types";
 
 type WorkoutContextValue = {

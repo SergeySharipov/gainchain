@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { parseDateOnlyUTC, utcDateString } from "@/lib/date";
 
 export async function GET() {
   const { error, userId } = await requireAuth();
@@ -17,7 +18,7 @@ export async function GET() {
     if (!grouped[row.type]) grouped[row.type] = [];
     grouped[row.type].push({
       id: row.id,
-      date: row.date.toISOString().split("T")[0],
+      date: utcDateString(row.date),
       value: row.value,
       unit: row.unit,
     });
@@ -36,14 +37,14 @@ export async function POST(request: Request) {
   }
 
   const row = await prisma.bodyMeasurement.upsert({
-    where: { userId_type_date: { userId: userId!, type, date: new Date(date) } },
+    where: { userId_type_date: { userId: userId!, type, date: parseDateOnlyUTC(date) } },
     update: { value, unit },
-    create: { userId: userId!, type, value, unit, date: new Date(date) },
+    create: { userId: userId!, type, value, unit, date: parseDateOnlyUTC(date) },
   });
 
   return NextResponse.json({
     id: row.id,
-    date: row.date.toISOString().split("T")[0],
+    date: utcDateString(row.date),
     value: row.value,
     unit: row.unit,
   });
