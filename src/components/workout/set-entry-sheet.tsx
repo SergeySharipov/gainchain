@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import type { Difficulty, ExerciseLogWithDetails, ExerciseSet } from "@/types";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
-import { usePreviousSets } from "@/hooks/use-workout-session";
 
 const DIFFICULTIES: { value: Difficulty; label: string; color: string }[] = [
   { value: "WARMUP", label: "WARMUP", color: "bg-blue-500" },
@@ -50,12 +49,9 @@ function SetEntryBody({
   isPending,
   isDeleting,
   isFutureDay,
-  viewDate,
 }: BodyProps) {
   const isEditMode = targetSet != null;
   const timeBased = exerciseLog.exercise.isTimeBased ?? false;
-
-  const { data: previous } = usePreviousSets(exerciseLog.exercise.id, viewDate);
 
   const [weight, setWeight] = useState(0);
   const [reps, setReps] = useState(10);
@@ -71,14 +67,15 @@ function SetEntryBody({
       return;
     }
 
-    const completedSets = exerciseLog.sets.filter((s) => s.completed);
-    const lastCompleted = completedSets[completedSets.length - 1];
-    const previousLastSet = previous?.sets[previous.sets.length - 1];
+    const orderedSets = [...exerciseLog.sets].sort(
+      (a, b) => a.setNumber - b.setNumber
+    );
+    const lastSessionSet = orderedSets[orderedSets.length - 1];
 
-    setWeight(lastCompleted?.weight ?? previousLastSet?.weight ?? 0);
-    setReps(lastCompleted?.reps ?? previousLastSet?.reps ?? 10);
+    setWeight(lastSessionSet?.weight ?? 0);
+    setReps(lastSessionSet?.reps ?? 10);
     setDifficulty(null);
-  }, [open, exerciseLog, isEditMode, targetSet, previous]);
+  }, [open, exerciseLog, isEditMode, targetSet]);
 
   const handleSave = (planned?: boolean) => {
     if (!planned && !difficulty) return;
@@ -279,7 +276,6 @@ export function SetEntrySheet({
             isPending={isPending}
             isDeleting={isDeleting}
             isFutureDay={isFutureDay}
-            viewDate={viewDate}
           />
         )}
       </SheetContent>

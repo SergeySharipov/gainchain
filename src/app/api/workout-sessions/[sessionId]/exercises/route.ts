@@ -25,16 +25,57 @@ export async function POST(
     select: { order: true },
   });
 
-  const exerciseLog = await prisma.exerciseLog.create({
-    data: {
-      sessionId,
+  const latestLogWithSets = await prisma.exerciseLog.findFirst({
+    where: {
       exerciseId,
-      order: (maxOrder?.order ?? -1) + 1,
+      session: {
+        userId: userId!,
+        date: { lt: session.date },
+      },
+      sets: { some: {} },
     },
     include: {
-      exercise: true,
-      sets: true,
+      sets: {
+        orderBy: { setNumber: "asc" },
+      },
     },
+    orderBy: {
+      session: { date: "desc" },
+    },
+  });
+
+  const templateSets = latestLogWithSets?.sets ?? [];
+
+  const exerciseLog = await prisma.$transaction(async (tx) => {
+    const createdExerciseLog = await tx.exerciseLog.create({
+      data: {
+        sessionId,
+        exerciseId,
+        order: (maxOrder?.order ?? -1) + 1,
+      },
+    });
+
+    if (templateSets.length > 0) {
+      await tx.exerciseSet.createMany({
+        data: templateSets.map((set, index) => ({
+          exerciseLogId: createdExerciseLog.id,
+          setNumber: index + 1,
+          weight: set.weight,
+          reps: set.reps,
+          difficulty: null,
+          completed: false,
+          timestamp: new Date(),
+        })),
+      });
+    }
+
+    return tx.exerciseLog.findUniqueOrThrow({
+      where: { id: createdExerciseLog.id },
+      include: {
+        exercise: true,
+        sets: { orderBy: { setNumber: "asc" } },
+      },
+    });
   });
 
   return NextResponse.json(exerciseLog, { status: 201 });
