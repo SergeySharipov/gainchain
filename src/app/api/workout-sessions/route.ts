@@ -1,20 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { utcDateString, utcDayRange } from "@/lib/utils";
+import { localDateString, parseDateOnlyUTC } from "@/lib/utils";
 
 export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
   const dateParam = req.nextUrl.searchParams.get("date");
-  const dayKey = dateParam ?? utcDateString(new Date());
-  const { start: startOfDay, end: endOfDay } = utcDayRange(dayKey);
+  const dayKey = dateParam ?? localDateString(new Date());
+  const targetDate = parseDateOnlyUTC(dayKey);
 
   const session = await prisma.workoutSession.findFirst({
     where: {
       userId: userId!,
-      date: { gte: startOfDay, lte: endOfDay },
+      date: targetDate,
     },
     include: {
       exerciseLogs: {
@@ -38,14 +38,14 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const dateParam = body.date as string | undefined;
 
-  const dayKey = dateParam ?? utcDateString(new Date());
-  const { start: startOfDay, end: endOfDay } = utcDayRange(dayKey);
+  const dayKey = dateParam ?? localDateString(new Date());
+  const targetDate = parseDateOnlyUTC(dayKey);
 
   // Return existing session if one exists for the target day
   const existing = await prisma.workoutSession.findFirst({
     where: {
       userId: userId!,
-      date: { gte: startOfDay, lte: endOfDay },
+      date: targetDate,
     },
     include: {
       exerciseLogs: {
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
   if (existing) return NextResponse.json(existing);
 
   const session = await prisma.workoutSession.create({
-    data: { userId: userId!, date: startOfDay },
+    data: { userId: userId!, date: targetDate },
     include: {
       exerciseLogs: {
         include: { exercise: true, sets: true },
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
   });
 
   // Record gym day
-  const dateOnly = startOfDay;
+  const dateOnly = targetDate;
   await prisma.gymDay.upsert({
     where: { userId_date: { userId: userId!, date: dateOnly } },
     update: {},

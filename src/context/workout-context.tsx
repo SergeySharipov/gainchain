@@ -40,8 +40,9 @@ const WorkoutContext = createContext<WorkoutContextValue | null>(null);
 
 export function WorkoutProvider({ children }: { children: ReactNode }) {
   const [viewDate, setViewDate] = useState<string | undefined>(undefined);
+  const effectiveDate = viewDate ?? localDateString();
 
-  const { data: session, isLoading, createSession } = useActiveSession(viewDate);
+  const { data: session, isLoading, createSession } = useActiveSession(effectiveDate);
   const addExercise = useAddExercise();
   const addSet = useAddSet(session?.id);
   const updateSet = useUpdateSet(session?.id);
@@ -57,21 +58,21 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
 
   const getOrCreateSessionId = useCallback(async (): Promise<string> => {
     if (session?.id) return session.id;
-    const newSession = await createSession.mutateAsync(viewDate);
+    const newSession = await createSession.mutateAsync(effectiveDate);
     return newSession.id;
-  }, [session, createSession, viewDate]);
+  }, [session, createSession, effectiveDate]);
 
   const handleAddExercise = useCallback(
     async (exerciseId: string) => {
       let sessionId = session?.id;
       if (!session) {
-        const newSession = await createSession.mutateAsync(viewDate);
+        const newSession = await createSession.mutateAsync(effectiveDate);
         sessionId = newSession.id;
       }
       if (!sessionId) return;
       await addExercise.mutateAsync({ sessionId, exerciseId });
     },
-    [session, createSession, viewDate, addExercise]
+    [session, createSession, effectiveDate, addExercise]
   );
 
   const handleAddMultipleExercises = useCallback(
@@ -79,7 +80,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
       if (exerciseIds.length === 0) return;
       let sessionId = session?.id;
       if (!session) {
-        const newSession = await createSession.mutateAsync(viewDate);
+        const newSession = await createSession.mutateAsync(effectiveDate);
         sessionId = newSession.id;
       }
       if (!sessionId) return;
@@ -87,7 +88,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
         await addExercise.mutateAsync({ sessionId, exerciseId });
       }
     },
-    [session, createSession, viewDate, addExercise]
+    [session, createSession, effectiveDate, addExercise]
   );
 
   const handleReplaceExercise = useCallback(
