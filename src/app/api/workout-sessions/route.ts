@@ -1,20 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { localDateString } from "@/lib/utils";
+import { utcDateString, utcDayRange } from "@/lib/utils";
 
 export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
   const dateParam = req.nextUrl.searchParams.get("date");
-  // Append "T00:00:00" so the string is parsed as local time, not UTC
-  const date = dateParam ? new Date(dateParam + "T00:00:00") : new Date();
-
-  const startOfDay = new Date(date);
-  startOfDay.setHours(0, 0, 0, 0);
-  const endOfDay = new Date(date);
-  endOfDay.setHours(23, 59, 59, 999);
+  const dayKey = dateParam ?? utcDateString(new Date());
+  const { start: startOfDay, end: endOfDay } = utcDayRange(dayKey);
 
   const session = await prisma.workoutSession.findFirst({
     where: {
@@ -43,10 +38,8 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const dateParam = body.date as string | undefined;
 
-  const startOfDay = dateParam ? new Date(dateParam + "T00:00:00") : new Date();
-  startOfDay.setHours(0, 0, 0, 0);
-  const endOfDay = new Date(startOfDay);
-  endOfDay.setHours(23, 59, 59, 999);
+  const dayKey = dateParam ?? utcDateString(new Date());
+  const { start: startOfDay, end: endOfDay } = utcDayRange(dayKey);
 
   // Return existing session if one exists for the target day
   const existing = await prisma.workoutSession.findFirst({
@@ -74,7 +67,7 @@ export async function POST(req: NextRequest) {
   });
 
   // Record gym day
-  const dateOnly = new Date(localDateString(startOfDay) + "T00:00:00");
+  const dateOnly = startOfDay;
   await prisma.gymDay.upsert({
     where: { userId_date: { userId: userId!, date: dateOnly } },
     update: {},

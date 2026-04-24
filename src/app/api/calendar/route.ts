@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { localDateString } from "@/lib/utils";
+import { utcDateString } from "@/lib/utils";
 
 export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
@@ -20,8 +20,8 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const startDate = new Date(year, month - 1, 1);
-  const endDate = new Date(year, month, 0, 23, 59, 59, 999);
+  const startDate = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));
+  const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
 
   const sessions = await prisma.workoutSession.findMany({
     where: {
@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
       ...new Set(session.exerciseLogs.map((l) => l.exercise.muscleGroup)),
     ];
     return {
-      date: localDateString(session.date),
+      date: utcDateString(session.date),
       muscleGroups,
       sessionId: session.id,
     };
