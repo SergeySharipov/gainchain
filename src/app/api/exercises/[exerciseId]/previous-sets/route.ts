@@ -45,10 +45,11 @@ export async function GET(
   }
 
   const sessionDate = log.session.date;
-  const daysAgo = diffDateOnlyDays(utcDateString(sessionDate), localDateString());
+  const sessionDay = utcDateString(sessionDate);
+  const daysAgo = diffDateOnlyDays(sessionDay, localDateString());
 
   return NextResponse.json({
-    date: sessionDate,
+    date: sessionDay,
     daysAgo,
     sets: log.sets,
   });
