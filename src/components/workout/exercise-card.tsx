@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2, MoreVertical, BarChart2, ArrowLeftRight, GripVertical } from "lucide-react";
+import { Trash2, MoreVertical, BarChart2, ArrowLeftRight, GripVertical, CheckCheck } from "lucide-react";
 import { SetChip, AddSetChip } from "./set-chip";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { ExerciseLogWithDetails, ExerciseSet } from "@/types";
@@ -28,6 +28,7 @@ export function ExerciseCard({
   exerciseLog,
   onAddPlannedSet,
   onCompleteSet,
+  onCompleteAllSets,
   onDelete,
   onReplace,
   isSelected,
@@ -37,6 +38,7 @@ export function ExerciseCard({
   exerciseLog: ExerciseLogWithDetails;
   onAddPlannedSet: () => void;
   onCompleteSet: (set: ExerciseSet) => void;
+  onCompleteAllSets: () => void;
   onDelete: () => void;
   onReplace: () => void;
   isSelected?: boolean;
@@ -121,6 +123,10 @@ export function ExerciseCard({
               <DropdownMenuItem onClick={() => setStatsOpen(true)}>
                 <BarChart2 className="h-4 w-4 mr-2" />
                 Stats
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onCompleteAllSets}>
+                <CheckCheck className="h-4 w-4 mr-2" />
+                Complete All Sets
               </DropdownMenuItem>
               <DropdownMenuItem onClick={onReplace}>
                 <ArrowLeftRight className="h-4 w-4 mr-2" />

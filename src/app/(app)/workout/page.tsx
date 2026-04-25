@@ -205,6 +205,24 @@ function WorkoutPageContent() {
     [addSet, updateSet, activeExerciseLog]
   );
 
+  const handleCompleteAllSets = useCallback(
+    async (exerciseLog: ExerciseLogWithDetails) => {
+      const incompleteSets = exerciseLog.sets.filter((s) => !s.completed);
+      await Promise.all(
+        incompleteSets.map((set) =>
+          updateSet.mutateAsync({
+            exerciseLogId: exerciseLog.id,
+            setId: set.id,
+            weight: set.weight ?? 0,
+            reps: set.reps ?? 0,
+            difficulty: "NORMAL",
+          })
+        )
+      );
+    },
+    [updateSet]
+  );
+
   const handleDeleteSet = useCallback(
     async (setId: string) => {
       if (!activeExerciseLog) return;
@@ -281,6 +299,7 @@ function WorkoutPageContent() {
                   log={log}
                   onAddPlannedSet={() => handleOpenAddSet(log)}
                   onCompleteSet={(set) => handleOpenEditSet(log, set)}
+                  onCompleteAllSets={() => handleCompleteAllSets(log)}
                   onDelete={() => deleteExercise.mutate(log.id)}
                   onReplace={() => setReplaceTarget(log)}
                   isSelected={selectedExerciseLogId === log.id}
