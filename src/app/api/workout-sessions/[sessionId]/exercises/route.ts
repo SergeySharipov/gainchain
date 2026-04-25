@@ -9,7 +9,7 @@ export async function POST(
   const { error, userId } = await requireAuth();
   if (error) return error;
   const { sessionId } = await params;
-  const { exerciseId } = await req.json();
+  const { exerciseId, addTemplateSets } = await req.json();
 
   // Verify the session belongs to the user
   const session = await prisma.workoutSession.findFirst({
@@ -55,7 +55,7 @@ export async function POST(
       },
     });
 
-    if (templateSets.length > 0) {
+    if (addTemplateSets && templateSets.length > 0) {
       await tx.exerciseSet.createMany({
         data: templateSets.map((set, index) => ({
           exerciseLogId: createdExerciseLog.id,
