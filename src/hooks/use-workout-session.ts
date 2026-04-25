@@ -64,7 +64,7 @@ export function useAddExercise() {
     }) =>
       apiFetch(`/api/workout-sessions/${sessionId}/exercises`, {
         method: "POST",
-        body: JSON.stringify({ exerciseId }),
+        body: JSON.stringify({ exerciseId, addTemplateSets: true }),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
