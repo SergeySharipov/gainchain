@@ -8,22 +8,23 @@ export async function GET() {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  // Get all gym days in the last STREAK.LOOKBACK_DAYS for streak calculation
   const { start: startOfWeek } = utcWeekRange();
   const sixtyDaysAgo = new Date(startOfWeek);
   sixtyDaysAgo.setUTCDate(sixtyDaysAgo.getUTCDate() - STREAK.LOOKBACK_DAYS);
 
-  const gymDays = await prisma.gymDay.findMany({
+  const sessions = await prisma.workoutSession.findMany({
     where: {
       userId: userId!,
       date: { gte: sixtyDaysAgo },
+      exerciseLogs: { some: { sets: { some: { completed: true } } } },
     },
+    select: { date: true },
     orderBy: { date: "desc" },
   });
 
   const weekDays: boolean[] = Array(7).fill(false);
-  gymDays.forEach((gd) => {
-    const d = parseDateOnlyUTC(utcDateString(gd.date));
+  sessions.forEach((s) => {
+    const d = parseDateOnlyUTC(utcDateString(s.date));
     const diff = Math.floor(
       (d.getTime() - startOfWeek.getTime()) / (1000 * 60 * 60 * 24)
     );
@@ -34,9 +35,8 @@ export async function GET() {
 
   const daysThisWeek = weekDays.filter(Boolean).length;
 
-  // Calculate streak (consecutive weeks with 3+ gym days)
   let currentStreak = 0;
-  const gymDayDates = gymDays.map((gd) => parseDateOnlyUTC(utcDateString(gd.date)));
+  const sessionDates = sessions.map((s) => parseDateOnlyUTC(utcDateString(s.date)));
 
   for (let weekOffset = 0; weekOffset < STREAK.MAX_WEEKS; weekOffset++) {
     const weekStart = new Date(startOfWeek);
@@ -44,7 +44,7 @@ export async function GET() {
     const weekEnd = new Date(weekStart);
     weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
 
-    const daysInWeek = gymDayDates.filter(
+    const daysInWeek = sessionDates.filter(
       (d) => d >= weekStart && d <= weekEnd
     ).length;
 
@@ -60,6 +60,6 @@ export async function GET() {
     daysThisWeek,
     currentStreak,
     meetsWeeklyGoal: daysThisWeek >= STREAK.WEEKLY_GOAL,
-    gymDaysCount: gymDays.length,
+    gymDaysCount: sessions.length,
   });
 }

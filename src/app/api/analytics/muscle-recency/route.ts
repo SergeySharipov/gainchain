@@ -8,7 +8,7 @@ export async function GET() {
   if (error) return error;
 
   const logs = await prisma.exerciseLog.findMany({
-    where: { session: { userId: userId! } },
+    where: { session: { userId: userId! }, sets: { some: { completed: true } } },
     include: {
       exercise: { select: { muscleGroup: true } },
       session: { select: { date: true } },

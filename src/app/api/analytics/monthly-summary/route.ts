@@ -27,14 +27,18 @@ export async function GET() {
   function aggregate(sessions: typeof thisMonthSessions) {
     let totalSets = 0;
     let totalVolume = 0;
+    let completedSessions = 0;
     for (const session of sessions) {
+      let sessionHasCompleted = false;
       for (const log of session.exerciseLogs) {
         const completed = log.sets.filter((s) => s.completed);
+        if (completed.length > 0) sessionHasCompleted = true;
         totalSets += completed.length;
         totalVolume += completed.reduce((acc, s) => acc + (s.weight ?? 0) * (s.reps ?? 0), 0);
       }
+      if (sessionHasCompleted) completedSessions++;
     }
-    return { sessions: sessions.length, sets: totalSets, volume: Math.round(totalVolume) };
+    return { sessions: completedSessions, sets: totalSets, volume: Math.round(totalVolume) };
   }
 
   const thisMonth = aggregate(thisMonthSessions);

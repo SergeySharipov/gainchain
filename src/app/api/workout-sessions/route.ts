@@ -66,13 +66,5 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  // Record gym day
-  const dateOnly = targetDate;
-  await prisma.gymDay.upsert({
-    where: { userId_date: { userId: userId!, date: dateOnly } },
-    update: {},
-    create: { userId: userId!, date: dateOnly },
-  });
-
   return NextResponse.json(session, { status: 201 });
 }

@@ -9,13 +9,15 @@ export async function GET() {
 
   const { start: startOfWeek, end: endOfWeek } = utcWeekRange();
 
-  const gymDays = await prisma.gymDay.findMany({
+  const sessions = await prisma.workoutSession.findMany({
     where: {
       userId: userId!,
       date: { gte: startOfWeek, lte: endOfWeek },
+      exerciseLogs: { some: { sets: { some: { completed: true } } } },
     },
+    select: { date: true },
     orderBy: { date: "asc" },
   });
 
-  return NextResponse.json(gymDays);
+  return NextResponse.json(sessions);
 }

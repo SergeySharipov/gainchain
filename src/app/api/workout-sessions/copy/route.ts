@@ -56,11 +56,6 @@ export async function POST(req: NextRequest) {
         session = await tx.workoutSession.create({
           data: { userId: userId!, date: targetDate },
         });
-        await tx.gymDay.upsert({
-          where: { userId_date: { userId: userId!, date: targetDate } },
-          update: {},
-          create: { userId: userId!, date: targetDate },
-        });
       }
       targetSessionId = session.id;
     }
