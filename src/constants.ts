@@ -19,8 +19,9 @@ export const APP_COOKIES = {
 } as const;
 
 export const QUERY_CONFIG = {
-  STALE_TIME: 60 * 1000,       // 1 minute
-  GC_TIME: 5 * 60 * 1000,      // 5 minutes
+  STALE_TIME: 60 * 1000,              // 1 minute
+  GC_TIME: 24 * 60 * 60 * 1000,      // 24 hours (kept alive for IndexedDB persistence)
+  PERSIST_MAX_AGE: 24 * 60 * 60 * 1000, // evict persisted cache after 24 hours
 } as const;
 
 export const STREAK = {
