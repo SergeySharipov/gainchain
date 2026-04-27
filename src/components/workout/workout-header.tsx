@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Menu, Timer, Calendar, Brain } from "lucide-react";
+import { Timer, Calendar, Brain } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { localDateString } from "@/lib/date";
 import { TIMINGS } from "@/constants";
@@ -43,10 +43,6 @@ export function WorkoutHeader({
 
   return (
     <header className="flex items-center justify-between px-4 py-3">
-      <Button variant="ghost" size="icon" className="text-muted-foreground">
-        <Menu className="h-5 w-5" />
-      </Button>
-
       <div className="flex items-center gap-2">
         <span className="text-sm font-medium">{dateStr}</span>
         {isToday && (
