@@ -175,12 +175,13 @@ model BodyMeasurement {
 }
 
 model MeasurementCategory {
-  id        String @id @default(cuid())
-  userId    String
-  key       String
-  label     String
-  unit      String @default("cm")
-  sortOrder Int    @default(0)
+  id             String @id @default(cuid())
+  userId         String
+  key            String
+  label          String
+  unit           String @default("cm")
+  sortOrder      Int    @default(0)
+  gainDirection  String @default("neutral")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

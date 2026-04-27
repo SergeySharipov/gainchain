@@ -173,7 +173,13 @@ export default function MeasurementsPage() {
                   <span className="text-sm text-muted-foreground">{category.unit}</span>
                   {delta !== null && (
                     <span
-                      className={`text-sm font-mono ${delta < 0 ? "text-green-400" : delta > 0 ? "text-red-400" : "text-muted-foreground"}`}
+                      className={`text-sm font-mono ${
+                        delta === 0 || category.gainDirection === "neutral"
+                          ? "text-muted-foreground"
+                          : category.gainDirection === "good"
+                          ? delta > 0 ? "text-green-400" : "text-red-400"
+                          : delta > 0 ? "text-red-400" : "text-green-400"
+                      }`}
                     >
                       {delta > 0 ? "+" : ""}
                       {delta}

@@ -3,10 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 
 const DEFAULTS = [
-  { key: "weight", label: "Weight", unit: "lb", sortOrder: 0 },
-  { key: "biceps", label: "Biceps", unit: "cm", sortOrder: 1 },
-  { key: "chest", label: "Chest", unit: "cm", sortOrder: 2 },
-  { key: "waist", label: "Waist", unit: "cm", sortOrder: 3 },
+  { key: "weight", label: "Weight", unit: "lb", sortOrder: 0, gainDirection: "neutral" },
+  { key: "biceps", label: "Biceps", unit: "cm", sortOrder: 1, gainDirection: "good" },
+  { key: "chest", label: "Chest", unit: "cm", sortOrder: 2, gainDirection: "good" },
+  { key: "waist", label: "Waist", unit: "cm", sortOrder: 3, gainDirection: "bad" },
 ];
 
 export async function GET() {
@@ -36,10 +36,13 @@ export async function POST(request: Request) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const { key, label, unit } = await request.json();
+  const { key, label, unit, gainDirection } = await request.json();
   if (!key || !label || !unit) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
+
+  const validGainDirections = ["good", "bad", "neutral"];
+  const resolvedGainDirection = validGainDirections.includes(gainDirection) ? gainDirection : "neutral";
 
   const last = await prisma.measurementCategory.findFirst({
     where: { userId: userId! },
@@ -55,6 +58,7 @@ export async function POST(request: Request) {
       label,
       unit,
       sortOrder: nextSortOrder,
+      gainDirection: resolvedGainDirection,
     },
   });
 
