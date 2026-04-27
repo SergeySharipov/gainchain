@@ -10,12 +10,25 @@ const difficultyColors: Record<string, string> = {
   HARD: "border-red-500/30 text-red-400",
 };
 
+function Diff({ current, previous }: { current: number | null | undefined; previous: number | null | undefined }) {
+  if (current == null || previous == null || previous === 0) return null;
+  const diff = current - previous;
+  if (diff === 0) return null;
+  return (
+    <span className={cn("text-[9px] font-normal ml-0.5", diff > 0 ? "text-green-400" : "text-red-400")}>
+      {diff > 0 ? `+${diff}` : diff}
+    </span>
+  );
+}
+
 export function SetChip({
   set,
+  previousSet,
   isTimeBased,
   onClick,
 }: {
   set: ExerciseSet;
+  previousSet?: ExerciseSet;
   isTimeBased?: boolean;
   onClick?: () => void;
 }) {
@@ -24,24 +37,24 @@ export function SetChip({
     <button
       onClick={onClick}
       className={cn(
-        "flex flex-col items-center px-1.5 py-1.5 rounded-lg border transition-colors hover:bg-white/[0.06]",
+        "flex flex-col items-start px-1.5 py-1.5 rounded-lg border transition-colors hover:bg-white/[0.06]",
         isPlanned
-          ? "border-dashed border-glass-border bg-transparent text-muted-foreground opacity-60"
+          ? "border-dashed border-glass-border bg-transparent opacity-60"
           : cn(
               "bg-white/[0.03]",
-              difficultyColors[set.difficulty ?? ""] ?? "border-glass-border",
+              difficultyColors[set.difficulty ?? ""]?.split(" ")[0] ?? "border-glass-border",
             ),
       )}
     >
-      <span className="font-mono text-xs font-bold">
-        {set.weight != null && set.weight > 0 ? set.weight : "-"}{" "}
-        <span className="text-[10px] font-normal opacity-60">LB</span>
+      <span className="font-mono text-xs font-bold text-white">
+        {set.weight != null && set.weight > 0 ? set.weight : "-"}
+        <span className="text-[10px] font-normal opacity-60"> LB</span>
+        <Diff current={set.weight} previous={previousSet?.weight} />
       </span>
-      <span className="font-mono text-xs">
-        {set.reps ?? "-"}{" "}
-        <span className="text-[10px] font-normal opacity-60">
-          {isTimeBased ? "SEC" : "REP"}
-        </span>
+      <span className="font-mono text-xs text-white">
+        {set.reps ?? "-"}
+        <span className="text-[10px] font-normal opacity-60"> {isTimeBased ? "SEC" : "REP"}</span>
+        <Diff current={set.reps} previous={previousSet?.reps} />
       </span>
     </button>
   );

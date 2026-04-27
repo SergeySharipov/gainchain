@@ -24,12 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { formatDateOnly } from "@/lib/date";
 import type { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
-
-function formatDate(dateStr: string): string {
-  return formatDateOnly(dateStr, { month: "short", day: "numeric" });
-}
 
 export function ExerciseCard({
   exerciseLog,
@@ -111,15 +106,6 @@ export function ExerciseCard({
               <h3 className="font-semibold text-sm leading-tight">
                 {exercise.name}
               </h3>
-              {previous ? (
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  Last : {formatDate(previous.date)} (
-                  {previous.daysAgo === 1
-                    ? "yesterday"
-                    : `${previous.daysAgo}d ago`}
-                  )
-                </p>
-              ) : null}
             </div>
           </div>
           <DropdownMenu>
@@ -150,29 +136,18 @@ export function ExerciseCard({
           </DropdownMenu>
         </div>
 
-        {previous && previous.sets.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto scrollbar-hide opacity-35 pointer-events-none select-none">
-            {previous.sets.map((set) => (
+        <div className="flex flex-wrap gap-2">
+            {sets.map((set, i) => (
               <SetChip
                 key={set.id}
                 set={set}
+                previousSet={previous?.sets[i]}
                 isTimeBased={exercise.isTimeBased}
+                onClick={() => onCompleteSet(set)}
               />
             ))}
+            <AddSetChip onClick={onAddPlannedSet} />
           </div>
-        )}
-
-        <div className="flex flex-wrap gap-2">
-          {sets.map((set) => (
-            <SetChip
-              key={set.id}
-              set={set}
-              isTimeBased={exercise.isTimeBased}
-              onClick={() => onCompleteSet(set)}
-            />
-          ))}
-          <AddSetChip onClick={onAddPlannedSet} />
-        </div>
       </div>
 
       <VideoSheet
