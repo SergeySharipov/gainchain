@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2, MoreVertical, BarChart2, ArrowLeftRight, GripVertical, CheckCheck } from "lucide-react";
+import {
+  Trash2,
+  MoreVertical,
+  BarChart2,
+  ArrowLeftRight,
+  GripVertical,
+  CheckCheck,
+} from "lucide-react";
 import { SetChip, AddSetChip } from "./set-chip";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { ExerciseLogWithDetails, ExerciseSet } from "@/types";
@@ -67,7 +74,7 @@ export function ExerciseCard({
         className={cn(
           "glass rounded-xl p-2 space-y-2 transition-all",
           isSelected ? `ring-2 ${config.ringColor}` : "ring-1 ring-transparent",
-          sortableProps?.isDragging && "opacity-50 z-50"
+          sortableProps?.isDragging && "opacity-50 z-50",
         )}
         {...sortableProps?.attributes}
       >
@@ -76,7 +83,7 @@ export function ExerciseCard({
             {sortableProps && (
               <button
                 type="button"
-                className="touch-none cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-muted-foreground flex-shrink-0 p-1 -ml-1"
+                className="touch-none cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-muted-foreground flex-shrink-0 pl-1"
                 aria-label="Drag to reorder"
                 {...sortableProps.listeners}
               >
@@ -146,7 +153,11 @@ export function ExerciseCard({
         {previous && previous.sets.length > 0 && (
           <div className="flex gap-2 overflow-x-auto scrollbar-hide opacity-35 pointer-events-none select-none">
             {previous.sets.map((set) => (
-              <SetChip key={set.id} set={set} isTimeBased={exercise.isTimeBased} />
+              <SetChip
+                key={set.id}
+                set={set}
+                isTimeBased={exercise.isTimeBased}
+              />
             ))}
           </div>
         )}

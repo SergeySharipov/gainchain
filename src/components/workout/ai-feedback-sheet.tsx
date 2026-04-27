@@ -81,6 +81,8 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
         const secs = (e.data?.retrySeconds as number) ?? 60;
         setError("quota_exceeded");
         startCountdown(secs);
+      } else if (e instanceof ApiError && e.data?.error === "all_models_unavailable") {
+        setError("all_models_unavailable");
       } else {
         setError(e instanceof Error ? e.message : "Something went wrong");
       }
@@ -154,12 +156,15 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
             </div>
           )}
 
-          {/* Generating spinner (overlay existing content) */}
+          {/* Generating spinner */}
           {generating && (
             <div className="flex flex-col items-center justify-center py-12 gap-3">
               <div className="h-8 w-8 border-2 border-cyan/30 border-t-cyan rounded-full animate-spin" />
               <p className="text-sm text-muted-foreground">
-                Analysing workouts & measurements...
+                Analysing workouts &amp; measurements...
+              </p>
+              <p className="text-xs text-muted-foreground/60">
+                Trying available AI models
               </p>
             </div>
           )}
@@ -174,6 +179,15 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
                     {retryIn !== null ? `${retryIn}s` : "..."}
                   </p>
                   <p className="text-xs text-muted-foreground">Auto-retrying when ready</p>
+                </>
+              ) : error === "all_models_unavailable" ? (
+                <>
+                  <p className="text-sm text-amber-400">All AI models are currently overloaded.</p>
+                  <p className="text-xs text-muted-foreground">Google&apos;s servers are under high demand — try again in a minute.</p>
+                  <Button variant="outline" size="sm" onClick={generate} className="gap-1.5">
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Try again
+                  </Button>
                 </>
               ) : (
                 <>

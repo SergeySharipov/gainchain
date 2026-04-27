@@ -171,53 +171,71 @@ ${historyBlock}
 ## Body Measurements (last 5 per category)
 ${measurementsBlock}`;
 
-  try {
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: AI_COACH.MODEL });
+  const MODEL_FALLBACK_CHAIN = [
+    AI_COACH.MODEL,
+    "gemini-3.1-flash-preview",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+  ].filter((m, i, a) => a.indexOf(m) === i); // deduplicate
 
-    const result = await model.generateContent({
-      contents: [
-        {
-          role: "user",
-          parts: [{ text: `${SYSTEM_PROMPT}\n\n${userPrompt}` }],
-        },
-      ],
-      generationConfig: { maxOutputTokens: 1024 },
-    });
+  const genAI = new GoogleGenerativeAI(apiKey);
+  let lastErr: unknown;
 
-    const message = result.response.text();
+  for (const modelId of MODEL_FALLBACK_CHAIN) {
+    try {
+      const model = genAI.getGenerativeModel({ model: modelId });
+      const result = await model.generateContent({
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: `${SYSTEM_PROMPT}\n\n${userPrompt}` }],
+          },
+        ],
+        generationConfig: { maxOutputTokens: 1024 },
+      });
 
-    // Save to DB
-    const saved = await prisma.aiFeedback.create({
-      data: { userId: userId!, message },
-    });
+      const message = result.response.text();
+      const saved = await prisma.aiFeedback.create({
+        data: { userId: userId!, message },
+      });
 
-    return NextResponse.json({
-      message,
-      createdAt: saved.createdAt.toISOString(),
-    });
-  } catch (err: unknown) {
-    if (isMissingTableError(err)) {
+      return NextResponse.json({
+        message,
+        createdAt: saved.createdAt.toISOString(),
+      });
+    } catch (err: unknown) {
+      if (isMissingTableError(err)) {
+        return NextResponse.json(
+          { error: "AI feedback table is missing. Run database migrations and try again." },
+          { status: 503 },
+        );
+      }
+      const e = err as { status?: number; errorDetails?: { "@type": string; retryDelay?: string }[] };
+      if (e?.status === 429) {
+        const retryDetail = e.errorDetails?.find((d) => d["@type"]?.includes("RetryInfo"));
+        const retryStr = retryDetail?.retryDelay ?? "60s";
+        const retrySeconds = parseInt(retryStr) || 60;
+        return NextResponse.json(
+          { error: "quota_exceeded", retrySeconds },
+          { status: 429 },
+        );
+      }
+      if (e?.status === 503) {
+        console.warn(`[ai-feedback] ${modelId} unavailable, trying next model`);
+        lastErr = err;
+        continue;
+      }
+      console.error("[ai-feedback] generation error:", err);
       return NextResponse.json(
-        { error: "AI feedback table is missing. Run database migrations and try again." },
-        { status: 503 },
+        { error: "Failed to generate AI feedback. Please try again." },
+        { status: 500 },
       );
     }
-    console.error("[ai-feedback] generation error:", err);
-    const e = err as { status?: number; errorDetails?: { "@type": string; retryDelay?: string }[] };
-    if (e?.status === 429) {
-      // Extract retry delay from Google's error details (e.g. "59s" → 59)
-      const retryDetail = e.errorDetails?.find((d) => d["@type"]?.includes("RetryInfo"));
-      const retryStr = retryDetail?.retryDelay ?? "60s";
-      const retrySeconds = parseInt(retryStr) || 60;
-      return NextResponse.json(
-        { error: "quota_exceeded", retrySeconds },
-        { status: 429 },
-      );
-    }
-    return NextResponse.json(
-      { error: "Failed to generate AI feedback. Please try again." },
-      { status: 500 },
-    );
   }
+
+  console.error("[ai-feedback] all models unavailable:", lastErr);
+  return NextResponse.json(
+    { error: "all_models_unavailable" },
+    { status: 503 },
+  );
 }
