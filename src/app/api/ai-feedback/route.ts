@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import { AI_COACH } from "@/constants";
+import { generateTextWithFallback } from "@/lib/ai-generate";
 import { localDateString, utcDateString } from "@/lib/date";
 
 const SYSTEM_PROMPT = `You are GainChain AI Coach — a knowledgeable, neuroscience-informed fitness analyst.
@@ -171,71 +170,32 @@ ${historyBlock}
 ## Body Measurements (last 5 per category)
 ${measurementsBlock}`;
 
-  const MODEL_FALLBACK_CHAIN = [
-    AI_COACH.MODEL,
-    "gemini-3.1-flash-preview",
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-  ].filter((m, i, a) => a.indexOf(m) === i); // deduplicate
+  const result = await generateTextWithFallback(
+    apiKey,
+    `${SYSTEM_PROMPT}\n\n${userPrompt}`,
+    1024,
+  );
 
-  const genAI = new GoogleGenerativeAI(apiKey);
-  let lastErr: unknown;
+  if (!result.ok) return result.response;
 
-  for (const modelId of MODEL_FALLBACK_CHAIN) {
-    try {
-      const model = genAI.getGenerativeModel({ model: modelId });
-      const result = await model.generateContent({
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: `${SYSTEM_PROMPT}\n\n${userPrompt}` }],
-          },
-        ],
-        generationConfig: { maxOutputTokens: 1024 },
-      });
+  const message = result.data;
 
-      const message = result.response.text();
-      const saved = await prisma.aiFeedback.create({
-        data: { userId: userId!, message },
-      });
-
-      return NextResponse.json({
-        message,
-        createdAt: saved.createdAt.toISOString(),
-      });
-    } catch (err: unknown) {
-      if (isMissingTableError(err)) {
-        return NextResponse.json(
-          { error: "AI feedback table is missing. Run database migrations and try again." },
-          { status: 503 },
-        );
-      }
-      const e = err as { status?: number; errorDetails?: { "@type": string; retryDelay?: string }[] };
-      if (e?.status === 429) {
-        const retryDetail = e.errorDetails?.find((d) => d["@type"]?.includes("RetryInfo"));
-        const retryStr = retryDetail?.retryDelay ?? "60s";
-        const retrySeconds = parseInt(retryStr) || 60;
-        return NextResponse.json(
-          { error: "quota_exceeded", retrySeconds },
-          { status: 429 },
-        );
-      }
-      if (e?.status === 503) {
-        console.warn(`[ai-feedback] ${modelId} unavailable, trying next model`);
-        lastErr = err;
-        continue;
-      }
-      console.error("[ai-feedback] generation error:", err);
+  try {
+    const saved = await prisma.aiFeedback.create({
+      data: { userId: userId!, message },
+    });
+    return NextResponse.json({ message, createdAt: saved.createdAt.toISOString() });
+  } catch (err: unknown) {
+    if (isMissingTableError(err)) {
       return NextResponse.json(
-        { error: "Failed to generate AI feedback. Please try again." },
-        { status: 500 },
+        { error: "AI feedback table is missing. Run database migrations and try again." },
+        { status: 503 },
       );
     }
+    console.error("[ai-feedback] save error:", err);
+    return NextResponse.json(
+      { error: "Failed to save AI feedback. Please try again." },
+      { status: 500 },
+    );
   }
-
-  console.error("[ai-feedback] all models unavailable:", lastErr);
-  return NextResponse.json(
-    { error: "all_models_unavailable" },
-    { status: 503 },
-  );
 }

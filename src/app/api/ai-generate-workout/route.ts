@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-utils";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import { prisma } from "@/lib/prisma";
-import { AI_COACH } from "@/constants";
+import { generateJsonWithFallback } from "@/lib/ai-generate";
 
 export type GeneratedExercise = {
   exerciseId: string;
@@ -60,58 +59,24 @@ Rules:
 Output format (exactly this structure):
 {"exercises":[{"exerciseId":"id","name":"name","muscleGroup":"GROUP","sets":[{"weight":60,"reps":10}]}]}`;
 
-  try {
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({
-      model: AI_COACH.MODEL,
-    });
+  const result = await generateJsonWithFallback<{ exercises: GeneratedExercise[] }>(
+    apiKey,
+    `${systemPrompt}\n\nUser request: ${prompt}`,
+  );
 
-    const result = await model.generateContent({
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text: `${systemPrompt}\n\nUser request: ${prompt}`,
-            },
-          ],
-        },
-      ],
-      generationConfig: { maxOutputTokens: 2048 },
-    });
+  if (!result.ok) return result.response;
 
-    const text = result.response.text();
-    console.log(
-      "[ai-generate-workout] raw response:",
-      JSON.stringify(text).slice(0, 500),
-    );
-    // Extract JSON object from the response (handles markdown fences and extra text)
-    const match = text.match(/\{[\s\S]*\}/);
-    if (!match)
-      throw new Error(
-        `No JSON found in response. Raw: ${JSON.stringify(text).slice(0, 200)}`,
-      );
-    const parsed = JSON.parse(match[0]) as { exercises: GeneratedExercise[] };
+  const validIds = new Set(exercises.map((e) => e.id));
+  const validated = result.data.exercises
+    .filter((e) => validIds.has(e.exerciseId))
+    .slice(0, 8)
+    .map((e) => ({
+      ...e,
+      sets: e.sets.slice(0, 6).map((s) => ({
+        weight: Math.max(0, Math.min(Number(s.weight) || 0, 2000)),
+        reps: Math.max(1, Math.min(Number(s.reps) || 10, 100)),
+      })),
+    }));
 
-    // Validate that exerciseIds exist in our DB
-    const validIds = new Set(exercises.map((e) => e.id));
-    const validated = parsed.exercises
-      .filter((e) => validIds.has(e.exerciseId))
-      .slice(0, 8)
-      .map((e) => ({
-        ...e,
-        sets: e.sets.slice(0, 6).map((s) => ({
-          weight: Math.max(0, Math.min(Number(s.weight) || 0, 2000)),
-          reps: Math.max(1, Math.min(Number(s.reps) || 10, 100)),
-        })),
-      }));
-
-    return NextResponse.json({ exercises: validated });
-  } catch (err) {
-    console.error("[ai-generate-workout]", err);
-    return NextResponse.json(
-      { error: "Failed to generate workout. Please try again." },
-      { status: 500 },
-    );
-  }
+  return NextResponse.json({ exercises: validated });
 }
