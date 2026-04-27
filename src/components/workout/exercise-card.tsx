@@ -24,7 +24,37 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { formatDateOnly } from "@/lib/date";
 import type { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
+
+function calcStats(sets: ExerciseSet[]) {
+  const count = sets.length;
+  const reps = sets.reduce((s, x) => s + (x.reps ?? 0), 0);
+  const volume = sets.reduce((s, x) => s + (x.reps ?? 0) * (x.weight ?? 0), 0);
+  return { count, reps, volume };
+}
+
+function StatDiff({
+  current,
+  previous,
+}: {
+  current: number;
+  previous?: number;
+}) {
+  if (previous == null) return null;
+  const diff = current - previous;
+  if (diff === 0) return null;
+  return (
+    <span
+      className={cn(
+        "ml-1 text-[10px]",
+        diff > 0 ? "text-green-400" : "text-red-400",
+      )}
+    >
+      {diff > 0 ? `+${diff}` : diff}
+    </span>
+  );
+}
 
 export function ExerciseCard({
   exerciseLog,
@@ -60,6 +90,9 @@ export function ExerciseCard({
   const videoId = extractVideoId(exercise.thumbnailUrl);
   const { viewDate } = useWorkout();
   const { data: previous } = usePreviousSets(exercise.id, viewDate);
+
+  const curr = calcStats(sets);
+  const prev = previous ? calcStats(previous.sets) : undefined;
 
   return (
     <>
@@ -100,7 +133,10 @@ export function ExerciseCard({
               />
             </button>
             <div
-              className={cn("w-full", onSelect ? "cursor-pointer" : undefined)}
+              className={cn(
+                "w-full min-w-0",
+                onSelect ? "cursor-pointer" : undefined,
+              )}
               onClick={onSelect}
             >
               <h3 className="font-semibold text-sm leading-tight">
@@ -136,18 +172,63 @@ export function ExerciseCard({
           </DropdownMenu>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-            {sets.map((set, i) => (
-              <SetChip
-                key={set.id}
-                set={set}
-                previousSet={previous?.sets[i]}
-                isTimeBased={exercise.isTimeBased}
-                onClick={() => onCompleteSet(set)}
+        <div className="flex items-center gap-2 flex-wrap text-[10px] font-normal opacity-60 px-1">
+          {previous && (
+            <>
+              <span>
+                Last:{" "}
+                <span className="font-mono text-white">
+                  {formatDateOnly(previous.date, {
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </span>{" "}
+                (
+                {previous.daysAgo === 1
+                  ? "yesterday"
+                  : `${previous.daysAgo}d ago`}
+                )
+              </span>
+            </>
+          )}
+          <span>
+            Sets:{" "}
+            <span className="font-mono text-white">
+              {curr.count}
+              <StatDiff current={curr.count} previous={prev?.count} />
+            </span>
+          </span>
+          <span>
+            LB:{" "}
+            <span className="font-mono text-white">
+              {Math.round(curr.volume)}
+              <StatDiff
+                current={Math.round(curr.volume)}
+                previous={prev ? Math.round(prev.volume) : undefined}
               />
-            ))}
-            <AddSetChip onClick={onAddPlannedSet} />
-          </div>
+            </span>
+          </span>
+          <span>
+            REP:{" "}
+            <span className="font-mono text-white">
+              {curr.reps}
+              <StatDiff current={curr.reps} previous={prev?.reps} />
+            </span>
+          </span>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {sets.map((set, i) => (
+            <SetChip
+              key={set.id}
+              set={set}
+              previousSet={previous?.sets[i]}
+              isTimeBased={exercise.isTimeBased}
+              onClick={() => onCompleteSet(set)}
+            />
+          ))}
+          <AddSetChip onClick={onAddPlannedSet} />
+        </div>
       </div>
 
       <VideoSheet
