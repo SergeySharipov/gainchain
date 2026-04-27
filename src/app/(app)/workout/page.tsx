@@ -31,6 +31,7 @@ import { SetEntrySheet } from "@/components/workout/set-entry-sheet";
 import { CalendarSheet } from "@/components/workout/calendar-sheet";
 import { AddFromDaySheet } from "@/components/workout/add-from-day-sheet";
 import { AiGenerateSheet } from "@/components/workout/ai-generate-sheet";
+import { AiAutoPlanSheet } from "@/components/workout/ai-auto-plan-sheet";
 import { AiFeedbackSheet } from "@/components/workout/ai-feedback-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import type {
@@ -94,6 +95,7 @@ function WorkoutPageContent() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [fromDayOpen, setFromDayOpen] = useState(false);
   const [generateOpen, setGenerateOpen] = useState(false);
+  const [autoPlanOpen, setAutoPlanOpen] = useState(false);
   const [setEntryOpen, setSetEntryOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -315,6 +317,7 @@ function WorkoutPageContent() {
         onFromList={() => setPickerOpen(true)}
         onFromDay={() => setFromDayOpen(true)}
         onGenerate={() => setGenerateOpen(true)}
+        onAutoPlan={() => setAutoPlanOpen(true)}
       />
 
       <ExercisePickerSheet
@@ -332,6 +335,11 @@ function WorkoutPageContent() {
       <AiGenerateSheet
         open={generateOpen}
         onOpenChange={setGenerateOpen}
+      />
+
+      <AiAutoPlanSheet
+        open={autoPlanOpen}
+        onOpenChange={setAutoPlanOpen}
       />
 
       <SetEntrySheet

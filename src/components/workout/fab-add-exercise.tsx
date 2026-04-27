@@ -8,10 +8,12 @@ export function FabAddExercise({
   onFromList,
   onFromDay,
   onGenerate,
+  onAutoPlan,
 }: {
   onFromList: () => void;
   onFromDay: () => void;
   onGenerate: () => void;
+  onAutoPlan: () => void;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -28,6 +30,11 @@ export function FabAddExercise({
   const handleGenerate = () => {
     setOpen(false);
     onGenerate();
+  };
+
+  const handleAutoPlan = () => {
+    setOpen(false);
+    onAutoPlan();
   };
 
   return (
@@ -65,7 +72,19 @@ export function FabAddExercise({
 
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold bg-navy-light text-foreground px-3 py-1.5 rounded-full shadow-lg border border-glass-border whitespace-nowrap">
-                Generate with AI
+                Plan today&apos;s workout
+              </span>
+              <button
+                onClick={handleAutoPlan}
+                className="w-11 h-11 rounded-full bg-cyan/20 border border-cyan/40 text-cyan shadow-lg flex items-center justify-center hover:bg-cyan/30 transition-colors active:scale-95"
+              >
+                <Sparkles className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold bg-navy-light text-foreground px-3 py-1.5 rounded-full shadow-lg border border-glass-border whitespace-nowrap">
+                Enter an AI prompt
               </span>
               <button
                 onClick={handleGenerate}

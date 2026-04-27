@@ -108,7 +108,7 @@ export function AiGenerateSheet({
         <SheetHeader>
           <SheetTitle className="text-foreground flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-cyan" />
-            Generate with AI
+            Enter an AI prompt
           </SheetTitle>
         </SheetHeader>
 
