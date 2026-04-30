@@ -96,7 +96,7 @@ function SetEntryBody({
             variant="outline"
             size="icon"
             className="h-10 w-10 rounded-full border-glass-border"
-            onClick={() => setWeight(Math.max(0, weight - 5))}
+            onClick={() => setWeight(Math.max(0, weight - 1))}
           >
             <Minus className="h-4 w-4" />
           </Button>
