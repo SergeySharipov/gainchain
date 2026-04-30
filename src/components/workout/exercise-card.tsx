@@ -24,7 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { formatDateOnly } from "@/lib/date";
+import { formatDateOnly, localDateString } from "@/lib/date";
 import type { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
 
 function calcStats(sets: ExerciseSet[]) {
@@ -89,7 +89,7 @@ export function ExerciseCard({
   const [statsOpen, setStatsOpen] = useState(false);
   const videoId = extractVideoId(exercise.thumbnailUrl);
   const { viewDate } = useWorkout();
-  const { data: previous } = usePreviousSets(exercise.id, viewDate);
+  const { data: previous } = usePreviousSets(exercise.id, viewDate ?? localDateString());
 
   const curr = calcStats(sets);
   const prev = previous ? calcStats(previous.sets) : undefined;
