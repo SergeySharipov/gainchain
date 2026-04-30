@@ -18,9 +18,8 @@ export async function GET(
   const { exerciseId } = await params;
 
   const beforeParam = req.nextUrl.searchParams.get("before");
-  const cutoff = beforeParam
-    ? parseDateOnlyUTC(beforeParam)
-    : parseDateOnlyUTC(localDateString());
+  const referenceDate = beforeParam ?? localDateString();
+  const cutoff = parseDateOnlyUTC(referenceDate);
 
   const log = await prisma.exerciseLog.findFirst({
     where: {
@@ -46,7 +45,7 @@ export async function GET(
 
   const sessionDate = log.session.date;
   const sessionDay = utcDateString(sessionDate);
-  const daysAgo = diffDateOnlyDays(sessionDay, localDateString());
+  const daysAgo = diffDateOnlyDays(sessionDay, referenceDate);
 
   return NextResponse.json({
     date: sessionDay,
