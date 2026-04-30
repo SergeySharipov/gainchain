@@ -184,7 +184,9 @@ export function ExerciseCard({
                   })}
                 </span>{" "}
                 (
-                {previous.daysAgo === 1
+                {previous.daysAgo === 0
+                  ? "today"
+                  : previous.daysAgo === 1
                   ? "yesterday"
                   : `${previous.daysAgo}d ago`}
                 )
