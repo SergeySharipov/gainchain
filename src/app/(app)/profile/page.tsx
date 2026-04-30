@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { signOut } from "next-auth/react";
 import { LogOut, Trophy, Pencil } from "lucide-react";
 const ACHIEVEMENTS = [
   {
@@ -196,9 +197,7 @@ export default function ProfilePage() {
       <Button
         variant="ghost"
         className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
-        onClick={() => {
-          window.location.href = "/api/force-logout";
-        }}
+        onClick={() => signOut({ callbackUrl: "/sign-in" })}
       >
         <LogOut className="h-4 w-4 mr-2" />
         Sign Out
