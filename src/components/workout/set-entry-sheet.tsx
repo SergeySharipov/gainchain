@@ -178,7 +178,7 @@ function SetEntryBody({
             CANCEL
           </Button>
           <Button
-            className="flex-1 bg-cyan text-navy hover:bg-cyan/90 font-bold disabled:opacity-40"
+            className="flex-1 bg-cyan text-white hover:bg-cyan/90 font-bold disabled:opacity-40"
             onClick={() => handleSave(!difficulty)}
             disabled={isPending}
           >
