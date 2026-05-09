@@ -13,8 +13,7 @@ export async function GET() {
       name: true,
       email: true,
       image: true,
-      age: true,
-      weightKg: true,
+      dateOfBirth: true,
       heightCm: true,
       settings: true,
       createdAt: true,
@@ -53,33 +52,27 @@ export async function PATCH(req: NextRequest) {
     data.name = body.name || null;
   }
 
-  if ("age" in body) {
-    if (body.age !== null) {
-      const age = Number(body.age);
-      if (!Number.isInteger(age) || age < 1 || age > 120) {
+  if ("dateOfBirth" in body) {
+    if (body.dateOfBirth !== null) {
+      const dob = new Date(body.dateOfBirth);
+      if (isNaN(dob.getTime())) {
         return NextResponse.json(
-          { error: "age must be an integer between 1 and 120" },
+          { error: "dateOfBirth must be a valid date" },
           { status: 400 }
         );
       }
-      data.age = age;
-    } else {
-      data.age = null;
-    }
-  }
-
-  if ("weightKg" in body) {
-    if (body.weightKg !== null) {
-      const w = Number(body.weightKg);
-      if (isNaN(w) || w <= 0 || w > 500) {
+      const now = new Date();
+      const ageMs = now.getTime() - dob.getTime();
+      const ageYears = ageMs / (1000 * 60 * 60 * 24 * 365.25);
+      if (ageYears < 10 || ageYears > 120) {
         return NextResponse.json(
-          { error: "weightKg must be a positive number up to 500" },
+          { error: "dateOfBirth must correspond to an age between 10 and 120" },
           { status: 400 }
         );
       }
-      data.weightKg = w;
+      data.dateOfBirth = dob;
     } else {
-      data.weightKg = null;
+      data.dateOfBirth = null;
     }
   }
 
@@ -123,8 +116,7 @@ export async function PATCH(req: NextRequest) {
       name: true,
       email: true,
       image: true,
-      age: true,
-      weightKg: true,
+      dateOfBirth: true,
       heightCm: true,
       settings: true,
       createdAt: true,

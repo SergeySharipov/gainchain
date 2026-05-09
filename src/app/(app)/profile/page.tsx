@@ -72,6 +72,17 @@ export default function ProfilePage() {
       ? JSON.parse(profile.settings)
       : (profile?.settings ?? { showAICoach: true, weightUnit: "lb" });
 
+  const age = profile?.dateOfBirth
+    ? (() => {
+        const dob = new Date(profile.dateOfBirth);
+        const now = new Date();
+        let a = now.getFullYear() - dob.getFullYear();
+        const m = now.getMonth() - dob.getMonth();
+        if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) a--;
+        return a;
+      })()
+    : null;
+
   return (
     <div className="p-4 space-y-6">
       <h1 className="text-xl font-semibold">Profile</h1>
@@ -87,18 +98,12 @@ export default function ProfilePage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-4 gap-3 text-center items-center">
+        <div className="grid grid-cols-3 gap-3 text-center items-center">
           <div>
             <div className="font-mono text-sm font-bold">
-              {profile?.age ?? 29}
+              {age ?? "—"}
             </div>
             <div className="text-[10px] text-muted-foreground">AGE</div>
-          </div>
-          <div>
-            <div className="font-mono text-sm font-bold">
-              {profile?.weightKg ?? 67} kg
-            </div>
-            <div className="text-[10px] text-muted-foreground">WEIGHT</div>
           </div>
           <div>
             <div className="font-mono text-sm font-bold">

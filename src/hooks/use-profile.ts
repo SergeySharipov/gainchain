@@ -8,8 +8,7 @@ export type UserProfile = {
   name: string | null;
   email: string;
   image: string | null;
-  age: number | null;
-  weightKg: number | null;
+  dateOfBirth: string | null;
   heightCm: number | null;
   settings: { showAICoach?: boolean; weightUnit?: "lb" | "kg" };
   createdAt: string;

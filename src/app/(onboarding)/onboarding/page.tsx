@@ -14,9 +14,8 @@ type Profile = NonNullable<ReturnType<typeof useProfile>["data"]>;
 function OnboardingForm({ profile }: { profile: Profile | undefined }) {
   const router = useRouter();
   const updateProfile = useUpdateProfile();
-  const [age, setAge] = useState(profile?.age ? String(profile.age) : "");
-  const [weightKg, setWeightKg] = useState(
-    profile?.weightKg ? String(profile.weightKg) : "",
+  const [dob, setDob] = useState(
+    profile?.dateOfBirth ? profile.dateOfBirth.slice(0, 10) : "",
   );
   const [heightCm, setHeightCm] = useState(
     profile?.heightCm ? String(profile.heightCm) : "",
@@ -27,22 +26,20 @@ function OnboardingForm({ profile }: { profile: Profile | undefined }) {
     e.preventDefault();
     setError("");
 
-    const ageNum = parseInt(age);
-    const weightNum = parseFloat(weightKg);
-    const heightNum = parseFloat(heightCm);
+    if (!dob) {
+      setError("Enter your date of birth.");
+      return;
+    }
+    const dobDate = new Date(dob);
+    const now = new Date();
+    const ageYears =
+      (now.getTime() - dobDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25);
+    if (ageYears < VALIDATION.AGE_MIN || ageYears > VALIDATION.AGE_MAX) {
+      setError("Enter a valid date of birth.");
+      return;
+    }
 
-    if (!ageNum || ageNum < VALIDATION.AGE_MIN || ageNum > VALIDATION.AGE_MAX) {
-      setError("Enter a valid age.");
-      return;
-    }
-    if (
-      !weightNum ||
-      weightNum < VALIDATION.WEIGHT_KG_MIN ||
-      weightNum > VALIDATION.WEIGHT_KG_MAX
-    ) {
-      setError("Enter a valid weight in kg.");
-      return;
-    }
+    const heightNum = parseFloat(heightCm);
     if (
       !heightNum ||
       heightNum < VALIDATION.HEIGHT_CM_MIN ||
@@ -52,14 +49,18 @@ function OnboardingForm({ profile }: { profile: Profile | undefined }) {
       return;
     }
 
-    const isEditing = !!profile?.age;
+    const isEditing = !!profile?.dateOfBirth;
     await updateProfile.mutateAsync({
-      age: ageNum,
-      weightKg: weightNum,
+      dateOfBirth: dob,
       heightCm: heightNum,
     });
     router.push(isEditing ? ROUTES.PROFILE : ROUTES.HOME);
   }
+
+  const maxDob = new Date();
+  maxDob.setFullYear(maxDob.getFullYear() - VALIDATION.AGE_MIN);
+  const minDob = new Date();
+  minDob.setFullYear(minDob.getFullYear() - VALIDATION.AGE_MAX);
 
   return (
     <div className="min-h-screen bg-navy flex items-center justify-center p-6">
@@ -67,7 +68,9 @@ function OnboardingForm({ profile }: { profile: Profile | undefined }) {
         <div className="space-y-2">
           <h1 className="text-4xl font-bold font-mono text-cyan">GainChain</h1>
           <p className="text-muted-foreground text-sm">
-            {profile?.age ? "Update your stats" : "Let's set up your profile"}
+            {profile?.dateOfBirth
+              ? "Update your stats"
+              : "Let's set up your profile"}
           </p>
         </div>
 
@@ -83,28 +86,14 @@ function OnboardingForm({ profile }: { profile: Profile | undefined }) {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1 text-left">
-              <Label htmlFor="age">Age</Label>
+              <Label htmlFor="dob">Date of Birth</Label>
               <Input
-                id="age"
-                placeholder="e.g. 25"
-                value={age}
-                onChange={(e) => setAge(e.target.value)}
-                min={VALIDATION.AGE_MIN}
-                max={VALIDATION.AGE_MAX}
-                required
-              />
-            </div>
-
-            <div className="space-y-1 text-left">
-              <Label htmlFor="weight">Weight (kg)</Label>
-              <Input
-                id="weight"
-                placeholder="e.g. 75"
-                value={weightKg}
-                onChange={(e) => setWeightKg(e.target.value)}
-                min={VALIDATION.WEIGHT_KG_MIN}
-                max={VALIDATION.WEIGHT_KG_MAX}
-                step={0.1}
+                id="dob"
+                type="date"
+                value={dob}
+                onChange={(e) => setDob(e.target.value)}
+                max={maxDob.toISOString().slice(0, 10)}
+                min={minDob.toISOString().slice(0, 10)}
                 required
               />
             </div>
@@ -131,12 +120,12 @@ function OnboardingForm({ profile }: { profile: Profile | undefined }) {
             >
               {updateProfile.isPending
                 ? "Saving…"
-                : profile?.age
+                : profile?.dateOfBirth
                   ? "Save changes"
                   : "Let's go"}
             </Button>
 
-            {profile?.age && (
+            {profile?.dateOfBirth && (
               <Link
                 href={ROUTES.PROFILE}
                 className="block text-center text-sm text-muted-foreground hover:text-foreground"
