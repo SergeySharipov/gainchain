@@ -35,8 +35,10 @@ export function useUpdateProfile() {
         method: "PATCH",
         body: JSON.stringify(data),
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["profile"] });
+    onSuccess: (updated) => {
+      queryClient.setQueryData<UserProfile>(["profile"], (old) =>
+        old ? { ...old, ...(updated as Partial<UserProfile>) } : old,
+      );
     },
   });
 }

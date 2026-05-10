@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import Link from "next/link";
@@ -9,18 +9,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { VALIDATION, ROUTES } from "@/constants";
 
-type Profile = NonNullable<ReturnType<typeof useProfile>["data"]>;
-
-function OnboardingForm({ profile }: { profile: Profile | undefined }) {
+export default function OnboardingPage() {
   const router = useRouter();
+  const { data: profile, isLoading } = useProfile();
   const updateProfile = useUpdateProfile();
-  const [dob, setDob] = useState(
-    profile?.dateOfBirth ? profile.dateOfBirth.slice(0, 10) : "",
-  );
-  const [heightCm, setHeightCm] = useState(
-    profile?.heightCm ? String(profile.heightCm) : "",
-  );
+  const [dob, setDob] = useState("");
+  const [heightCm, setHeightCm] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (profile?.dateOfBirth) setDob(profile.dateOfBirth.slice(0, 10));
+    if (profile?.heightCm) setHeightCm(String(profile.heightCm));
+  }, [profile?.dateOfBirth, profile?.heightCm]);
+
+  if (isLoading) return null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -138,10 +140,4 @@ function OnboardingForm({ profile }: { profile: Profile | undefined }) {
       </div>
     </div>
   );
-}
-
-export default function OnboardingPage() {
-  const { data: profile, isLoading } = useProfile();
-  if (isLoading) return null;
-  return <OnboardingForm profile={profile} />;
 }
