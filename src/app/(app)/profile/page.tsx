@@ -70,7 +70,7 @@ export default function ProfilePage() {
   const settings =
     typeof profile?.settings === "string"
       ? JSON.parse(profile.settings)
-      : (profile?.settings ?? { showAICoach: true, weightUnit: "lb" });
+      : (profile?.settings ?? { showAICoach: true });
 
   const age = profile?.dateOfBirth
     ? (() => {
@@ -169,33 +169,6 @@ export default function ProfilePage() {
           />
         </div>
 
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-sm">Weight Unit</div>
-            <div className="text-xs text-muted-foreground">
-              Display weights in LB or KG
-            </div>
-          </div>
-          <div className="flex gap-1">
-            {["lb", "kg"].map((unit) => (
-              <button
-                key={unit}
-                onClick={() =>
-                  updateProfile.mutate({
-                    settings: { ...settings, weightUnit: unit },
-                  })
-                }
-                className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
-                  settings.weightUnit === unit
-                    ? "bg-cyan text-navy"
-                    : "bg-white/[0.05] text-muted-foreground"
-                }`}
-              >
-                {unit}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
 
       {/* Sign Out */}

@@ -10,7 +10,7 @@ export type UserProfile = {
   image: string | null;
   dateOfBirth: string | null;
   heightCm: number | null;
-  settings: { showAICoach?: boolean; weightUnit?: "lb" | "kg" };
+  settings: { showAICoach?: boolean };
   createdAt: string;
   achievements: {
     id: string;
