@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { YoutubeThumbnail } from "./youtube-thumbnail";
 import {
   Sheet,
@@ -22,7 +22,6 @@ const DIFFICULTIES: { value: Difficulty; label: string; color: string }[] = [
 ];
 
 type BodyProps = {
-  open: boolean;
   exerciseLog: ExerciseLogWithDetails;
   targetSet: ExerciseSet | null;
   onSave: (data: {
@@ -36,11 +35,9 @@ type BodyProps = {
   isPending: boolean;
   isDeleting?: boolean;
   isFutureDay: boolean;
-  viewDate?: string;
 };
 
 function SetEntryBody({
-  open,
   exerciseLog,
   targetSet,
   onSave,
@@ -53,29 +50,19 @@ function SetEntryBody({
   const isEditMode = targetSet != null;
   const timeBased = exerciseLog.exercise.isTimeBased ?? false;
 
-  const [weight, setWeight] = useState(0);
-  const [reps, setReps] = useState(10);
-  const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
+  const lastSet = [...exerciseLog.sets]
+    .sort((a, b) => a.setNumber - b.setNumber)
+    .at(-1);
 
-  useEffect(() => {
-    if (!open) return;
-
-    if (isEditMode && targetSet) {
-      setWeight(targetSet.weight ?? 0);
-      setReps(targetSet.reps ?? 10);
-      setDifficulty(targetSet.difficulty ?? null);
-      return;
-    }
-
-    const orderedSets = [...exerciseLog.sets].sort(
-      (a, b) => a.setNumber - b.setNumber
-    );
-    const lastSessionSet = orderedSets[orderedSets.length - 1];
-
-    setWeight(lastSessionSet?.weight ?? 0);
-    setReps(lastSessionSet?.reps ?? 10);
-    setDifficulty(null);
-  }, [open, exerciseLog, isEditMode, targetSet]);
+  const [weight, setWeight] = useState(() =>
+    targetSet ? (targetSet.weight ?? 0) : (lastSet?.weight ?? 0)
+  );
+  const [reps, setReps] = useState(() =>
+    targetSet ? (targetSet.reps ?? 10) : (lastSet?.reps ?? 10)
+  );
+  const [difficulty, setDifficulty] = useState<Difficulty | null>(() =>
+    targetSet ? (targetSet.difficulty ?? null) : null
+  );
 
   const handleSave = (planned?: boolean) => {
     if (!planned && !difficulty) return;
@@ -217,7 +204,6 @@ export function SetEntrySheet({
   isPending,
   isDeleting,
   isFutureDay = false,
-  viewDate,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -267,7 +253,7 @@ export function SetEntrySheet({
 
         {exerciseLog && (
           <SetEntryBody
-            open={open}
+            key={open ? (targetSet?.id ?? "new") : "closed"}
             exerciseLog={exerciseLog}
             targetSet={targetSet}
             onSave={onSave}

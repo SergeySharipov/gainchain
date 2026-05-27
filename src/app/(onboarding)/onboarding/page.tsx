@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import Link from "next/link";
@@ -9,20 +9,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { VALIDATION, ROUTES } from "@/constants";
 
-export default function OnboardingPage() {
+function OnboardingForm({
+  initialDob,
+  initialHeight,
+  hasExisting,
+}: {
+  initialDob: string;
+  initialHeight: string;
+  hasExisting: boolean;
+}) {
   const router = useRouter();
-  const { data: profile, isLoading } = useProfile();
   const updateProfile = useUpdateProfile();
-  const [dob, setDob] = useState("");
-  const [heightCm, setHeightCm] = useState("");
+  const [dob, setDob] = useState(initialDob);
+  const [heightCm, setHeightCm] = useState(initialHeight);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (profile?.dateOfBirth) setDob(profile.dateOfBirth.slice(0, 10));
-    if (profile?.heightCm) setHeightCm(String(profile.heightCm));
-  }, [profile?.dateOfBirth, profile?.heightCm]);
-
-  if (isLoading) return null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -51,12 +51,11 @@ export default function OnboardingPage() {
       return;
     }
 
-    const isEditing = !!profile?.dateOfBirth;
     await updateProfile.mutateAsync({
       dateOfBirth: dob,
       heightCm: heightNum,
     });
-    router.push(isEditing ? ROUTES.PROFILE : ROUTES.HOME);
+    router.push(hasExisting ? ROUTES.PROFILE : ROUTES.HOME);
   }
 
   const maxDob = new Date();
@@ -70,9 +69,7 @@ export default function OnboardingPage() {
         <div className="space-y-2">
           <h1 className="text-4xl font-bold font-mono text-cyan">GainChain</h1>
           <p className="text-muted-foreground text-sm">
-            {profile?.dateOfBirth
-              ? "Update your stats"
-              : "Let's set up your profile"}
+            {hasExisting ? "Update your stats" : "Let's set up your profile"}
           </p>
         </div>
 
@@ -122,12 +119,12 @@ export default function OnboardingPage() {
             >
               {updateProfile.isPending
                 ? "Saving…"
-                : profile?.dateOfBirth
+                : hasExisting
                   ? "Save changes"
                   : "Let's go"}
             </Button>
 
-            {profile?.dateOfBirth && (
+            {hasExisting && (
               <Link
                 href={ROUTES.PROFILE}
                 className="block text-center text-sm text-muted-foreground hover:text-foreground"
@@ -139,5 +136,17 @@ export default function OnboardingPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function OnboardingPage() {
+  const { data: profile, isLoading } = useProfile();
+  if (isLoading) return null;
+  return (
+    <OnboardingForm
+      initialDob={profile?.dateOfBirth?.slice(0, 10) ?? ""}
+      initialHeight={profile?.heightCm ? String(profile.heightCm) : ""}
+      hasExisting={!!profile?.dateOfBirth}
+    />
   );
 }
