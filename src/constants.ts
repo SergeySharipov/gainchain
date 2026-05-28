@@ -19,13 +19,13 @@ export const APP_COOKIES = {
 } as const;
 
 export const QUERY_CONFIG = {
-  STALE_TIME: 60 * 1000,              // 1 minute
-  GC_TIME: 24 * 60 * 60 * 1000,      // 24 hours (kept alive for IndexedDB persistence)
+  STALE_TIME: 60 * 1000, // 1 minute
+  GC_TIME: 24 * 60 * 60 * 1000, // 24 hours (kept alive for IndexedDB persistence)
   PERSIST_MAX_AGE: 24 * 60 * 60 * 1000, // evict persisted cache after 24 hours
 } as const;
 
 export const STREAK = {
-  WEEKLY_GOAL: 3,               // sessions per week needed for streak
+  WEEKLY_GOAL: 3, // sessions per week needed for streak
   LOOKBACK_DAYS: 60,
   MAX_WEEKS: 8,
 } as const;
@@ -54,6 +54,6 @@ export const ANALYTICS = {
 } as const;
 
 export const AI_COACH = {
-  MODEL: "gemini-3.1-flash-lite-preview",
+  MODEL: "gemini-3.5-flash",
   MAX_OUTPUT_TOKENS: 1024,
 } as const;
