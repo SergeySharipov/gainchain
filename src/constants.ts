@@ -53,7 +53,8 @@ export const ANALYTICS = {
   HISTORY_UI_LIMIT: 20,
 } as const;
 
-export const AI_COACH = {
-  MODEL: "gemini-3.5-flash",
-  MAX_OUTPUT_TOKENS: 1024,
-} as const;
+export const AI_MODEL_FALLBACK_CHAIN = [
+  "gemini-3.5-flash",
+  "gemini-3.1-flash-lite",
+  "gemini-3-flash-preview",
+] as const;

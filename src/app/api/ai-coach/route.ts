@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-utils";
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import { AI_COACH } from "@/constants";
+import { generateTextWithFallback } from "@/lib/ai-generate";
 
 const SYSTEM_PROMPT = `You are GainChain AI Coach — a concise, neuroscience-informed gym coach inspired by Andrew Huberman's principles. Keep responses to 1-2 sentences max.
 
@@ -47,30 +46,15 @@ export async function POST(req: NextRequest) {
   const setCount = Math.max(0, Math.min(Number(body.setCount) || 0, 100));
   const repHistory = sanitize(body.repHistory, 200);
 
-  try {
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: AI_COACH.MODEL });
+  const prompt = `${SYSTEM_PROMPT}\n\nContext: User just completed set #${setCount} of ${exerciseName} (${muscleGroup}). Recent rep history: ${repHistory}. Give a brief coaching tip.`;
+  const result = await generateTextWithFallback(apiKey, prompt);
 
-    const result = await model.generateContent({
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text: `${SYSTEM_PROMPT}\n\nContext: User just completed set #${setCount} of ${exerciseName} (${muscleGroup}). Recent rep history: ${repHistory}. Give a brief coaching tip.`,
-            },
-          ],
-        },
-      ],
-      generationConfig: { maxOutputTokens: AI_COACH.MAX_OUTPUT_TOKENS },
-    });
-
-    const message = result.response.text();
-    return NextResponse.json({ message });
-  } catch {
+  if (!result.ok) {
     return NextResponse.json({
       message:
         FALLBACK_MESSAGES[Math.floor(Math.random() * FALLBACK_MESSAGES.length)],
     });
   }
+
+  return NextResponse.json({ message: result.data });
 }
