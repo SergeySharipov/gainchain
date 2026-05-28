@@ -80,7 +80,7 @@ export async function generateTextWithFallback(
 export async function generateJsonWithFallback<T>(
   apiKey: string,
   prompt: string,
-  maxOutputTokens = 2048,
+  maxOutputTokens = 8192,
 ): Promise<Result<T>> {
   const genAI = new GoogleGenerativeAI(apiKey);
   let lastErr: unknown;
