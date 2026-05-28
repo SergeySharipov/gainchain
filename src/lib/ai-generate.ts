@@ -15,6 +15,15 @@ function err(response: NextResponse): Err {
   return { ok: false, response };
 }
 
+// Strip unit suffixes from JSON numbers (e.g. `40 lbs` → `40`) and extract
+// the outermost JSON object in case the model adds preamble/postamble text.
+function extractJson(text: string): string {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  const json = start >= 0 && end > start ? text.slice(start, end + 1) : text;
+  return json.replace(/:\s*(\d+(?:\.\d+)?)\s*(?:lbs?|kg|s|sec|seconds?)\b/gi, ": $1");
+}
+
 /** Generate text with model fallback + quota/503 handling. Returns raw text. */
 export async function generateTextWithFallback(
   apiKey: string,
@@ -86,7 +95,8 @@ export async function generateJsonWithFallback<T>(
           responseMimeType: "application/json",
         },
       });
-      const text = result.response.text();
+      const raw = result.response.text();
+      const text = extractJson(raw);
       try {
         return { ok: true, data: JSON.parse(text) as T };
       } catch (e) {
