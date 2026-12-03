@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Sheet,
   SheetContent,
@@ -41,6 +41,11 @@ function MeasurementSheetBody({
 }: BodyProps) {
   const [value, setValue] = useState(editEntry ? String(editEntry.value) : "");
   const [date, setDate] = useState(editEntry ? editEntry.date : today);
+
+  useEffect(() => {
+    setValue(editEntry ? String(editEntry.value) : "");
+    setDate(editEntry ? editEntry.date : today);
+  }, [editEntry, today]);
 
   const create = useCreateMeasurement();
   const update = useUpdateMeasurement();
