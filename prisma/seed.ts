@@ -129,7 +129,7 @@ const exercises: {
   { name: "Leg Curl", muscleGroup: "LEGS", ...yt("se2txMEXqNM") },
   { name: "Lying Leg Curl", muscleGroup: "LEGS", ...yt("UG-J_ElK73A") },
   { name: "Leg Extension", muscleGroup: "LEGS", ...yt("qLzCjZOuP40") },
-  { name: "Hip Adductor", muscleGroup: "LEGS", ...yt("rp-HZ7MXVLo") },
+  { name: "Hip Adduction", muscleGroup: "LEGS", ...yt("rp-HZ7MXVLo") },
   { name: "Hip Abduction", muscleGroup: "LEGS", ...yt("P_ZyppA_zwA") },
   { name: "Side-Lying Adductor", muscleGroup: "LEGS", ...yt("e_MbTU3_fxY") },
   { name: "Jump Squats", muscleGroup: "LEGS", ...yt("IvfegbxOhHc") },
