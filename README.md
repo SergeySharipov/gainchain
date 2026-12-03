@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GainChain
 
-## Getting Started
+**Train. Earn. Evolve.**
 
-First, run the development server:
+An AI-powered gym tracking PWA built with Next.js. Log workouts, track progress, hit goals, and get real-time coaching backed by exercise-science principles.
+
+## Features
+
+- **Workout logging** — build a session by adding exercises, sets, reps, weight, and difficulty (warmup/easy/normal/hard). Drag-and-drop to reorder exercises, jump between days with a calendar picker, and copy a previous day's session as a starting point.
+- **Exercise library** — exercises organized by muscle group (chest, back, legs, shoulders, arms, abs, calves, forearms, traps, cardio) with instructional video thumbnails.
+- **AI Coach** (Gemini) — short, science-backed coaching tips generated after each set, referencing progressive overload, recovery, and hypertrophy principles.
+- **AI workout generation** — describe a workout in plain text (or paste a table of sets) and have it converted into a structured session, or let auto-plan build one from your recent training history.
+- **Analytics** — a GitHub-style yearly training heatmap, monthly session summaries, muscle-group recency tracking, recent PRs, and training momentum.
+- **Goals** — set targets on exercises (weight/reps) or body measurements, with progress tracking and deadlines.
+- **Body measurements** — log custom measurement categories (weight, body fat, limb sizes, etc.) with trend charts.
+- **Auth** — email/password and Google OAuth sign-in, with email-based password reset.
+- **Onboarding** — guided setup flow for new users.
+- **PWA** — installable on mobile with offline support via a service worker.
+
+## Tech stack
+
+- [Next.js 16](https://nextjs.org) (App Router) + React 19 + TypeScript
+- [Prisma 7](https://www.prisma.io) + PostgreSQL
+- [Auth.js v5](https://authjs.dev) (credentials + Google OAuth)
+- [TanStack Query](https://tanstack.com/query) for data fetching/caching
+- [Tailwind CSS v4](https://tailwindcss.com)
+- [dnd-kit](https://dndkit.com) for drag-and-drop reordering
+- [Recharts](https://recharts.org) for charts
+- [Google Gemini API](https://ai.google.dev) for AI coaching and workout generation
+
+## Getting started
+
+### 1. Database
+
+Start a local Postgres instance:
+
+```bash
+docker compose up -d
+```
+
+### 2. Environment variables
+
+```bash
+cp example.env .env
+```
+
+Fill in `AUTH_SECRET` (generate with `openssl rand -base64 32`), and optionally `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` for Google sign-in, `MAILEROO_API_KEY` for password reset emails, and `GEMINI_API_KEY` for AI features. See `example.env` for the full list.
+
+### 3. Install dependencies and set up the database
+
+```bash
+npm install
+npm run db:migrate
+npm run db:seed
+```
+
+### 4. Run the dev server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Run migrations, generate the Prisma client, and build for production |
+| `npm run start` | Start the production server |
+| `npm run lint` | Run ESLint and TypeScript checks |
+| `npm run db:migrate` | Run Prisma migrations in dev |
+| `npm run db:deploy` | Deploy Prisma migrations (production) |
+| `npm run db:seed` | Seed the exercise library and a test user |
+| `npm run db:studio` | Open Prisma Studio |
+| `npm run db:generate` | Regenerate the Prisma client |
