@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { utcWeekRange } from "@/lib/date";
+import { gymDayWhere } from "@/lib/gym-day";
 
 export async function GET() {
   const { error, userId } = await requireAuth();
@@ -13,7 +14,7 @@ export async function GET() {
     where: {
       userId: userId!,
       date: { gte: startOfWeek, lte: endOfWeek },
-      exerciseLogs: { some: { sets: { some: { completed: true } } } },
+      ...gymDayWhere,
     },
     select: { date: true },
     orderBy: { date: "asc" },

@@ -20,6 +20,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { WorkoutProvider, useWorkout } from "@/context/workout-context";
+import { useSetAttended } from "@/hooks/use-workout-session";
 import { localDateString } from "@/lib/date";
 import { WorkoutHeader } from "@/components/workout/workout-header";
 import { SessionSummary } from "@/components/workout/session-summary";
@@ -91,6 +92,8 @@ function WorkoutPageContent() {
     deleteSet,
     deleteExercise,
   } = useWorkout();
+  const setAttended = useSetAttended();
+  const attendedDate = viewDate ?? localDateString();
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [fromDayOpen, setFromDayOpen] = useState(false);
@@ -284,6 +287,26 @@ function WorkoutPageContent() {
             >
               Add First Exercise
             </button>
+            {session?.attended ? (
+              <p className="mt-4 text-sm text-cyan">
+                ✓ Gym day recorded{" "}
+                <button
+                  onClick={() => setAttended.mutate({ date: attendedDate, attended: false })}
+                  disabled={setAttended.isPending}
+                  className="ml-1 underline text-muted-foreground"
+                >
+                  Undo
+                </button>
+              </p>
+            ) : (
+              <button
+                onClick={() => setAttended.mutate({ date: attendedDate, attended: true })}
+                disabled={setAttended.isPending}
+                className="mt-3 px-6 py-2 rounded-full border border-cyan text-cyan font-semibold text-sm"
+              >
+                I went to the gym
+              </button>
+            )}
           </div>
         ) : (
           <DndContext

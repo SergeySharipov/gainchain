@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { gymDayWhere } from "@/lib/gym-day";
 import {
   diffDateOnlyDays,
   localDateString,
@@ -14,7 +15,7 @@ export async function GET() {
   if (error) return error;
 
   const allSessions = await prisma.workoutSession.findMany({
-    where: { userId: userId!, exerciseLogs: { some: { sets: { some: { completed: true } } } } },
+    where: { userId: userId!, ...gymDayWhere },
     select: { date: true },
     orderBy: { date: "asc" },
   });

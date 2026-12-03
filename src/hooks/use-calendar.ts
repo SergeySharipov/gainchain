@@ -8,6 +8,7 @@ type CalendarDay = {
   date: string;
   muscleGroups: MuscleGroup[];
   sessionId: string;
+  attended: boolean;
 };
 
 export function useCalendar(month: number, year: number) {

@@ -142,6 +142,9 @@ export function ExerciseCard({
               <h3 className="font-semibold text-sm leading-tight">
                 {exercise.name}
               </h3>
+              {exercise.notes && (
+                <p className="text-xs text-amber-400 mt-0.5">⚠ {exercise.notes}</p>
+              )}
             </div>
           </div>
           <DropdownMenu>

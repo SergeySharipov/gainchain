@@ -44,6 +44,7 @@ export async function GET(req: NextRequest) {
       date: utcDateString(session.date),
       muscleGroups,
       sessionId: session.id,
+      attended: session.attended,
     };
   });
 

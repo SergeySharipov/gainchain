@@ -158,6 +158,9 @@ export function CalendarGrid({
                   ))}
                 </div>
               )}
+              {entry && entry.attended && entry.muscleGroups.length === 0 && (
+                <div className="w-1.5 h-1.5 rounded-full mt-1.5 bg-foreground/60" />
+              )}
             </button>
           );
         })}

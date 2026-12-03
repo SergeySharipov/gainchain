@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}));
   const dateParam = body.date as string | undefined;
+  const attended = typeof body.attended === "boolean" ? body.attended : undefined;
 
   const dayKey = dateParam ?? localDateString(new Date());
   const targetDate = parseDateOnlyUTC(dayKey);
@@ -55,10 +56,25 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  if (existing) return NextResponse.json(existing);
+  if (existing) {
+    if (attended === undefined || existing.attended === attended) {
+      return NextResponse.json(existing);
+    }
+    const updated = await prisma.workoutSession.update({
+      where: { id: existing.id },
+      data: { attended },
+      include: {
+        exerciseLogs: {
+          include: { exercise: true, sets: { orderBy: { setNumber: "asc" } } },
+          orderBy: { order: "asc" },
+        },
+      },
+    });
+    return NextResponse.json(updated);
+  }
 
   const session = await prisma.workoutSession.create({
-    data: { userId: userId!, date: targetDate },
+    data: { userId: userId!, date: targetDate, attended: attended ?? false },
     include: {
       exerciseLogs: {
         include: { exercise: true, sets: true },

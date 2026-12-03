@@ -51,6 +51,24 @@ export function useActiveSession(date?: string) {
   return { ...query, createSession };
 }
 
+export function useSetAttended() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ date, attended }: { date: string; attended: boolean }) =>
+      apiFetch<WorkoutSessionWithDetails>("/api/workout-sessions", {
+        method: "POST",
+        body: JSON.stringify({ date, attended }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
+      queryClient.invalidateQueries({ queryKey: [CALENDAR_BASE] });
+      queryClient.invalidateQueries({ queryKey: ["momentum"] });
+      queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
+    },
+  });
+}
+
 export function useAddExercise() {
   const queryClient = useQueryClient();
 

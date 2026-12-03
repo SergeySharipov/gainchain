@@ -81,6 +81,7 @@ model Exercise {
   thumbnailUrl String?
   videoUrl     String?
   isTimeBased  Boolean       @default(false)
+  notes        String?
   exerciseLogs ExerciseLog[]
   goals        Goal[]
 
@@ -93,6 +94,7 @@ model WorkoutSession {
   date         DateTime      @default(dbgenerated("CURRENT_DATE")) @db.Date
   duration     Int?
   completedAt  DateTime?
+  attended     Boolean       @default(false)
   exerciseLogs ExerciseLog[]
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 

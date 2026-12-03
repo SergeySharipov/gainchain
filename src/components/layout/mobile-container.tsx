@@ -8,7 +8,7 @@ export function MobileContainer({
   className?: string;
 }) {
   return (
-    <div className={cn("max-w-[480px] mx-auto min-h-screen w-full", className)}>
+    <div className={cn("max-w-[480px] mx-auto min-h-dvh w-full", className)}>
       {children}
     </div>
   );

@@ -42,6 +42,7 @@ export async function PATCH(
   // Whitelist allowed fields to prevent mass assignment
   const allowedFields: Record<string, unknown> = {};
   if (body.duration !== undefined) allowedFields.duration = body.duration;
+  if (typeof body.attended === "boolean") allowedFields.attended = body.attended;
   if (body.completedAt !== undefined)
     allowedFields.completedAt = body.completedAt;
 
