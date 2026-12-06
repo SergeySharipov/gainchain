@@ -27,6 +27,8 @@ import { SessionSummary } from "@/components/workout/session-summary";
 import { MuscleGroupTabs } from "@/components/workout/muscle-group-tabs";
 import { ExerciseCard } from "@/components/workout/exercise-card";
 import { FabAddExercise } from "@/components/workout/fab-add-exercise";
+import { RestTimer } from "@/components/workout/rest-timer";
+import { useRestTimer } from "@/hooks/use-rest-timer";
 import { ExercisePickerSheet } from "@/components/workout/exercise-picker-sheet";
 import { SetEntrySheet } from "@/components/workout/set-entry-sheet";
 import { CalendarSheet } from "@/components/workout/calendar-sheet";
@@ -104,6 +106,8 @@ function WorkoutPageContent() {
     deleteExercise,
   } = useWorkout();
   const setAttended = useSetAttended();
+  const rest = useRestTimer();
+  const isToday = !viewDate || viewDate === localDateString();
   const attendedDate = viewDate ?? localDateString();
 
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -216,6 +220,7 @@ function WorkoutPageContent() {
           });
         }
 
+        if (isToday && data.difficulty && !targetSet?.completed) rest.start();
         setSetEntryOpen(false);
         setTargetSet(null);
       } catch {
@@ -223,7 +228,7 @@ function WorkoutPageContent() {
         // keep the sheet open so the user can retry.
       }
     },
-    [addSet, updateSet, activeExerciseLog]
+    [addSet, updateSet, activeExerciseLog, targetSet, isToday, rest]
   );
 
   const handleCompleteAllSets = useCallback(
@@ -300,6 +305,8 @@ function WorkoutPageContent() {
         onCalendarClick={() => setCalendarOpen(true)}
         onAiFeedbackClick={() => setFeedbackOpen(true)}
         viewDate={viewDate}
+        restDuration={rest.duration}
+        onRestDurationChange={rest.setDuration}
       />
       <SessionSummary session={session ?? null} />
 
@@ -383,6 +390,15 @@ function WorkoutPageContent() {
         )}
       </div>
 
+      {rest.running && (
+        <RestTimer
+          remaining={rest.remaining}
+          total={rest.total}
+          finished={rest.finished}
+          onAdjust={rest.adjust}
+          onStop={rest.stop}
+        />
+      )}
       <FabAddExercise
         onFromList={() => setPickerOpen(true)}
         onFromDay={() => setFromDayOpen(true)}

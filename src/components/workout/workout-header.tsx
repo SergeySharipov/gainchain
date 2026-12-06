@@ -1,10 +1,18 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Timer, Calendar, Brain } from "lucide-react";
+import { Timer, Calendar, Brain, Hourglass } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { REST_DURATIONS } from "@/hooks/use-rest-timer";
 import { Button } from "@/components/ui/button";
 import { localDateString } from "@/lib/date";
 import { TIMINGS } from "@/constants";
+import { cn } from "@/lib/utils";
 
 const TIMER_KEY = "gainchain-workout-timer";
 
@@ -35,10 +43,14 @@ export function WorkoutHeader({
   onCalendarClick,
   onAiFeedbackClick,
   viewDate,
+  restDuration,
+  onRestDurationChange,
 }: {
   onCalendarClick?: () => void;
   onAiFeedbackClick?: () => void;
   viewDate?: string;
+  restDuration?: number;
+  onRestDurationChange?: (sec: number) => void;
 }) {
   const [timer, setTimer] = useState<TimerState>(readTimer);
   const [now, setNow] = useState(() => Date.now());
@@ -109,6 +121,30 @@ export function WorkoutHeader({
           <span className="font-mono text-xs text-cyan">
             {formatTime(elapsed)}
           </span>
+        )}
+        {onRestDurationChange && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="Rest timer duration"
+              className={cn(
+                "inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-white/[0.05]",
+                restDuration ? "text-cyan" : "text-muted-foreground",
+              )}
+            >
+              <Hourglass className="h-5 w-5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {REST_DURATIONS.map((sec) => (
+                <DropdownMenuItem
+                  key={sec}
+                  onClick={() => onRestDurationChange(sec)}
+                  className={sec === restDuration ? "text-cyan" : undefined}
+                >
+                  {sec === 0 ? "Rest timer off" : `Rest ${sec}s`}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
         <Button
           variant="ghost"
