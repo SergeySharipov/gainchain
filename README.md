@@ -75,3 +75,9 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run db:seed` | Seed the exercise library and a test user |
 | `npm run db:studio` | Open Prisma Studio |
 | `npm run db:generate` | Regenerate the Prisma client |
+
+## Adding exercises
+
+1. Add an entry to the exercise list in `prisma/seed.ts`, e.g. `{ name: "Lat Pull Down", muscleGroup: "BACK", ...yt("<youtube-id>") }`. `muscleGroup` must be a value of the `MuscleGroup` enum in `prisma/schema.prisma`; add `isTimeBased: true` for timed exercises.
+2. Run `npm run db:seed` to sync the list into the database: new exercises are created, existing ones are updated, and exercises no longer in the list are deleted unless logs reference them. Names are unique per muscle group.
+3. To log past workouts in bulk, see the `prisma/import-*.ts` scripts for examples. Run them with `npx tsx --env-file=.env <script>`.
