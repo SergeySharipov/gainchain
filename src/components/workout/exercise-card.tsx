@@ -47,7 +47,7 @@ function StatDiff({
   return (
     <span
       className={cn(
-        "ml-1 text-[10px]",
+        "ml-1 text-xs",
         diff > 0 ? "text-green-400" : "text-red-400",
       )}
     >
@@ -132,15 +132,20 @@ export function ExerciseCard({
                 ringClassName={config.ringColor}
               />
             </button>
-            <div
-              className={cn(
-                "w-full min-w-0",
-                onSelect ? "cursor-pointer" : undefined,
-              )}
-              onClick={onSelect}
-            >
+            <div className="w-full min-w-0">
               <h3 className="font-semibold text-sm leading-tight">
-                {exercise.name}
+                {onSelect ? (
+                  <button
+                    type="button"
+                    onClick={onSelect}
+                    aria-pressed={isSelected}
+                    className="block w-full cursor-pointer text-left rounded-sm focus-visible:outline-2 focus-visible:outline-cyan"
+                  >
+                    {exercise.name}
+                  </button>
+                ) : (
+                  exercise.name
+                )}
               </h3>
               {exercise.notes && (
                 <p className="text-xs text-amber-400 mt-0.5">⚠ {exercise.notes}</p>
@@ -148,7 +153,10 @@ export function ExerciseCard({
             </div>
           </div>
           <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center justify-center h-8 min-w-8 rounded-md text-muted-foreground hover:bg-white/[0.05]">
+            <DropdownMenuTrigger
+              aria-label={`${exercise.name} options`}
+              className="inline-flex items-center justify-center h-8 min-w-8 rounded-md text-muted-foreground hover:bg-white/[0.05]"
+            >
               <MoreVertical className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -175,7 +183,7 @@ export function ExerciseCard({
           </DropdownMenu>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap text-[10px] font-normal opacity-60 px-1">
+        <div className="flex items-center gap-2 flex-wrap text-xs font-normal text-muted-foreground px-1">
           {previous && (
             <>
               <span>

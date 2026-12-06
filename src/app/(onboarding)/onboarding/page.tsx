@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { VALIDATION, ROUTES } from "@/constants";
 
 function OnboardingForm({
@@ -51,10 +52,15 @@ function OnboardingForm({
       return;
     }
 
-    await updateProfile.mutateAsync({
-      dateOfBirth: dob,
-      heightCm: heightNum,
-    });
+    try {
+      await updateProfile.mutateAsync({
+        dateOfBirth: dob,
+        heightCm: heightNum,
+      });
+    } catch {
+      setError("Couldn't save your stats. Check your connection and try again.");
+      return;
+    }
     router.push(hasExisting ? ROUTES.PROFILE : ROUTES.HOME);
   }
 
@@ -101,6 +107,7 @@ function OnboardingForm({
               <Label htmlFor="height">Height (cm)</Label>
               <Input
                 id="height"
+                inputMode="decimal"
                 placeholder="e.g. 175"
                 value={heightCm}
                 onChange={(e) => setHeightCm(e.target.value)}
@@ -141,7 +148,16 @@ function OnboardingForm({
 
 export default function OnboardingPage() {
   const { data: profile, isLoading } = useProfile();
-  if (isLoading) return null;
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-navy flex items-center justify-center p-6">
+        <div className="w-full max-w-sm space-y-8 text-center">
+          <h1 className="text-4xl font-bold font-mono text-cyan">GainChain</h1>
+          <Skeleton className="h-72 w-full rounded-2xl bg-white/[0.05]" />
+        </div>
+      </div>
+    );
+  }
   return (
     <OnboardingForm
       initialDob={profile?.dateOfBirth?.slice(0, 10) ?? ""}

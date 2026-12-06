@@ -6,6 +6,31 @@ import { Button } from "@/components/ui/button";
 import { localDateString } from "@/lib/date";
 import { TIMINGS } from "@/constants";
 
+const TIMER_KEY = "gainchain-workout-timer";
+
+type TimerState = { accumulatedMs: number; startedAt: number | null };
+
+function readTimer(): TimerState {
+  try {
+    const raw = localStorage.getItem(TIMER_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed.accumulatedMs === "number") return parsed;
+    }
+  } catch {
+    // Storage unavailable or corrupt: start fresh.
+  }
+  return { accumulatedMs: 0, startedAt: null };
+}
+
+function writeTimer(state: TimerState) {
+  try {
+    localStorage.setItem(TIMER_KEY, JSON.stringify(state));
+  } catch {
+    // Timer still works for this visit.
+  }
+}
+
 export function WorkoutHeader({
   onCalendarClick,
   onAiFeedbackClick,
@@ -15,8 +40,22 @@ export function WorkoutHeader({
   onAiFeedbackClick?: () => void;
   viewDate?: string;
 }) {
-  const [elapsed, setElapsed] = useState(0);
-  const [timerRunning, setTimerRunning] = useState(false);
+  const [timer, setTimer] = useState<TimerState>(readTimer);
+  const [now, setNow] = useState(() => Date.now());
+  const timerRunning = timer.startedAt != null;
+  const elapsed = Math.floor(
+    (timer.accumulatedMs + (timer.startedAt ? now - timer.startedAt : 0)) / 1000,
+  );
+
+  const toggleTimer = () => {
+    const t = Date.now();
+    const next: TimerState = timer.startedAt
+      ? { accumulatedMs: timer.accumulatedMs + (t - timer.startedAt), startedAt: null }
+      : { accumulatedMs: timer.accumulatedMs, startedAt: t };
+    setNow(t);
+    setTimer(next);
+    writeTimer(next);
+  };
 
   const todayStr = localDateString();
   const isToday = !viewDate || viewDate === todayStr;
@@ -29,10 +68,13 @@ export function WorkoutHeader({
 
   useEffect(() => {
     if (!timerRunning) return;
-    const interval = setInterval(() => {
-      setElapsed((e) => e + 1);
-    }, TIMINGS.TIMER_INTERVAL_MS);
-    return () => clearInterval(interval);
+    const tick = () => setNow(Date.now());
+    const interval = setInterval(tick, TIMINGS.TIMER_INTERVAL_MS);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, [timerRunning]);
 
   const formatTime = (seconds: number) => {
@@ -57,7 +99,9 @@ export function WorkoutHeader({
           variant="ghost"
           size="icon"
           className={timerRunning ? "text-cyan" : "text-muted-foreground"}
-          onClick={() => setTimerRunning(!timerRunning)}
+          aria-label={timerRunning ? "Stop workout timer" : "Start workout timer"}
+          aria-pressed={timerRunning}
+          onClick={toggleTimer}
         >
           <Timer className="h-5 w-5" />
         </Button>
@@ -70,6 +114,7 @@ export function WorkoutHeader({
           variant="ghost"
           size="icon"
           className="text-muted-foreground"
+          aria-label="AI feedback"
           onClick={onAiFeedbackClick}
         >
           <Brain className="h-5 w-5" />
@@ -78,6 +123,7 @@ export function WorkoutHeader({
           variant="ghost"
           size="icon"
           className="text-muted-foreground"
+          aria-label="Choose date"
           onClick={onCalendarClick}
         >
           <Calendar className="h-5 w-5" />

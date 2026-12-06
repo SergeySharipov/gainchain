@@ -27,7 +27,7 @@ export function BottomNav() {
                 key={tab.href}
                 href={tab.href}
                 className={cn(
-                  "flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-center text-[10px] transition-all",
+                  "flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-center text-[11px] transition-all",
                   isActive
                     ? "text-cyan"
                     : "text-muted-foreground hover:text-foreground",

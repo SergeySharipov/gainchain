@@ -1,9 +1,9 @@
 "use client";
 
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   createContext,
   useContext,
-  useState,
   useCallback,
   type ReactNode,
 } from "react";
@@ -25,6 +25,8 @@ type WorkoutContextValue = {
   selectDate: (date: string) => void;
   session: WorkoutSessionWithDetails | null;
   isLoading: boolean;
+  isError: boolean;
+  refetch: () => void;
   getOrCreateSessionId: () => Promise<string>;
   handleAddExercise: (exerciseId: string) => Promise<void>;
   handleAddMultipleExercises: (exerciseIds: string[]) => Promise<void>;
@@ -39,10 +41,17 @@ type WorkoutContextValue = {
 const WorkoutContext = createContext<WorkoutContextValue | null>(null);
 
 export function WorkoutProvider({ children }: { children: ReactNode }) {
-  const [viewDate, setViewDate] = useState<string | undefined>(undefined);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const dateParam = searchParams.get("date");
+  const viewDate =
+    dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) && dateParam !== localDateString()
+      ? dateParam
+      : undefined;
   const effectiveDate = viewDate ?? localDateString();
 
-  const { data: session, isLoading, createSession } = useActiveSession(effectiveDate);
+  const { data: session, isLoading, isError, refetch, createSession } = useActiveSession(effectiveDate);
   const addExercise = useAddExercise();
   const addSet = useAddSet(session?.id);
   const updateSet = useUpdateSet(session?.id);
@@ -51,10 +60,13 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
   const replaceExercise = useReplaceExercise(session?.id);
   const reorderExercises = useReorderExercises(session?.id);
 
-  const selectDate = useCallback((date: string) => {
-    const todayStr = localDateString();
-    setViewDate(date === todayStr ? undefined : date);
-  }, []);
+  const selectDate = useCallback(
+    (date: string) => {
+      const isToday = date === localDateString();
+      router.push(isToday ? pathname : `${pathname}?date=${date}`);
+    },
+    [router, pathname],
+  );
 
   const getOrCreateSessionId = useCallback(async (): Promise<string> => {
     if (session?.id) return session.id;
@@ -112,6 +124,8 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
         selectDate,
         session: session ?? null,
         isLoading,
+        isError,
+        refetch,
         getOrCreateSessionId,
         handleAddExercise,
         handleAddMultipleExercises,

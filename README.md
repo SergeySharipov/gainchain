@@ -15,7 +15,7 @@ An AI-powered gym tracking PWA built with Next.js. Log workouts, track progress,
 - **Body measurements** — log custom measurement categories (weight, body fat, limb sizes, etc.) with trend charts.
 - **Auth** — email/password and Google OAuth sign-in, with email-based password reset.
 - **Onboarding** — guided setup flow for new users.
-- **PWA** — installable on mobile with offline support via a service worker.
+- **PWA** — installable on mobile. Requires a connection: there is no offline mode yet, and changes made without one are not saved.
 
 ## Tech stack
 

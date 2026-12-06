@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { Suspense, useState, useCallback } from "react";
 import { getCookie, setCookie, deleteCookie } from "@/lib/cookies";
 import { APP_COOKIES } from "@/constants";
 import {
@@ -35,6 +35,15 @@ import { AiGenerateSheet } from "@/components/workout/ai-generate-sheet";
 import { AiAutoPlanSheet } from "@/components/workout/ai-auto-plan-sheet";
 import { AiFeedbackSheet } from "@/components/workout/ai-feedback-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import type {
   ExerciseLogWithDetails,
   ExerciseSet,
@@ -83,6 +92,8 @@ function WorkoutPageContent() {
     selectDate,
     session,
     isLoading,
+    isError,
+    refetch,
     handleAddExercise,
     handleAddMultipleExercises,
     handleReplaceExercise,
@@ -107,6 +118,7 @@ function WorkoutPageContent() {
   const [targetSet, setTargetSet] = useState<ExerciseSet | null>(null);
   const [muscleFilter, setMuscleFilter] = useState<MuscleGroup | null>(null);
   const [replaceTarget, setReplaceTarget] = useState<ExerciseLogWithDetails | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<ExerciseLogWithDetails | null>(null);
 
   const pointerSensor = useSensor(PointerSensor, {
     activationConstraint: { distance: 8 },
@@ -161,6 +173,8 @@ function WorkoutPageContent() {
   const handleOpenAddSet = (exerciseLog: ExerciseLogWithDetails) => {
     setActiveExerciseLog(exerciseLog);
     setTargetSet(null);
+    addSet.reset();
+    updateSet.reset();
     setSetEntryOpen(true);
   };
 
@@ -170,6 +184,8 @@ function WorkoutPageContent() {
   ) => {
     setActiveExerciseLog(exerciseLog);
     setTargetSet(set);
+    updateSet.reset();
+    deleteSet.reset();
     setSetEntryOpen(true);
   };
 
@@ -256,6 +272,28 @@ function WorkoutPageContent() {
     );
   }
 
+  if (isError && !session) {
+    return (
+      <div className="flex flex-col items-center justify-center px-6 py-24 text-center">
+        <h2 className="text-lg font-semibold mb-1">Couldn&apos;t load this day</h2>
+        <p className="text-sm text-muted-foreground mb-6">
+          Your workout is safe. Check your connection and try again.
+        </p>
+        <Button
+          onClick={() => refetch()}
+          className="bg-cyan text-navy hover:bg-cyan/90 font-semibold"
+        >
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  const saveError =
+    (addSet.error ?? updateSet.error ?? deleteSet.error) != null
+      ? "Not saved. Check your connection and try again."
+      : null;
+
   return (
     <>
       <WorkoutHeader
@@ -271,6 +309,15 @@ function WorkoutPageContent() {
           onChange={setMuscleFilter}
           activeMuscleGroups={activeMuscleGroups}
         />
+      )}
+
+      {deleteExercise.isError && (
+        <p
+          role="alert"
+          className="mx-4 mb-2 rounded-lg border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-400"
+        >
+          Couldn&apos;t remove the exercise. Check your connection and try again.
+        </p>
       )}
 
       <div className="px-4 space-y-3 pb-4">
@@ -325,7 +372,7 @@ function WorkoutPageContent() {
                   onAddPlannedSet={() => handleOpenAddSet(log)}
                   onCompleteSet={(set) => handleOpenEditSet(log, set)}
                   onCompleteAllSets={() => handleCompleteAllSets(log)}
-                  onDelete={() => deleteExercise.mutate(log.id)}
+                  onDelete={() => setRemoveTarget(log)}
                   onReplace={() => setReplaceTarget(log)}
                   isSelected={selectedExerciseLogId === log.id}
                   onSelect={() => handleSelectExercise(log.id)}
@@ -375,8 +422,42 @@ function WorkoutPageContent() {
         isPending={addSet.isPending || updateSet.isPending}
         isDeleting={deleteSet.isPending}
         isFutureDay={!!viewDate && viewDate > localDateString()}
+        error={saveError}
         viewDate={viewDate}
       />
+
+      <Dialog
+        open={!!removeTarget}
+        onOpenChange={(o) => !o && setRemoveTarget(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remove {removeTarget?.exercise.name}?</DialogTitle>
+            <DialogDescription>
+              {removeTarget && removeTarget.sets.length > 0
+                ? `This deletes the exercise and its ${removeTarget.sets.length} ${removeTarget.sets.length === 1 ? "set" : "sets"} from this day. It can't be undone.`
+                : "This removes the exercise from this day."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setRemoveTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (removeTarget) {
+                  deleteExercise.reset();
+                  deleteExercise.mutate(removeTarget.id);
+                }
+                setRemoveTarget(null);
+              }}
+            >
+              Remove
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ExercisePickerSheet
         open={!!replaceTarget}
@@ -411,8 +492,10 @@ function WorkoutPageContent() {
 
 export default function WorkoutPage() {
   return (
-    <WorkoutProvider>
-      <WorkoutPageContent />
-    </WorkoutProvider>
+    <Suspense fallback={null}>
+      <WorkoutProvider>
+        <WorkoutPageContent />
+      </WorkoutProvider>
+    </Suspense>
   );
 }

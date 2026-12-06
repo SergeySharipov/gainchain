@@ -35,6 +35,7 @@ type BodyProps = {
   isPending: boolean;
   isDeleting?: boolean;
   isFutureDay: boolean;
+  error?: string | null;
 };
 
 function SetEntryBody({
@@ -46,6 +47,7 @@ function SetEntryBody({
   isPending,
   isDeleting,
   isFutureDay,
+  error,
 }: BodyProps) {
   const isEditMode = targetSet != null;
   const timeBased = exerciseLog.exercise.isTimeBased ?? false;
@@ -79,23 +81,30 @@ function SetEntryBody({
       <div className="flex items-center justify-between">
         <span className="text-sm text-muted-foreground w-12">LB</span>
         <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-10 w-10 rounded-full border-glass-border"
-            onClick={() => setWeight(Math.max(0, weight - 1))}
-          >
-            <Minus className="h-4 w-4" />
-          </Button>
           <input
             value={weight}
-            onChange={(e) => setWeight(Number(e.target.value))}
+            inputMode="decimal"
+            aria-label="Weight in pounds"
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              if (!Number.isNaN(n)) setWeight(n);
+            }}
             className="w-20 text-center font-mono text-2xl font-bold bg-transparent border-b border-cyan/30 focus:border-cyan outline-none"
           />
           <Button
             variant="outline"
             size="icon"
             className="h-10 w-10 rounded-full border-glass-border"
+            aria-label="Decrease weight"
+            onClick={() => setWeight(Math.max(0, weight - 1))}
+          >
+            <Minus className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-10 w-10 rounded-full border-glass-border"
+            aria-label="Increase weight"
             onClick={() => setWeight(weight + 1)}
           >
             <Plus className="h-4 w-4" />
@@ -108,25 +117,32 @@ function SetEntryBody({
           {timeBased ? "SEC" : "REP"}
         </span>
         <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-10 w-10 rounded-full border-glass-border"
-            onClick={() =>
-              setReps(Math.max(timeBased ? 5 : 1, reps - (timeBased ? 5 : 1)))
-            }
-          >
-            <Minus className="h-4 w-4" />
-          </Button>
           <input
             value={reps}
-            onChange={(e) => setReps(Number(e.target.value))}
+            inputMode="numeric"
+            aria-label={timeBased ? "Seconds" : "Reps"}
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              if (!Number.isNaN(n)) setReps(n);
+            }}
             className="w-20 text-center font-mono text-2xl font-bold bg-transparent border-b border-cyan/30 focus:border-cyan outline-none"
           />
           <Button
             variant="outline"
             size="icon"
             className="h-10 w-10 rounded-full border-glass-border"
+            aria-label={timeBased ? "Decrease seconds" : "Decrease reps"}
+            onClick={() =>
+              setReps(Math.max(timeBased ? 5 : 1, reps - (timeBased ? 5 : 1)))
+            }
+          >
+            <Minus className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-10 w-10 rounded-full border-glass-border"
+            aria-label={timeBased ? "Increase seconds" : "Increase reps"}
             onClick={() => setReps(reps + (timeBased ? 5 : 1))}
           >
             <Plus className="h-4 w-4" />
@@ -145,7 +161,7 @@ function SetEntryBody({
               className={cn(
                 "px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all",
                 difficulty === d.value
-                  ? `${d.color} text-white`
+                  ? `${d.color} text-navy`
                   : "bg-white/[0.05] text-muted-foreground hover:text-foreground",
               )}
             >
@@ -153,6 +169,12 @@ function SetEntryBody({
             </button>
           ))}
         </div>
+      )}
+
+      {error && (
+        <p role="alert" className="text-sm text-red-400 text-center">
+          {error}
+        </p>
       )}
 
       <div className="flex flex-col gap-6 pt-2">
@@ -165,7 +187,7 @@ function SetEntryBody({
             CANCEL
           </Button>
           <Button
-            className="flex-1 bg-cyan text-white hover:bg-cyan/90 font-bold disabled:opacity-40"
+            className="flex-1 bg-cyan text-navy hover:bg-cyan/90 font-bold disabled:opacity-40"
             onClick={() => handleSave(!difficulty)}
             disabled={isPending}
           >
@@ -204,6 +226,7 @@ export function SetEntrySheet({
   isPending,
   isDeleting,
   isFutureDay = false,
+  error,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -219,6 +242,7 @@ export function SetEntrySheet({
   isPending: boolean;
   isDeleting?: boolean;
   isFutureDay?: boolean;
+  error?: string | null;
   viewDate?: string;
 }) {
   const isEditMode = targetSet != null;
@@ -228,7 +252,9 @@ export function SetEntrySheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom">
+      <SheetContent
+        side="bottom"
+      >
         <SheetHeader className="pb-4">
           <SheetTitle className="text-foreground flex items-center gap-2">
             <YoutubeThumbnail
@@ -259,6 +285,7 @@ export function SetEntrySheet({
             isPending={isPending}
             isDeleting={isDeleting}
             isFutureDay={isFutureDay}
+            error={error}
           />
         )}
       </SheetContent>
