@@ -19,7 +19,7 @@ export function VideoSheet({
   if (!videoId) return null;
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="rounded-t-2xl pb-safe">
+      <SheetContent side="bottom" className="pb-safe">
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
         </SheetHeader>

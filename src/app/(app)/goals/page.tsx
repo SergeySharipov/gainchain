@@ -491,7 +491,7 @@ function AddGoalSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="bg-navy-light border-glass-border rounded-t-2xl pb-safe max-h-[90vh] flex flex-col overflow-hidden"
+        className="pb-safe max-h-[90vh] flex flex-col overflow-hidden"
       >
         <SheetHeader>
           <SheetTitle>{editGoal ? "Edit Goal" : "New Goal"}</SheetTitle>

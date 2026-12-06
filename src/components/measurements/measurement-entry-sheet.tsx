@@ -125,7 +125,7 @@ export function MeasurementEntrySheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="bg-navy-light border-glass-border rounded-t-2xl pb-safe"
+        className="pb-safe"
       >
         <SheetHeader>
           <SheetTitle>

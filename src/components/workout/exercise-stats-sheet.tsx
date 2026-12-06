@@ -108,7 +108,7 @@ export function ExerciseStatsSheet({ exerciseId, exerciseName, open, onOpenChang
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="bg-navy-light border-glass-border rounded-t-2xl max-h-[90dvh] overflow-y-auto pb-8">
+      <SheetContent side="bottom" className="max-h-[90dvh] overflow-y-auto pb-8">
         <SheetHeader className="pb-0">
           <SheetTitle>{exerciseName}</SheetTitle>
         </SheetHeader>

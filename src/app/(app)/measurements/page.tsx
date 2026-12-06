@@ -243,7 +243,7 @@ export default function MeasurementsPage() {
       >
         <SheetContent
           side="bottom"
-          className="bg-navy-light border-glass-border rounded-t-2xl pb-safe max-h-[80vh] flex flex-col overflow-hidden"
+          className="pb-safe max-h-[80vh] flex flex-col overflow-hidden"
         >
           <SheetHeader>
             <SheetTitle>{dialogCategory?.label} entries</SheetTitle>

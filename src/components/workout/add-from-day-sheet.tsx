@@ -181,7 +181,7 @@ export function AddFromDaySheet({
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent
         side="bottom"
-        className="bg-navy-light border-glass-border rounded-t-2xl h-[80vh]"
+        className="h-[80vh]"
       >
         <SheetHeader>
           <SheetTitle className="text-foreground">

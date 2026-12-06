@@ -68,7 +68,7 @@ export function MeasurementCategorySheet({ open, onOpenChange, editCategory }: P
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="bg-navy-light border-glass-border rounded-t-2xl pb-safe">
+      <SheetContent side="bottom" className="pb-safe">
         <SheetHeader>
           <SheetTitle>{isEditing ? "Edit" : "New"} Category</SheetTitle>
         </SheetHeader>

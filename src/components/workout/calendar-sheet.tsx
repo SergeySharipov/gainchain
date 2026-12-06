@@ -39,7 +39,6 @@ export function CalendarSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="bg-navy-light border-glass-border rounded-t-2xl"
       >
         <SheetHeader>
           <div className="relative flex items-center">

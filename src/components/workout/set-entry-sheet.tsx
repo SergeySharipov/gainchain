@@ -228,10 +228,7 @@ export function SetEntrySheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        className="bg-navy-light border-glass-border rounded-t-2xl"
-      >
+      <SheetContent side="bottom">
         <SheetHeader className="pb-4">
           <SheetTitle className="text-foreground flex items-center gap-2">
             <YoutubeThumbnail

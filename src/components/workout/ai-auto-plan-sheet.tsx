@@ -102,7 +102,6 @@ export function AiAutoPlanSheet({
     <Sheet open={open} onOpenChange={handleClose}>
       <SheetContent
         side="bottom"
-        className="bg-navy-light border-glass-border rounded-t-2xl"
       >
         <SheetHeader>
           <SheetTitle className="text-foreground flex items-center gap-2">

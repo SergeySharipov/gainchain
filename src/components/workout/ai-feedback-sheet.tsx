@@ -121,7 +121,7 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="bg-navy-light border-glass-border rounded-t-2xl pb-safe max-h-[85vh] flex flex-col overflow-hidden"
+        className="pb-safe max-h-[85vh] flex flex-col overflow-hidden"
       >
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
