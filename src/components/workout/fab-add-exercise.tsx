@@ -47,7 +47,7 @@ export function FabAddExercise({
         />
       )}
 
-      <div className="pointer-events-none fixed inset-x-3 bottom-24 z-40">
+      <div className="pointer-events-none fixed inset-x-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-40">
         <div className="pointer-events-auto mx-auto flex max-w-[480px] flex-col items-end gap-3">
           {open && (
             <>
@@ -110,12 +110,12 @@ export function FabAddExercise({
             aria-label={open ? "Close add menu" : "Add exercise"}
             aria-expanded={open}
             className={cn(
-              "w-14 h-14 rounded-full bg-cyan text-navy shadow-lg shadow-cyan/20 flex items-center justify-center hover:bg-cyan/90 transition-all active:scale-95",
+              "w-12 h-12 rounded-full bg-cyan text-navy shadow-lg shadow-cyan/20 flex items-center justify-center hover:bg-cyan/90 transition-all active:scale-95",
               open && "rotate-45",
             )}
             style={{ transition: "transform 0.2s, background-color 0.15s" }}
           >
-            <Plus className="h-6 w-6" strokeWidth={3} />
+            <Plus className="h-5 w-5" strokeWidth={3} />
           </button>
         </div>
       </div>

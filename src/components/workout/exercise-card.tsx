@@ -100,7 +100,7 @@ export function ExerciseCard({
         ref={sortableProps?.setNodeRef}
         style={sortableProps?.style}
         className={cn(
-          "glass rounded-xl p-2 space-y-2 transition-all",
+          "glass rounded-xl p-2 space-y-1.5 transition-all",
           isSelected ? `ring-2 ${config.ringColor}` : "ring-1 ring-transparent",
           sortableProps?.isDragging && "opacity-50 z-50",
         )}
@@ -183,51 +183,44 @@ export function ExerciseCard({
           </DropdownMenu>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap text-xs font-normal text-muted-foreground px-1">
-          {previous && (
-            <>
-              <span>
-                Last:{" "}
-                <span className="font-mono text-white">
-                  {formatDateOnly(previous.date, {
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </span>{" "}
-                (
-                {previous.daysAgo === 0
-                  ? "today"
-                  : previous.daysAgo === 1
-                  ? "yesterday"
-                  : `${previous.daysAgo}d ago`}
-                )
-              </span>
-            </>
-          )}
-          <span>
-            Sets:{" "}
-            <span className="font-mono text-white">
-              {curr.count}
+        <div className="flex items-baseline justify-between gap-2 px-1 text-xs text-muted-foreground tabular-nums">
+          <div className="flex items-baseline gap-3 flex-wrap">
+            <span>
+              <span className="font-mono text-sm font-semibold text-white">
+                {curr.count}
+              </span>{" "}
+              sets
               <StatDiff current={curr.count} previous={prev?.count} />
             </span>
-          </span>
-          <span>
-            LB:{" "}
-            <span className="font-mono text-white">
-              {Math.round(curr.volume)}
+            <span>
+              <span className="font-mono text-sm font-semibold text-white">
+                {curr.reps}
+              </span>{" "}
+              reps
+              <StatDiff current={curr.reps} previous={prev?.reps} />
+            </span>
+            <span>
+              <span className="font-mono text-sm font-semibold text-white">
+                {Math.round(curr.volume).toLocaleString()}
+              </span>{" "}
+              lb
               <StatDiff
                 current={Math.round(curr.volume)}
                 previous={prev ? Math.round(prev.volume) : undefined}
               />
             </span>
-          </span>
-          <span>
-            REP:{" "}
-            <span className="font-mono text-white">
-              {curr.reps}
-              <StatDiff current={curr.reps} previous={prev?.reps} />
+          </div>
+          {previous && (
+            <span className="text-[11px] text-muted-foreground/70 whitespace-nowrap">
+              {formatDateOnly(previous.date, { month: "short", day: "numeric" })}
+              {" · "}
+              {previous.daysAgo === 0
+                ? "today"
+                : previous.daysAgo === 1
+                ? "yesterday"
+                : `${previous.daysAgo}d ago`}
             </span>
-          </span>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-2">

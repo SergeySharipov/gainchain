@@ -17,7 +17,7 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 p-3">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <div className="mx-auto max-w-[480px] glass border border-glass-border rounded-3xl p-2">
         <div className="grid grid-cols-5 gap-1">
           {tabs.map((tab) => {

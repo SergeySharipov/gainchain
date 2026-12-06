@@ -23,10 +23,10 @@ export function MuscleGroupTabs({
             key={group}
             onClick={() => onChange(isActive ? null : group)}
             className={cn(
-              "px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all",
+              "px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap transition-all",
               isActive
                 ? `${config.bgColor} text-white`
-                : `${config.color} bg-transparent border border-current opacity-70 hover:opacity-100`
+                : `${config.color} bg-current/10 border border-current/25 hover:bg-current/20`
             )}
           >
             {config.label}
