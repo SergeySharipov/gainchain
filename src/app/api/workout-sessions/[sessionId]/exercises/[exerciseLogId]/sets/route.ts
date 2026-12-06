@@ -29,12 +29,26 @@ export async function POST(
   const { error, userId } = await requireAuth();
   if (error) return error;
   const { sessionId, exerciseLogId } = await params;
-  const { weight, reps, difficulty } = await req.json();
+  const { weight, reps, difficulty, setNumber, timestamp } = await req.json();
 
   const exerciseLog = await verifyOwnership(userId!, sessionId, exerciseLogId);
   if (!exerciseLog) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+
+  // Restoring a deleted set: reuse its slot when still free so order is kept.
+  const wantedNumber =
+    Number.isInteger(setNumber) && setNumber > 0 ? setNumber : null;
+  const slotTaken =
+    wantedNumber != null &&
+    (await prisma.exerciseSet.findFirst({
+      where: { exerciseLogId, setNumber: wantedNumber },
+      select: { id: true },
+    })) != null;
+  const restoredTimestamp =
+    typeof timestamp === "string" && !Number.isNaN(Date.parse(timestamp))
+      ? new Date(timestamp)
+      : new Date();
 
   const maxSet = await prisma.exerciseSet.findFirst({
     where: { exerciseLogId },
@@ -45,12 +59,15 @@ export async function POST(
   const set = await prisma.exerciseSet.create({
     data: {
       exerciseLogId,
-      setNumber: (maxSet?.setNumber ?? 0) + 1,
+      setNumber:
+        wantedNumber != null && !slotTaken
+          ? wantedNumber
+          : (maxSet?.setNumber ?? 0) + 1,
       weight,
       reps,
       difficulty: difficulty ?? null,
       completed: !!difficulty,
-      timestamp: new Date(),
+      timestamp: restoredTimestamp,
     },
   });
   return NextResponse.json(set, { status: 201 });

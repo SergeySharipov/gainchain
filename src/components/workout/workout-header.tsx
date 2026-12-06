@@ -131,7 +131,7 @@ export function WorkoutHeader({
                 restDuration ? "text-cyan" : "text-muted-foreground",
               )}
             >
-              <Hourglass className="h-5 w-5" />
+              <Hourglass className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {REST_DURATIONS.map((sec) => (

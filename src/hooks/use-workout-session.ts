@@ -101,17 +101,22 @@ export function useAddSet(sessionId: string | undefined) {
       weight,
       reps,
       difficulty,
+      setNumber,
+      timestamp,
     }: {
       exerciseLogId: string;
       weight: number;
       reps: number;
       difficulty?: string | null;
+      /** Set when restoring a deleted set to keep its position. */
+      setNumber?: number;
+      timestamp?: string;
     }) =>
       apiFetch(
         `/api/workout-sessions/${sessionId}/exercises/${exerciseLogId}/sets`,
         {
           method: "POST",
-          body: JSON.stringify({ weight, reps, difficulty }),
+          body: JSON.stringify({ weight, reps, difficulty, setNumber, timestamp }),
         },
       ),
     onSuccess: (_, variables) => {
@@ -178,6 +183,7 @@ export function useDeleteSet(sessionId: string | undefined) {
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
+      queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
     },
   });
 }

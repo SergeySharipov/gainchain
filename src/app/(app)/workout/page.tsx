@@ -27,6 +27,7 @@ import { SessionSummary } from "@/components/workout/session-summary";
 import { MuscleGroupTabs } from "@/components/workout/muscle-group-tabs";
 import { ExerciseCard } from "@/components/workout/exercise-card";
 import { FabAddExercise } from "@/components/workout/fab-add-exercise";
+import { UndoToast } from "@/components/workout/undo-toast";
 import { RestTimer } from "@/components/workout/rest-timer";
 import { useRestTimer } from "@/hooks/use-rest-timer";
 import { ExercisePickerSheet } from "@/components/workout/exercise-picker-sheet";
@@ -107,6 +108,11 @@ function WorkoutPageContent() {
   } = useWorkout();
   const setAttended = useSetAttended();
   const rest = useRestTimer();
+  const [undoDelete, setUndoDelete] = useState<{
+    exerciseLogId: string;
+    set: ExerciseSet;
+  } | null>(null);
+  const dismissUndo = useCallback(() => setUndoDelete(null), []);
   const isToday = !viewDate || viewDate === localDateString();
   const attendedDate = viewDate ?? localDateString();
 
@@ -252,11 +258,15 @@ function WorkoutPageContent() {
   const handleDeleteSet = useCallback(
     async (setId: string) => {
       if (!activeExerciseLog) return;
+      const removed = activeExerciseLog.sets.find((s) => s.id === setId);
       try {
         await deleteSet.mutateAsync({
           exerciseLogId: activeExerciseLog.id,
           setId,
         });
+        if (removed) {
+          setUndoDelete({ exerciseLogId: activeExerciseLog.id, set: removed });
+        }
         setSetEntryOpen(false);
         setTargetSet(null);
       } catch {
@@ -265,6 +275,24 @@ function WorkoutPageContent() {
     },
     [deleteSet, activeExerciseLog]
   );
+
+  const handleUndoDelete = async () => {
+    if (!undoDelete) return;
+    const { exerciseLogId, set } = undoDelete;
+    setUndoDelete(null);
+    try {
+      await addSet.mutateAsync({
+        exerciseLogId,
+        weight: set.weight ?? 0,
+        reps: set.reps ?? 0,
+        difficulty: set.completed ? set.difficulty : null,
+        setNumber: set.setNumber,
+        timestamp: new Date(set.timestamp).toISOString(),
+      });
+    } catch {
+      // Error is handled by the global mutation error handler.
+    }
+  };
 
   if (isLoading) {
     return (
@@ -390,6 +418,14 @@ function WorkoutPageContent() {
         )}
       </div>
 
+      {undoDelete && (
+        <UndoToast
+          key={undoDelete.set.id}
+          message="Set deleted"
+          onUndo={handleUndoDelete}
+          onDismiss={dismissUndo}
+        />
+      )}
       {rest.running && (
         <RestTimer
           remaining={rest.remaining}
