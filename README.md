@@ -81,3 +81,10 @@ Open [http://localhost:3000](http://localhost:3000).
 1. Add an entry to the exercise list in `prisma/seed.ts`, e.g. `{ name: "Lat Pull Down", muscleGroup: "BACK", ...yt("<youtube-id>") }`. `muscleGroup` must be a value of the `MuscleGroup` enum in `prisma/schema.prisma`; add `isTimeBased: true` for timed exercises.
 2. Run `npm run db:seed` to sync the list into the database: new exercises are created, existing ones are updated, and exercises no longer in the list are deleted unless logs reference them. Names are unique per muscle group.
 3. To log past workouts in bulk, see the `prisma/import-*.ts` scripts for examples. Run them with `npx tsx --env-file=.env <script>`.
+4. Imported sets must be `completed: true` **and** `difficulty: "NORMAL"` (or another difficulty). See below.
+
+## Set completion rule
+
+A set is **completed** only if it has a difficulty (`WARMUP`, `EASY`, `NORMAL` or `HARD`); a set with no difficulty is **planned**. The sets API enforces this (`completed = !!difficulty`), and the set sheet saves a set with no difficulty pill selected as planned. Volume, PRs, pacing, the rest timer and the AI planner all read `completed`.
+
+Because of this, anything that writes sets directly (import scripts, migrations, one-off SQL) must set a difficulty on completed sets, usually `NORMAL`. A completed set with no difficulty looks unrated in the sheet, and editing it silently turns it back into a planned set. Migration `20261206020000_backfill_normal_difficulty` set `NORMAL` on all existing completed sets that lacked one.
