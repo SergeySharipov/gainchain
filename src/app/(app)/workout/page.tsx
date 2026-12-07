@@ -1,7 +1,7 @@
 "use client";
 
 import { Flag } from "lucide-react";
-import { Suspense, useState, useCallback } from "react";
+import { Suspense, useState, useCallback, useRef } from "react";
 import { getCookie, setCookie, deleteCookie } from "@/lib/cookies";
 import { APP_COOKIES } from "@/constants";
 import {
@@ -22,7 +22,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { WorkoutProvider, useWorkout } from "@/context/workout-context";
 import { useSetAttended } from "@/hooks/use-workout-session";
-import { localDateString } from "@/lib/date";
+import { localDateString, parseDateOnlyLocal } from "@/lib/date";
 import { WorkoutHeader } from "@/components/workout/workout-header";
 import { SessionSummary } from "@/components/workout/session-summary";
 import { MuscleGroupTabs } from "@/components/workout/muscle-group-tabs";
@@ -117,6 +117,30 @@ function WorkoutPageContent() {
   const dismissUndo = useCallback(() => setUndoDelete(null), []);
   const isToday = !viewDate || viewDate === localDateString();
   const attendedDate = viewDate ?? localDateString();
+
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const shiftDay = useCallback(
+    (delta: number) => {
+      const d = parseDateOnlyLocal(viewDate ?? localDateString());
+      d.setDate(d.getDate() + delta);
+      selectDate(localDateString(d));
+    },
+    [viewDate, selectDate]
+  );
+  const onSwipeStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    swipeStart.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+  };
+  const onSwipeEnd = (e: React.TouchEvent) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    shiftDay(dx < 0 ? -1 : 1); // swipe left → previous day, right → next
+  };
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [fromDayOpen, setFromDayOpen] = useState(false);
@@ -358,7 +382,11 @@ function WorkoutPageContent() {
         </p>
       )}
 
-      <div className="px-4 space-y-3 pb-4">
+      <div
+        className="px-4 space-y-3 pb-4 min-h-[50vh]"
+        onTouchStart={onSwipeStart}
+        onTouchEnd={onSwipeEnd}
+      >
         {!session || session.exerciseLogs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <div className="text-4xl mb-4">🏋️</div>

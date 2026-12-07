@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCalendar } from "@/hooks/use-calendar";
@@ -94,8 +94,26 @@ export function CalendarGrid({
     }
   };
 
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    swipeStart.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    // swipe left → previous month, right → next
+    if (dx < 0) prevMonth();
+    else nextMonth();
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {/* Month Navigation */}
       <div className="flex items-center justify-between px-2">
         <Button variant="ghost" size="icon" onClick={prevMonth}>
