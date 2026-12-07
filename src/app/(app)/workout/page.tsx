@@ -1,5 +1,6 @@
 "use client";
 
+import { Flag } from "lucide-react";
 import { Suspense, useState, useCallback } from "react";
 import { getCookie, setCookie, deleteCookie } from "@/lib/cookies";
 import { APP_COOKIES } from "@/constants";
@@ -27,6 +28,7 @@ import { SessionSummary } from "@/components/workout/session-summary";
 import { MuscleGroupTabs } from "@/components/workout/muscle-group-tabs";
 import { ExerciseCard } from "@/components/workout/exercise-card";
 import { FabAddExercise } from "@/components/workout/fab-add-exercise";
+import { WorkoutCompleteSheet } from "@/components/workout/workout-complete-sheet";
 import { UndoToast } from "@/components/workout/undo-toast";
 import { RestTimer } from "@/components/workout/rest-timer";
 import { useRestTimer } from "@/hooks/use-rest-timer";
@@ -123,6 +125,7 @@ function WorkoutPageContent() {
   const [setEntryOpen, setSetEntryOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [completeOpen, setCompleteOpen] = useState(false);
   const [activeExerciseLog, setActiveExerciseLog] =
     useState<ExerciseLogWithDetails | null>(null);
   const [targetSet, setTargetSet] = useState<ExerciseSet | null>(null);
@@ -416,6 +419,20 @@ function WorkoutPageContent() {
             </SortableContext>
           </DndContext>
         )}
+
+        {session?.exerciseLogs.some((l) => l.sets.some((s) => s.completed)) && (
+          <Button
+            variant="outline"
+            className="w-full border-cyan/40 text-cyan hover:bg-cyan/10"
+            onClick={() => {
+              rest.stop();
+              setCompleteOpen(true);
+            }}
+          >
+            <Flag className="mr-1.5 h-4 w-4" />
+            Finish workout
+          </Button>
+        )}
       </div>
 
       {undoDelete && (
@@ -435,6 +452,11 @@ function WorkoutPageContent() {
           onStop={rest.stop}
         />
       )}
+      <WorkoutCompleteSheet
+        session={session ?? null}
+        open={completeOpen}
+        onOpenChange={setCompleteOpen}
+      />
       <FabAddExercise
         onFromList={() => setPickerOpen(true)}
         onFromDay={() => setFromDayOpen(true)}

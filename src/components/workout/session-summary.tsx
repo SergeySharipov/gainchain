@@ -2,7 +2,7 @@
 
 import type { WorkoutSessionWithDetails } from "@/types";
 
-function fmtDuration(ms: number) {
+export function fmtDuration(ms: number) {
   const total = Math.max(0, Math.round(ms / 1000));
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
@@ -18,7 +18,7 @@ function average(values: number[]) {
 }
 
 /** Pacing derived from completed-set timestamps; null when too little data. */
-function computePacing(session: WorkoutSessionWithDetails) {
+export function computePacing(session: WorkoutSessionWithDetails) {
   const sets = session.exerciseLogs
     .flatMap((log) =>
       log.sets

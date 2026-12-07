@@ -1,0 +1,251 @@
+"use client";
+
+import { useState } from "react";
+import { Check, Copy, Trophy } from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
+import { formatDateOnly } from "@/lib/date";
+import { useSessionSummary } from "@/hooks/use-workout-session";
+import { computePacing, fmtDuration } from "./session-summary";
+import type { WorkoutSessionWithDetails } from "@/types";
+
+const lb = (n: number) => Math.round(n).toLocaleString();
+
+export function WorkoutCompleteSheet({
+  session,
+  open,
+  onOpenChange,
+}: {
+  session: WorkoutSessionWithDetails | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { data: summary } = useSessionSummary(session?.id, open);
+  const [copied, setCopied] = useState(false);
+
+  if (!session) return null;
+
+  const rows = session.exerciseLogs
+    .map((log) => {
+      const done = log.sets.filter((s) => s.completed);
+      const volume = done.reduce(
+        (a, s) => a + (s.weight ?? 0) * (s.reps ?? 0),
+        0,
+      );
+      const top = done.reduce<(typeof done)[number] | null>(
+        (best, s) => (!best || (s.weight ?? 0) > (best.weight ?? 0) ? s : best),
+        null,
+      );
+      return {
+        log,
+        sets: done.length,
+        reps: done.reduce((a, s) => a + (s.reps ?? 0), 0),
+        volume,
+        top,
+      };
+    })
+    .filter((r) => r.sets > 0);
+
+  const totals = rows.reduce(
+    (a, r) => ({
+      sets: a.sets + r.sets,
+      reps: a.reps + r.reps,
+      volume: a.volume + r.volume,
+    }),
+    { sets: 0, reps: 0, volume: 0 },
+  );
+  const pacing = computePacing(session);
+  const groups = Array.from(
+    new Set(rows.map((r) => r.log.exercise.muscleGroup)),
+  );
+  const prs = summary?.prs ?? [];
+  const dateLabel = formatDateOnly(
+    new Date(session.date).toISOString().slice(0, 10),
+    { weekday: "short", month: "short", day: "numeric" },
+  );
+
+  const copyText = () => {
+    const lines = [
+      `Workout · ${dateLabel}`,
+      `${rows.length} exercises · ${totals.sets} sets · ${totals.reps} reps · ${lb(totals.volume)} lb` +
+        (pacing ? ` · ${fmtDuration(pacing.elapsed)}` : ""),
+      "",
+      ...rows.map(
+        (r) =>
+          `${r.log.exercise.name}: ${r.sets} sets` +
+          (r.top?.weight
+            ? `, top ${r.top.weight} lb × ${r.top.reps ?? 0}`
+            : ""),
+      ),
+      ...(prs.length
+        ? [
+            "",
+            "PRs: " +
+              prs.map((p) => `${p.exerciseName} ${p.weight} lb`).join(", "),
+          ]
+        : []),
+    ];
+    navigator.clipboard
+      ?.writeText(lines.join("\n"))
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => {});
+  };
+
+  const tiles = [
+    { label: "Duration", value: pacing ? fmtDuration(pacing.elapsed) : "—" },
+    { label: "Volume", value: `${lb(totals.volume)} lb` },
+    { label: "Sets", value: String(totals.sets) },
+    { label: "Reps", value: String(totals.reps) },
+  ];
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="bottom"
+        className="pb-safe max-h-[85vh] flex flex-col overflow-hidden"
+      >
+        <SheetHeader>
+          <SheetTitle>Workout complete</SheetTitle>
+          <p className="text-xs text-muted-foreground">{dateLabel}</p>
+        </SheetHeader>
+
+        <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-2">
+          {rows.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              No completed sets yet. Complete a set to see your summary.
+            </p>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-2">
+                {tiles.map((t) => (
+                  <div key={t.label} className="glass rounded-xl px-3 py-2.5">
+                    <div className="font-mono text-xl font-bold tabular-nums">
+                      {t.value}
+                    </div>
+                    <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                      {t.label}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {pacing &&
+                (pacing.avgSet != null || pacing.avgExercise != null) && (
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {pacing.avgSet != null && (
+                      <>
+                        <span className="font-semibold text-foreground">
+                          {fmtDuration(pacing.avgSet)}
+                        </span>{" "}
+                        avg between sets
+                      </>
+                    )}
+                    {pacing.avgSet != null &&
+                      pacing.avgExercise != null &&
+                      " · "}
+                    {pacing.avgExercise != null && (
+                      <>
+                        <span className="font-semibold text-foreground">
+                          {fmtDuration(pacing.avgExercise)}
+                        </span>{" "}
+                        avg between exercises
+                      </>
+                    )}
+                  </p>
+                )}
+
+              <div className="flex flex-wrap gap-1.5">
+                {groups.map((g) => {
+                  const c = MUSCLE_GROUP_CONFIG[g];
+                  return (
+                    <span
+                      key={g}
+                      className={`${c.color} rounded-full border border-current/25 bg-current/10 px-2.5 py-0.5 text-[11px] font-semibold`}
+                    >
+                      {c.label}
+                    </span>
+                  );
+                })}
+              </div>
+
+              {prs.length > 0 && (
+                <section aria-label="Personal records">
+                  <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-amber-400">
+                    <Trophy className="h-4 w-4" />
+                    {prs.length === 1 ? "New PR" : `${prs.length} new PRs`}
+                  </h3>
+                  <ul className="space-y-1">
+                    {prs.map((p) => (
+                      <li
+                        key={p.exerciseId}
+                        className="flex items-baseline justify-between text-sm"
+                      >
+                        <span>{p.exerciseName}</span>
+                        <span className="font-mono tabular-nums">
+                          <span className="font-bold">{p.weight} lb</span>{" "}
+                          <span className="text-xs text-green-400">
+                            +
+                            {Math.round((p.weight - p.previousWeight) * 10) /
+                              10}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              <section aria-label="Exercises">
+                <h3 className="mb-1.5 text-sm font-semibold">Exercises</h3>
+                <ul className="divide-y divide-glass-border">
+                  {rows.map((r) => (
+                    <li key={r.log.id} className="py-2">
+                      <div className="text-sm font-medium">
+                        {r.log.exercise.name}
+                      </div>
+                      <div className="font-mono text-xs text-muted-foreground tabular-nums">
+                        {r.sets} sets
+                        {r.top?.weight
+                          ? ` · top ${r.top.weight} lb × ${r.top.reps ?? 0}`
+                          : ""}
+                        {r.volume > 0 ? ` · ${lb(r.volume)} lb` : ""}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </>
+          )}
+        </div>
+
+        <div className="flex gap-2 px-4 pt-2">
+          {rows.length > 0 && (
+            <Button variant="outline" className="flex-1" onClick={copyText}>
+              {copied ? (
+                <Check className="mr-1.5 h-4 w-4" />
+              ) : (
+                <Copy className="mr-1.5 h-4 w-4" />
+              )}
+              {copied ? "Copied" : "Copy"}
+            </Button>
+          )}
+          <Button
+            className="flex-1 bg-cyan font-semibold text-navy hover:bg-cyan/90"
+            onClick={() => onOpenChange(false)}
+          >
+            Done
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

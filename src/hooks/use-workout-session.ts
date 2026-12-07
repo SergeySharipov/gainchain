@@ -23,6 +23,26 @@ export function usePreviousSets(exerciseId: string, beforeDate?: string) {
   });
 }
 
+export type SessionPr = {
+  exerciseId: string;
+  exerciseName: string;
+  weight: number;
+  previousWeight: number;
+};
+
+export function useSessionSummary(
+  sessionId: string | undefined,
+  enabled: boolean,
+) {
+  return useQuery<{ prs: SessionPr[] }>({
+    queryKey: ["workout-session-summary", sessionId],
+    queryFn: () => apiFetch(`/api/workout-sessions/${sessionId}/summary`),
+    enabled: enabled && !!sessionId,
+    // Sets change while logging; always refetch when the sheet opens.
+    staleTime: 0,
+  });
+}
+
 const SESSION_BASE = "workout-session";
 const CALENDAR_BASE = "calendar";
 const ANALYTICS_BASE = "analytics";
@@ -116,7 +136,13 @@ export function useAddSet(sessionId: string | undefined) {
         `/api/workout-sessions/${sessionId}/exercises/${exerciseLogId}/sets`,
         {
           method: "POST",
-          body: JSON.stringify({ weight, reps, difficulty, setNumber, timestamp }),
+          body: JSON.stringify({
+            weight,
+            reps,
+            difficulty,
+            setNumber,
+            timestamp,
+          }),
         },
       ),
     onSuccess: (_, variables) => {
