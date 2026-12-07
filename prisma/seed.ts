@@ -126,7 +126,7 @@ const exercises: {
   { name: "Dumbbell Lunges", muscleGroup: "LEGS", ...yt("FOYzqQ3eopQ") },
   { name: "Barbell Lunges", muscleGroup: "LEGS", ...yt("fUJnpON-FNY") },
   { name: "Dumbbell Step Up", muscleGroup: "LEGS", ...yt("yoquxWRdJO0") },
-  { name: "Leg Curl", muscleGroup: "LEGS", ...yt("se2txMEXqNM") },
+  { name: "Seated Leg Curl", muscleGroup: "LEGS", ...yt("se2txMEXqNM") },
   { name: "Lying Leg Curl", muscleGroup: "LEGS", ...yt("UG-J_ElK73A") },
   { name: "Leg Extension", muscleGroup: "LEGS", ...yt("qLzCjZOuP40") },
   { name: "Hip Adduction", muscleGroup: "LEGS", ...yt("rp-HZ7MXVLo") },
