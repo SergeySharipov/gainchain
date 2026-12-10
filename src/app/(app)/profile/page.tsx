@@ -2,7 +2,8 @@
 
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { useMomentum } from "@/hooks/use-streak";
-import { TargetPicker } from "@/components/streak/habit-card";
+import { StreakLine, TargetPicker, WeekProgressBlock } from "@/components/streak/habit-card";
+import { localDateString } from "@/lib/date";
 import { isWeeklyTarget, restDaysAllowed, suggestedWeeklyTarget } from "@/lib/habit";
 import { useSession } from "next-auth/react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,22 +78,27 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Settings */}
+      {/* Weekly goal */}
       {(() => {
         const saved = profile?.settings?.weeklyTarget;
-        const hasTarget = isWeeklyTarget(saved);
-        const target = hasTarget ? saved : suggestedWeeklyTarget(momentum?.typicalGapDays ?? null);
-        const rest = restDaysAllowed(target);
+        const target = isWeeklyTarget(saved) ? saved : null;
+        const today = localDateString();
+        const gymDayDates = momentum?.gymDayDates ?? [];
+        const rest = target != null ? restDaysAllowed(target) : 0;
+        const suggestion = suggestedWeeklyTarget(momentum?.typicalGapDays ?? null);
         return (
-          <div className="glass rounded-xl p-5 space-y-3">
-            <h3 className="font-semibold text-sm">Settings</h3>
+          <div className="glass rounded-xl p-5 space-y-4">
             <div>
-              <div className="text-sm">Weekly goal</div>
-              <div className="text-xs text-muted-foreground">
-                {hasTarget ? "" : "Suggested from your history. "}
-                {target} {target === 1 ? "workout" : "workouts"} a week
-                {rest > 0 ? `, up to ${rest} rest ${rest === 1 ? "day" : "days"} in a row` : ", every day"}
-              </div>
+              <h3 className="font-semibold text-sm">Weekly goal</h3>
+              <p className="text-xs text-muted-foreground">
+                {target != null
+                  ? `${target} ${target === 1 ? "workout" : "workouts"} a week${
+                      rest > 0 ? `, up to ${rest} rest ${rest === 1 ? "day" : "days"} in a row` : ", every day"
+                    }.`
+                  : `How many days a week do you want to train? Tap a number to set it${
+                      momentum?.typicalGapDays != null ? `; ${suggestion} would match your recent rhythm` : ""
+                    }.`}
+              </p>
             </div>
             <TargetPicker
               value={target}
@@ -100,6 +106,14 @@ export default function ProfilePage() {
                 updateProfile.mutate({ settings: { ...profile?.settings, weeklyTarget: n } })
               }
             />
+            {target != null && momentum && (
+              <div className="space-y-3 border-t border-glass-border pt-4">
+                <WeekProgressBlock today={today} gymDayDates={gymDayDates} target={target} />
+                <div className="flex justify-center text-xs text-muted-foreground">
+                  <StreakLine today={today} gymDayDates={gymDayDates} target={target} />
+                </div>
+              </div>
+            )}
           </div>
         );
       })()}

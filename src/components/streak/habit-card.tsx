@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { AlertTriangle, Flame, Pencil, Zap } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, ChevronRight, Flame, Zap } from "lucide-react";
 import { WeekTracker } from "@/components/streak/week-tracker";
-import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
+import { useProfile } from "@/hooks/use-profile";
 import { parseDateOnlyUTC } from "@/lib/date";
 import {
   breakStatus,
@@ -25,7 +25,7 @@ export function TargetPicker({
   value,
   onPick,
 }: {
-  value: number;
+  value: number | null;
   onPick: (target: number) => void;
 }) {
   const options = Array.from(
@@ -109,9 +109,63 @@ function BreakLine({ status, today }: { status: BreakStatus; today: string }) {
   }
 }
 
+/** This week's checks and how they stand against the goal (or a plain count without one). */
+export function WeekProgressBlock({
+  today,
+  gymDayDates,
+  target,
+}: {
+  today: string;
+  gymDayDates: string[];
+  target: number | null;
+}) {
+  const todayIdx = parseDateOnlyUTC(today).getUTCDay();
+  const days = weekGymDays(gymDayDates, today);
+  let line: string;
+  if (target == null) {
+    const n = days.filter(Boolean).length;
+    line = n === 0 ? "No workouts yet this week" : `${plural(n, "workout")} this week`;
+  } else {
+    const week = weekProgress(gymDayDates, today, target);
+    line =
+      week.remaining === 0
+        ? "Weekly goal met. Nice."
+        : !week.reachable
+          ? `${week.done} of ${target} this week. Out of reach now, so just keep moving.`
+          : `${week.done} of ${target} this week. ${week.remaining} more to go, ${plural(week.daysLeft, "day")} left.`;
+  }
+  return (
+    <div className="space-y-2">
+      <WeekTracker weekDays={days} todayIndex={todayIdx} />
+      <p className="text-center text-xs text-muted-foreground">{line}</p>
+    </div>
+  );
+}
+
+/** Weeks in a row the goal was met. */
+export function StreakLine({
+  today,
+  gymDayDates,
+  target,
+}: {
+  today: string;
+  gymDayDates: string[];
+  target: number;
+}) {
+  const streak = weekStreak(gymDayDates, today, target);
+  return (
+    <span className="flex items-center gap-1.5">
+      <Flame className={cn("h-3.5 w-3.5", streak > 0 ? "text-amber-400" : "")} />
+      {streak > 0 ? `${plural(streak, "week")} in a row on goal` : "Hit your goal this week to start a streak"}
+    </span>
+  );
+}
+
 /**
- * The habit part of an empty day: how long the current break is against the
- * user's weekly goal, this week's progress, and weeks in a row the goal was met.
+ * The habit part of an empty day: how long the current break is, this week's
+ * progress against the weekly goal, and weeks in a row on goal. The goal is
+ * set in Profile; until it is, breaks are judged by the user's usual rhythm
+ * and the card points there.
  */
 export function HabitCard({
   today,
@@ -125,62 +179,31 @@ export function HabitCard({
   typicalGapDays: number | null;
 }) {
   const { data: profile } = useProfile();
-  const updateProfile = useUpdateProfile();
-  const [editing, setEditing] = useState(false);
-
   const saved = profile?.settings?.weeklyTarget;
-  const hasTarget = isWeeklyTarget(saved);
-  const target = hasTarget ? saved : suggestedWeeklyTarget(typicalGapDays);
-
-  const pick = (n: number) => {
-    updateProfile.mutate({ settings: { ...profile?.settings, weeklyTarget: n } });
-    setEditing(false);
-  };
-
-  const status = breakStatus(daysSinceLast, target);
-  const week = weekProgress(gymDayDates, today, target);
-  const streak = weekStreak(gymDayDates, today, target);
-  const todayIdx = parseDateOnlyUTC(today).getUTCDay();
-
-  const weekLine =
-    week.remaining === 0
-      ? "Weekly goal met. Nice."
-      : !week.reachable
-        ? `${week.done} of ${target} this week. Out of reach now, so just keep moving.`
-        : `${week.done} of ${target} this week. ${week.remaining} more to go, ${plural(week.daysLeft, "day")} left.`;
+  const target = isWeeklyTarget(saved) ? saved : null;
+  const status = breakStatus(daysSinceLast, target ?? suggestedWeeklyTarget(typicalGapDays));
 
   return (
     <section aria-label="Training habit" className="glass space-y-4 rounded-xl p-4">
       <BreakLine status={status} today={today} />
+      <WeekProgressBlock today={today} gymDayDates={gymDayDates} target={target} />
 
-      <div className="space-y-2">
-        <WeekTracker weekDays={weekGymDays(gymDayDates, today)} todayIndex={todayIdx} />
-        <p className="text-center text-xs text-muted-foreground">{weekLine}</p>
-      </div>
-
-      {(editing || (profile && !hasTarget)) ? (
-        <div className="space-y-2 border-t border-glass-border pt-3">
-          <div className="text-xs text-muted-foreground">
-            {hasTarget ? "Workouts per week" : "How many days a week do you want to train?"}
-          </div>
-          <TargetPicker value={target} onPick={pick} />
-        </div>
-      ) : (
-        <div className="flex items-center justify-between border-t border-glass-border pt-3 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <Flame className={cn("h-3.5 w-3.5", streak > 0 ? "text-amber-400" : "")} />
-            {streak > 0
-              ? `${plural(streak, "week")} in a row on goal`
-              : "Hit your goal this week to start a streak"}
-          </span>
-          <button
-            onClick={() => setEditing(true)}
-            className="flex items-center gap-1 hover:text-cyan"
-            aria-label={`Weekly goal: ${target} days. Change`}
-          >
-            {target}×/week
-            <Pencil className="h-3 w-3" />
-          </button>
+      {profile && (
+        <div className="flex items-center justify-between gap-2 border-t border-glass-border pt-3 text-xs text-muted-foreground">
+          {target != null ? (
+            <>
+              <StreakLine today={today} gymDayDates={gymDayDates} target={target} />
+              <Link href="/profile" className="flex shrink-0 items-center gap-1 hover:text-cyan" aria-label={`Weekly goal: ${target} days. Change in Profile`}>
+                {target}×/week
+                <ChevronRight className="h-3 w-3" />
+              </Link>
+            </>
+          ) : (
+            <Link href="/profile" className="flex w-full items-center justify-between hover:text-cyan">
+              <span>Set a weekly goal in Profile to track streaks</span>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+            </Link>
+          )}
         </div>
       )}
     </section>
