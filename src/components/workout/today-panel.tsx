@@ -2,23 +2,22 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronRight, ListPlus, Ruler, Trophy } from "lucide-react";
+import { ChevronRight, ListPlus, Trophy } from "lucide-react";
 import { HabitCard } from "@/components/streak/habit-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGoals } from "@/hooks/use-goals";
-import { useMeasurements } from "@/hooks/use-measurements";
 import { useNextWorkout } from "@/hooks/use-next-workout";
 import { useMomentum } from "@/hooks/use-streak";
 import { formatDateOnly } from "@/lib/date";
-import { formatSpan, goalName, withUnit } from "@/lib/goal-progress";
+import { goalName, withUnit } from "@/lib/goal-progress";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
-import { closestGoal, staleMeasurementDays } from "@/lib/today";
+import { closestGoal } from "@/lib/today";
 
 /**
  * What an empty today shows instead of a blank page: how the user's training
  * habit is going, the past workout whose muscles are most overdue (added in one
- * tap), the goal they're closest to, and a nudge when body measurements are stale.
+ * tap) and the goal they're closest to.
  */
 export function TodayPanel({
   today,
@@ -30,12 +29,10 @@ export function TodayPanel({
   const momentumQuery = useMomentum();
   const { data: next } = useNextWorkout(today);
   const { data: goals } = useGoals();
-  const { data: measurements } = useMeasurements();
   const [adding, setAdding] = useState(false);
 
   const momentum = momentumQuery.data;
   const goal = goals ? closestGoal(goals, today) : null;
-  const measuredDaysAgo = measurements ? staleMeasurementDays(measurements, today) : null;
 
   const handleAdd = async () => {
     if (!next) return;
@@ -114,19 +111,6 @@ export function TodayPanel({
             </div>
             <div className="font-mono text-xs tabular-nums text-muted-foreground">
               {withUnit(goal.goal.currentValue!, goal.goal)} of {withUnit(goal.goal.targetValue, goal.goal)}
-            </div>
-          </div>
-          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-        </Link>
-      )}
-
-      {measuredDaysAgo != null && (
-        <Link href="/measurements" className="glass flex items-center gap-3 rounded-xl p-4">
-          <Ruler className="h-5 w-5 shrink-0 text-cyan" />
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-medium">Time for a body check-in</div>
-            <div className="text-xs text-muted-foreground">
-              Last measured {formatSpan(measuredDaysAgo)} ago
             </div>
           </div>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   estimateOneRepMax,
+  findPRs,
+  findRepPRs,
   findWeightPRs,
   liftTrend,
   type DayBest,
+  type RepSet,
   type WeightedSet,
 } from "./strength";
 
@@ -215,5 +218,88 @@ describe("liftTrend", () => {
       );
       expect(trend?.points.map((p) => p.date)).toEqual(["2026-11-15", "2026-12-01"]);
     });
+  });
+});
+
+const rep = (exerciseId: string, weight: number, reps: number, dateKey: string): RepSet => ({
+  exerciseId,
+  exerciseName: exerciseId.toUpperCase(),
+  weight,
+  reps,
+  dateKey,
+});
+
+describe("findRepPRs", () => {
+  it("treats the first logged day as a baseline", () => {
+    expect(findRepPRs([rep("bench", 135, 8, "2026-12-01")])).toEqual([]);
+  });
+
+  it("flags more reps at the same weight", () => {
+    expect(findRepPRs([rep("bench", 135, 8, "2026-12-01"), rep("bench", 135, 9, "2026-12-03")])).toEqual([
+      { exerciseId: "bench", exerciseName: "BENCH", weight: 135, reps: 9, previousReps: 8, dateKey: "2026-12-03" },
+    ]);
+  });
+
+  it("does not flag a tie or fewer reps", () => {
+    expect(
+      findRepPRs([
+        rep("bench", 135, 8, "2026-12-01"),
+        rep("bench", 135, 8, "2026-12-03"),
+        rep("bench", 135, 6, "2026-12-05"),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("does not flag a lighter weight that does not beat the heavier one's reps", () => {
+    expect(findRepPRs([rep("bench", 135, 8, "2026-12-01"), rep("bench", 115, 8, "2026-12-03")])).toEqual([]);
+  });
+
+  it("flags a lighter weight with more reps than ever done at that weight or heavier", () => {
+    const prs = findRepPRs([rep("bench", 135, 8, "2026-12-01"), rep("bench", 115, 12, "2026-12-03")]);
+    expect(prs[0]).toMatchObject({ weight: 115, reps: 12, previousReps: 8 });
+  });
+
+  it("does not flag a weight that has no history at or above it", () => {
+    expect(findRepPRs([rep("bench", 115, 8, "2026-12-01"), rep("bench", 135, 3, "2026-12-03")])).toEqual([]);
+  });
+
+  it("counts bodyweight and timed sets at weight 0", () => {
+    const prs = findRepPRs([rep("plank", 0, 45, "2026-12-01"), rep("plank", 0, 60, "2026-12-03")]);
+    expect(prs.map((p) => [p.reps, p.previousReps])).toEqual([[60, 45]]);
+  });
+
+  it("gives one PR per exercise per day, at the heaviest weight beaten", () => {
+    const prs = findRepPRs([
+      rep("bench", 115, 8, "2026-12-01"),
+      rep("bench", 135, 6, "2026-12-01"),
+      rep("bench", 115, 9, "2026-12-03"),
+      rep("bench", 135, 7, "2026-12-03"),
+    ]);
+    expect(prs).toHaveLength(1);
+    expect(prs[0]).toMatchObject({ weight: 135, reps: 7, previousReps: 6 });
+  });
+
+  it("ignores sets with no reps", () => {
+    expect(findRepPRs([rep("bench", 135, 0, "2026-12-01"), rep("bench", 135, 5, "2026-12-03")])).toEqual([]);
+  });
+});
+
+describe("findPRs", () => {
+  it("gives a day with both a heavier and a higher-rep set one weight PR", () => {
+    const prs = findPRs([
+      rep("bench", 135, 8, "2026-12-01"),
+      rep("bench", 135, 10, "2026-12-03"),
+      rep("bench", 145, 5, "2026-12-03"),
+    ]);
+    expect(prs.map((p) => [p.kind, p.dateKey])).toEqual([["weight", "2026-12-03"]]);
+  });
+
+  it("keeps a rep PR on a day with no weight PR", () => {
+    const prs = findPRs([rep("bench", 135, 8, "2026-12-01"), rep("bench", 135, 9, "2026-12-03")]);
+    expect(prs.map((p) => p.kind)).toEqual(["reps"]);
+  });
+
+  it("does not count a weight PR from bodyweight sets", () => {
+    expect(findPRs([rep("pullup", 0, 8, "2026-12-01"), rep("pullup", 0, 8, "2026-12-03")])).toEqual([]);
   });
 });

@@ -9,11 +9,11 @@ An AI-powered gym tracking PWA built with Next.js. Log workouts, track progress,
 - **Workout logging** — build a session by adding exercises, sets, reps, weight, and difficulty (warmup/normal/hard). Drag-and-drop to reorder exercises, jump between days with a calendar picker, and copy a previous day's session as a starting point.
 - **Exercise library** — exercises organized by muscle group (chest, back, legs, shoulders, arms, abs, calves, forearms, traps, cardio) with instructional video thumbnails.
 - **AI workout generation** — describe a workout in plain text (or paste a table of sets) and have it converted into a structured session, or let auto-plan build one from your recent training history.
-- **Analytics** — a GitHub-style yearly training heatmap, monthly session summaries, muscle-group recency tracking, recent PRs, and training momentum.
+- **Analytics** — a GitHub-style yearly training heatmap, monthly session summaries, muscle-group recency tracking, PR counts (heavier weight or more reps), and strength trends.
 - **Goals** — set targets on exercises (weight/reps) or body measurements, with progress tracking and deadlines.
 - **Body measurements** — log custom measurement categories (weight, body fat, limb sizes, etc.) with trend charts.
 - **Auth** — email/password and Google OAuth sign-in, with email-based password reset.
-- **Onboarding** — guided setup flow for new users.
+- **Onboarding** — new users pick their weekly workout goal.
 - **PWA** — installable on mobile. Requires a connection: there is no offline mode yet, and changes made without one are not saved.
 
 ## Product priorities
@@ -44,21 +44,21 @@ A proxy (`src/proxy.ts`) sends signed-out visitors to `/sign-in` (keeping a `cal
 | --- | --- |
 | `/sign-up`, `/sign-in` | Email/password or Google. Sign-up lands on onboarding; sign-in lands on Workout. |
 | `/forgot-password`, `/reset-password` | Emails a one-hour reset link. Resetting invalidates sessions signed in before it. |
-| `/onboarding` | Date of birth and height. Reopened from the pencil icon on Profile to edit them. |
+| `/onboarding` | Picks the weekly goal (days a week to train, 3 preselected). It can be changed any time on Profile. |
 
 ### Workout (`/workout`, the home screen)
 
 The day-by-day logger. Everything else feeds into or reads from what is logged here.
 
 - **Header:** previous/next day arrows, a calendar sheet to jump to any day, an AI feedback button (coach notes on recent training), and the rest-timer duration picker.
-- **Empty day:** the *Today panel* shows the weekly-goal habit card, a one-tap "add your most overdue past workout" suggestion (the past session whose muscle groups have gone untrained longest), the goal you're closest to, and a nudge when body measurements are stale. You can also mark the day as *attended* (a gym day without logged sets), which still counts toward the streak.
+- **Empty day:** the *Today panel* shows the weekly-goal habit card, a one-tap "add your most overdue past workout" suggestion (the past session whose muscle groups have gone untrained longest), and the goal you're closest to. You can also mark the day as *attended* (a gym day without logged sets), which still counts toward the streak.
 - **Adding exercises:** the **+** button offers *From list* (exercise picker by muscle group, with video previews), *From a day* (copy exercises from a previous session), *Plan today's workout* (auto-plan from history) and *Enter an AI prompt* (free text or a pasted table of sets becomes a structured session).
-- **Exercise cards:** drag to reorder, tap a set to open the set sheet (weight, reps or seconds, difficulty warmup/normal/hard, defaults to the last values), complete all planned sets at once, add notes, watch the exercise video, or open the exercise's stats chart. Deletes can be undone from a toast. Logging a set starts the rest timer.
-- **Finish workout:** opens the summary sheet (volume, top sets, PRs, pacing, copyable text) and the session is marked complete.
+- **Exercise cards:** drag to reorder, tap a set to open the set sheet (weight in 5 lb steps or typed on the number pad, reps or seconds, difficulty warmup/normal/hard, defaults to the last values, plus a one-tap "Beat it" that fills in last time's weight with one more rep), complete all planned sets at once, add notes, watch the exercise video, or open the exercise's stats chart. Deletes can be undone from a toast. Logging a set starts the rest timer.
+- **Week line:** on any day that has exercises, a one-line "2 of 4 this week · 5 weeks" keeps the weekly goal and streak in view.
+- **Finish workout:** opens the summary sheet: this week's progress, the streak and the day to train again by, then volume, top sets, PRs (a heavier weight, or more reps at a weight), pacing and copyable text.
 
 ### Analytics (`/analytics`)
 
-- **Last trained / usual gap**, with a nudge when you're past your usual rhythm.
 - **Progress** over 1M/3M/6M/1Y: totals compared with the previous period, lift trends and muscle-group recency (core groups always listed, so a skipped one stands out). Tapping a lift opens the same exercise stats sheet used on the Workout screen.
 - **Training heatmap:** a GitHub-style yearly view of gym days.
 
@@ -72,13 +72,13 @@ Two kinds: **exercise** goals (a weight or reps target on a lift) and **measurem
 
 ### Profile (`/profile`)
 
-Name, email, age and height (edit via onboarding), the **weekly goal** (1 to 7 workouts a week) with this week's progress and the current streak, and sign out (which also clears the local query cache).
+Name and email, the **weekly goal** (1 to 7 workouts a week) with this week's progress and the current streak, and sign out (which also clears the local query cache).
 
 ### How it all fits together
 
 - **Workout is the source of data.** Sets logged there drive PRs and progress (Analytics), exercise goals (Goals), the rest timer and the AI features.
-- **Gym days → streak.** Any day with a completed set, or one marked attended, is a gym day. Gym days feed the heatmap, the "usual gap" and the weekly-goal streak. The target is set on Profile and shown as the habit card on an empty Workout day; a change takes effect from the next Sunday (`WeeklyGoalChange`), so the current week isn't rewritten.
-- **Body → Goals.** Measurement goals read the entries logged on Body; a stale measurement shows up as a nudge on the Workout Today panel.
+- **Gym days → streak.** Any day with a completed set, or one marked attended, is a gym day. Gym days feed the heatmap and the weekly-goal streak. The target is set on Profile and shown as the habit card on an empty Workout day; a change takes effect from the next Sunday (`WeeklyGoalChange`), so the current week isn't rewritten.
+- **Body → Goals.** Measurement goals read the entries logged on Body.
 - **Goals → Workout.** The goal you're closest to appears on the empty Today panel and under its exercise card in the logger.
 - **AI** (Gemini, optional): feedback, prompt-to-workout and auto-plan, all built from your history. Without `GEMINI_API_KEY` these features are unavailable and the rest of the app works.
 

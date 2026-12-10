@@ -136,6 +136,9 @@ function ValueButton({
   );
 }
 
+/** Pounds per tap of the weight buttons: a plate or dumbbell jump. The number pad does the fine tuning. */
+const WEIGHT_STEP = 5;
+
 const DIFFICULTIES: { value: Difficulty; label: string; color: string }[] = [
   { value: "WARMUP", label: "WARMUP", color: "bg-blue-500" },
   { value: "NORMAL", label: "NORMAL", color: "bg-cyan" },
@@ -186,6 +189,11 @@ function SetEntryBody({
     targetSet?.difficulty ?? (isFutureDay ? null : "NORMAL")
   );
   const canPlan = !isFutureDay && !targetSet?.completed;
+  // One more rep (5 seconds) at last time's weight, unless it's already filled in.
+  const beat =
+    lastTimeSet && !targetSet?.completed && !isFutureDay && (lastTimeSet.reps ?? 0) > 0
+      ? { weight: lastTimeSet.weight ?? 0, reps: (lastTimeSet.reps ?? 0) + (timeBased ? 5 : 1) }
+      : null;
 
   const [entry, setEntry] = useState<Entry | null>(null);
 
@@ -232,14 +240,35 @@ function SetEntryBody({
   return (
     <div className="space-y-6 px-4 pb-6">
       {lastTimeSet && (
-        <p className="-mt-2 text-xs text-muted-foreground">
-          Last time:{" "}
-          <span className="font-mono text-foreground">
-            {lastTimeSet.weight ? `${lastTimeSet.weight} lb × ` : ""}
-            {lastTimeSet.reps ?? 0}
-            {timeBased ? "s" : ""}
-          </span>
-        </p>
+        <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <p>
+            Last time:{" "}
+            <span className="font-mono text-foreground">
+              {lastTimeSet.weight ? `${lastTimeSet.weight} lb × ` : ""}
+              {lastTimeSet.reps ?? 0}
+              {timeBased ? "s" : ""}
+            </span>
+          </p>
+          {beat && !(weight === beat.weight && reps === beat.reps) && (
+            <button
+              type="button"
+              onClick={() => {
+                setWeight(beat.weight);
+                setReps(beat.reps);
+                setEntry(null);
+              }}
+              className="rounded-full border border-cyan/40 px-2.5 py-1 font-medium text-cyan hover:bg-cyan/10"
+              aria-label={`Fill in ${beat.weight ? `${beat.weight} pounds, ` : ""}${beat.reps}${timeBased ? " seconds" : " reps"} to beat last time`}
+            >
+              Beat it:{" "}
+              <span className="font-mono">
+                {beat.weight ? `${beat.weight} lb × ` : ""}
+                {beat.reps}
+                {timeBased ? "s" : ""}
+              </span>
+            </button>
+          )}
+        </div>
       )}
       <div className="flex items-center justify-between">
         <span className="text-sm text-muted-foreground w-12">LB</span>
@@ -255,7 +284,7 @@ function SetEntryBody({
             size="icon"
             className="h-10 w-10 rounded-full border-glass-border"
             aria-label="Decrease weight"
-            onClick={() => step("weight", Math.max(0, round2(weight - 1)))}
+            onClick={() => step("weight", Math.max(0, round2(weight - WEIGHT_STEP)))}
           >
             <Minus className="h-4 w-4" />
           </Button>
@@ -264,7 +293,7 @@ function SetEntryBody({
             size="icon"
             className="h-10 w-10 rounded-full border-glass-border"
             aria-label="Increase weight"
-            onClick={() => step("weight", round2(weight + 1))}
+            onClick={() => step("weight", round2(weight + WEIGHT_STEP))}
           >
             <Plus className="h-4 w-4" />
           </Button>

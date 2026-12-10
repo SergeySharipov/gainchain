@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Goal } from "@/hooks/use-goals";
-import { closestGoal, staleMeasurementDays, weekGymDays } from "./today";
+import { closestGoal, weekGymDays } from "./today";
 
 describe("weekGymDays", () => {
   // 2026-12-10 is a Thursday; its week runs Sun Dec 6 – Sat Dec 12.
@@ -56,27 +56,5 @@ describe("closestGoal", () => {
         "2026-12-10",
       ),
     ).toBeNull();
-  });
-});
-
-describe("staleMeasurementDays", () => {
-  const today = "2026-12-10";
-
-  it("is null for someone who has never logged a measurement", () => {
-    expect(staleMeasurementDays({}, today)).toBeNull();
-    expect(staleMeasurementDays({ weight: [] }, today)).toBeNull();
-  });
-
-  it("is null while the newest entry in any category is recent", () => {
-    expect(
-      staleMeasurementDays({ weight: [{ date: "2026-10-01" }], waist: [{ date: "2026-11-27" }] }, today),
-    ).toBeNull();
-  });
-
-  it("counts days since the newest entry once it is two weeks old", () => {
-    expect(staleMeasurementDays({ weight: [{ date: "2026-11-26" }] }, today)).toBe(14);
-    expect(
-      staleMeasurementDays({ weight: [{ date: "2026-10-01" }, { date: "2026-11-10" }] }, today),
-    ).toBe(30);
   });
 });

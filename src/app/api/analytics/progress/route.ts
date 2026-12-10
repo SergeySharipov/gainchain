@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
 import { goalWeeksBetween, weekStartOf } from "@/lib/habit";
-import { estimateOneRepMax, findWeightPRs, liftTrend, type DayBest } from "@/lib/strength";
+import { estimateOneRepMax, findPRs, liftTrend, type DayBest } from "@/lib/strength";
 import { findGoalForWeek } from "@/lib/weekly-goal";
 
 // Periods are whole weeks ending today, so the previous period has exactly
@@ -61,12 +61,12 @@ export async function GET(req: NextRequest) {
       },
       orderBy: { date: "asc" },
     }),
-    // All-time history: PRs need the running best before the period, and lift
-    // trends compare with the last time a lift was done, however long ago.
+    // All-time history, bodyweight and timed sets included: PRs need the running
+    // best before the period, and lift trends compare with the last time a lift
+    // was done, however long ago.
     prisma.exerciseSet.findMany({
       where: {
         completed: true,
-        weight: { gt: 0 },
         exerciseLog: { session: { userId: userId!, date: { lte: end } } },
       },
       select: {
@@ -126,18 +126,21 @@ export async function GET(req: NextRequest) {
     previous.goalWeeks = countGoalWeeks(addDays(firstWeek, -weeks * 7), addDays(firstWeek, -7));
   }
 
-  const history = weightedSets.map((set) => ({
+  const allSets = weightedSets.map((set) => ({
     exercise: set.exerciseLog.exercise,
-    weight: set.weight!,
+    weight: set.weight ?? 0,
     reps: set.reps ?? 0,
     dateKey: utcDateString(set.exerciseLog.session.date),
   }));
+  // Weight PRs and strength trends only make sense for weighted sets.
+  const history = allSets.filter((set) => set.weight > 0);
 
-  const prs = findWeightPRs(
-    history.map(({ exercise, weight, dateKey }) => ({
+  const prs = findPRs(
+    allSets.map(({ exercise, weight, reps, dateKey }) => ({
       exerciseId: exercise.id,
       exerciseName: exercise.name,
       weight,
+      reps,
       dateKey,
     })),
   );

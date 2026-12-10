@@ -35,12 +35,25 @@ export function usePreviousSets(exerciseId: string, beforeDate?: string) {
   });
 }
 
-export type SessionPr = {
-  exerciseId: string;
-  exerciseName: string;
-  weight: number;
-  previousWeight: number;
-};
+export type SessionPr =
+  | {
+      kind: "weight";
+      exerciseId: string;
+      exerciseName: string;
+      weight: number;
+      previousWeight: number;
+    }
+  | {
+      kind: "reps";
+      exerciseId: string;
+      exerciseName: string;
+      /** The weight the extra reps were done at; 0 for bodyweight. */
+      weight: number;
+      reps: number;
+      previousReps: number;
+      /** Reps are seconds. */
+      isTimeBased: boolean;
+    };
 
 export function useSessionSummary(
   sessionId: string | undefined,

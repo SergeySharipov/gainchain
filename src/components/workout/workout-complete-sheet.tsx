@@ -12,11 +12,24 @@ import { Button } from "@/components/ui/button";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import { WeekDone } from "@/components/streak/week-summary";
 import { formatDateOnly, localDateString } from "@/lib/date";
-import { useSessionSummary } from "@/hooks/use-workout-session";
+import { useSessionSummary, type SessionPr } from "@/hooks/use-workout-session";
 import { computePacing, fmtDuration } from "./session-summary";
 import type { WorkoutSessionWithDetails } from "@/types";
 
 const lb = (n: number) => Math.round(n).toLocaleString();
+
+/** "135 lb", or "9 reps at 135 lb" for a rep PR ("45 s" for a timed one). */
+function prLabel(pr: SessionPr) {
+  if (pr.kind === "weight") return `${pr.weight} lb`;
+  const amount = pr.isTimeBased ? `${pr.reps} s` : `${pr.reps} reps`;
+  return pr.weight > 0 ? `${amount} at ${pr.weight} lb` : amount;
+}
+
+function prGain(pr: SessionPr) {
+  return pr.kind === "weight"
+    ? Math.round((pr.weight - pr.previousWeight) * 10) / 10
+    : pr.reps - pr.previousReps;
+}
 
 export function WorkoutCompleteSheet({
   session,
@@ -89,8 +102,7 @@ export function WorkoutCompleteSheet({
       ...(prs.length
         ? [
             "",
-            "PRs: " +
-              prs.map((p) => `${p.exerciseName} ${p.weight} lb`).join(", "),
+            "PRs: " + prs.map((p) => `${p.exerciseName} ${prLabel(p)}`).join(", "),
           ]
         : []),
     ];
@@ -196,11 +208,9 @@ export function WorkoutCompleteSheet({
                       >
                         <span>{p.exerciseName}</span>
                         <span className="font-mono tabular-nums">
-                          <span className="font-bold">{p.weight} lb</span>{" "}
+                          <span className="font-bold">{prLabel(p)}</span>{" "}
                           <span className="text-xs text-green-400">
-                            +
-                            {Math.round((p.weight - p.previousWeight) * 10) /
-                              10}
+                            +{prGain(p)}
                           </span>
                         </span>
                       </li>
