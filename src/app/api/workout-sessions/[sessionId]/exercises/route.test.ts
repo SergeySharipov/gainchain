@@ -11,6 +11,7 @@ const m = vi.hoisted(() => {
     requireAuth: vi.fn(),
     sessionFindFirst: vi.fn(),
     logFindFirst: vi.fn(),
+    logCount: vi.fn(),
     transaction: vi.fn(),
   };
 });
@@ -18,7 +19,7 @@ vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     workoutSession: { findFirst: m.sessionFindFirst },
-    exerciseLog: { findFirst: m.logFindFirst },
+    exerciseLog: { findFirst: m.logFindFirst, count: m.logCount },
     $transaction: m.transaction,
   },
 }));
@@ -97,7 +98,11 @@ describe("POST /api/workout-sessions/[sessionId]/exercises", () => {
 });
 
 describe("PATCH /api/workout-sessions/[sessionId]/exercises (reorder)", () => {
-  beforeEach(() => m.tx.exerciseLog.update.mockResolvedValue({}));
+  beforeEach(() => {
+    m.tx.exerciseLog.update.mockResolvedValue({});
+    // By default every id sent is a log in this session.
+    m.logCount.mockImplementation(async ({ where }) => where.id.in.length);
+  });
 
   it("returns the auth error when signed out", async () => {
     m.requireAuth.mockResolvedValue(signedOut());
@@ -127,12 +132,23 @@ describe("PATCH /api/workout-sessions/[sessionId]/exercises (reorder)", () => {
     ]);
   });
 
-  // KNOWN GAP: the route checks the session is yours but never that the ids belong to it,
-  // so a user can rewrite the order of another user's exercise logs. Remove `.fails` once fixed.
-  it.fails("refuses to reorder exercise logs that are not part of this session", async () => {
-    m.tx.exerciseLog.update.mockClear();
-    const res = await reorder({ orderedIds: ["log-from-another-users-session"] });
-    expect(res.status).toBeGreaterThanOrEqual(400);
+  it("checks the ids against this session's exercise logs", async () => {
+    await reorder({ orderedIds: ["a", "b"] });
+    expect(m.logCount).toHaveBeenCalledWith({ where: { id: { in: ["a", "b"] }, sessionId: "s1" } });
+  });
+
+  it("refuses to reorder exercise logs that are not part of this session", async () => {
+    m.logCount.mockResolvedValue(1); // only "mine" is in the session
+    const res = await reorder({ orderedIds: ["mine", "log-from-another-users-session"] });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "orderedIds must be distinct exercises in this session" });
+    expect(m.transaction).not.toHaveBeenCalled();
     expect(m.tx.exerciseLog.update).not.toHaveBeenCalled();
+  });
+
+  it.each([[["a", "a"]], [["a", 5]]])("rejects duplicate or non-string ids %j", async (orderedIds) => {
+    expect((await reorder({ orderedIds })).status).toBe(400);
+    expect(m.logCount).not.toHaveBeenCalled();
+    expect(m.transaction).not.toHaveBeenCalled();
   });
 });

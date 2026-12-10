@@ -102,6 +102,20 @@ export async function PATCH(
     return NextResponse.json({ error: "Session not found" }, { status: 404 });
   }
 
+  // Every id must be a distinct exercise log in this session, so the session
+  // check above can't be used to reorder another user's logs.
+  const uniqueIds = new Set(orderedIds);
+  const ownedCount =
+    uniqueIds.size === orderedIds.length && orderedIds.every((id) => typeof id === "string")
+      ? await prisma.exerciseLog.count({ where: { id: { in: orderedIds }, sessionId } })
+      : -1;
+  if (ownedCount !== orderedIds.length) {
+    return NextResponse.json(
+      { error: "orderedIds must be distinct exercises in this session" },
+      { status: 400 },
+    );
+  }
+
   await prisma.$transaction(async (tx) => {
     // First set all to negative temp values to avoid unique constraint conflicts
     for (let i = 0; i < orderedIds.length; i++) {
