@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { TIMINGS } from "@/constants";
 
 const DURATION_KEY = "gainchain-rest-duration";
+const TIMER_KEY = "gainchain-rest-timer";
 export const REST_DURATIONS = [0, 60, 90, 120, 180] as const;
 const DEFAULT_DURATION = 90;
 
@@ -29,11 +30,42 @@ export function useRestTimer() {
   const [total, setTotal] = useState(DEFAULT_DURATION);
   const [now, setNow] = useState(() => Date.now());
 
+  const [hydrated, setHydrated] = useState(false);
+
   useEffect(() => {
     // Read after mount to avoid a hydration mismatch with localStorage.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    /* eslint-disable react-hooks/set-state-in-effect */
     setDurationState(readDuration());
+    // Restore a timer that was running before a refresh.
+    try {
+      const saved = JSON.parse(localStorage.getItem(TIMER_KEY) ?? "null");
+      if (
+        saved &&
+        typeof saved.endsAt === "number" &&
+        typeof saved.total === "number" &&
+        saved.endsAt > Date.now()
+      ) {
+        setNow(Date.now());
+        setTotal(saved.total);
+        setEndsAt(saved.endsAt);
+      }
+    } catch {
+      // Ignore unreadable saved timer.
+    }
+    setHydrated(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
+
+  // Persist the running timer so a refresh doesn't lose it.
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      if (endsAt == null) localStorage.removeItem(TIMER_KEY);
+      else localStorage.setItem(TIMER_KEY, JSON.stringify({ endsAt, total }));
+    } catch {
+      // Storage unavailable: timer just won't survive a refresh.
+    }
+  }, [hydrated, endsAt, total]);
 
   const running = endsAt != null;
 
