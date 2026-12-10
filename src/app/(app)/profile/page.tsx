@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { LogOut, Pencil } from "lucide-react";
+import { ROUTES } from "@/constants";
+import { clearPersistedQueryCache } from "@/lib/query-persister";
 
 export default function ProfilePage() {
   const { data: session } = useSession();
@@ -122,7 +124,10 @@ export default function ProfilePage() {
       <Button
         variant="ghost"
         className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
-        onClick={() => signOut({ callbackUrl: "/sign-in" })}
+        onClick={async () => {
+          await clearPersistedQueryCache();
+          await signOut({ callbackUrl: ROUTES.SIGN_IN });
+        }}
       >
         <LogOut className="h-4 w-4 mr-2" />
         Sign Out
