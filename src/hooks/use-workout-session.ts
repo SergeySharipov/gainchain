@@ -258,6 +258,31 @@ export function useReplaceExercise(sessionId: string | undefined) {
   });
 }
 
+// Save a per-day note on an exercise log
+export function useUpdateExerciseNotes(sessionId: string | undefined) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      exerciseLogId,
+      notes,
+    }: {
+      exerciseLogId: string;
+      notes: string;
+    }) =>
+      apiFetch(
+        `/api/workout-sessions/${sessionId}/exercises/${exerciseLogId}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ notes }),
+        },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
+    },
+  });
+}
+
 // Delete an exercise log from the session
 export function useDeleteExercise(sessionId: string | undefined) {
   const queryClient = useQueryClient();

@@ -10,13 +10,18 @@ export async function PATCH(
   const { error, userId } = await requireAuth();
   if (error) return error;
   const { sessionId, exerciseLogId } = await params;
-  const { newExerciseId } = await req.json();
+  const body = await req.json().catch(() => ({}));
+  const { newExerciseId } = body;
+  const hasNotes = "notes" in body;
 
-  if (!newExerciseId) {
+  if (!newExerciseId && !hasNotes) {
     return NextResponse.json(
-      { error: "newExerciseId is required" },
+      { error: "newExerciseId or notes is required" },
       { status: 400 }
     );
+  }
+  if (hasNotes && body.notes !== null && typeof body.notes !== "string") {
+    return NextResponse.json({ error: "notes must be a string" }, { status: 400 });
   }
 
   // Verify session belongs to user
@@ -36,6 +41,17 @@ export async function PATCH(
       { error: "Exercise not found in this session" },
       { status: 404 }
     );
+  }
+
+  // Notes-only update: save the per-day note, leave sets alone
+  if (!newExerciseId) {
+    const trimmed = (body.notes as string | null)?.trim().slice(0, 1000);
+    const updated = await prisma.exerciseLog.update({
+      where: { id: exerciseLogId },
+      data: { notes: trimmed ? trimmed : null },
+      include: { exercise: true, sets: true },
+    });
+    return NextResponse.json(updated);
   }
 
   // Delete old sets and update exerciseId in a transaction
