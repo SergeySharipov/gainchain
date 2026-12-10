@@ -3,10 +3,10 @@
 import { cn } from "@/lib/utils";
 import type { ExerciseSet } from "@/types";
 
-const difficultyMark: Record<string, { letter: string; label: string }> = {
-  WARMUP: { letter: "W", label: "warmup" },
-  EASY: { letter: "E", label: "easy" },
-  HARD: { letter: "H", label: "hard" },
+const difficultyMark: Record<string, { label: string }> = {
+  WARMUP: { label: "warmup" },
+  EASY: { label: "easy" },
+  HARD: { label: "hard" },
 };
 
 const difficultyColors: Record<string, string> = {
@@ -65,17 +65,6 @@ export function SetChip({
         <span className="text-[11px] font-normal text-muted-foreground"> {isTimeBased ? "SEC" : "REP"}</span>
         <Diff current={set.reps} previous={previousSet?.reps} />
       </span>
-      {mark && (
-        <span
-          aria-hidden="true"
-          className={cn(
-            "absolute top-0.5 right-1 text-[9px] font-bold leading-none",
-            difficultyColors[set.difficulty ?? ""]?.split(" ")[1],
-          )}
-        >
-          {mark.letter}
-        </span>
-      )}
     </button>
   );
 }
