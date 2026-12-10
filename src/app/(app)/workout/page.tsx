@@ -34,6 +34,7 @@ import { PendingExerciseCard } from "@/components/workout/pending-exercise-card"
 import { showErrorToast } from "@/lib/toast";
 import { RestTimer } from "@/components/workout/rest-timer";
 import { useRestTimer } from "@/hooks/use-rest-timer";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { ExercisePickerSheet } from "@/components/workout/exercise-picker-sheet";
 import { SetEntrySheet } from "@/components/workout/set-entry-sheet";
 import { CalendarSheet } from "@/components/workout/calendar-sheet";
@@ -115,6 +116,7 @@ function WorkoutPageContent() {
   } = useWorkout();
   const setAttended = useSetAttended();
   const rest = useRestTimer();
+  const hydrated = useHydrated();
   const [undoDelete, setUndoDelete] = useState<{
     exerciseLogId: string;
     set: ExerciseSet;
@@ -339,7 +341,9 @@ function WorkoutPageContent() {
     }
   };
 
-  if (isLoading) {
+  // The server has neither the cached session nor the browser's date, so it
+  // and the hydrating client both draw the skeleton.
+  if (!hydrated || isLoading) {
     return (
       <div className="p-4 space-y-4">
         <Skeleton className="h-12 w-full bg-white/[0.05]" />
