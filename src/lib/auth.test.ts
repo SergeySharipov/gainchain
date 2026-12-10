@@ -2,7 +2,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Capture the NextAuth config so the credentials check can be called directly.
 const m = vi.hoisted(() => ({
-  config: undefined as undefined | { providers: { authorize?: (c: unknown) => Promise<unknown> }[] },
+  config: undefined as
+    | undefined
+    | {
+        providers: { authorize?: (c: unknown) => Promise<unknown> }[];
+        callbacks: {
+          jwt: (args: { token: Record<string, unknown>; user?: { id: string } }) => Record<string, unknown>;
+          session: (args: {
+            session: { user: { id?: string }; signedInAt?: number };
+            token: Record<string, unknown>;
+          }) => { user: { id?: string }; signedInAt?: number };
+        };
+      },
   findUnique: vi.fn(),
   compare: vi.fn(),
 }));
@@ -58,5 +69,31 @@ describe("credentials sign-in", () => {
 
     m.compare.mockResolvedValueOnce(false);
     expect(await authorize({ email: "sam@example.com", password: "wrong" })).toBeNull();
+  });
+});
+
+describe("session token", () => {
+  const { jwt, session } = m.config!.callbacks;
+
+  it("records the user id and sign-in time when the user signs in", () => {
+    const before = Date.now();
+    const token = jwt({ token: {}, user: { id: "u1" } });
+    expect(token.id).toBe("u1");
+    expect(token.signedInAt).toBeGreaterThanOrEqual(before);
+  });
+
+  it("keeps the original sign-in time on later requests", () => {
+    expect(jwt({ token: { id: "u1", signedInAt: 123 } })).toEqual({ id: "u1", signedInAt: 123 });
+  });
+
+  it("passes the user id and sign-in time to the session", () => {
+    expect(session({ session: { user: {} }, token: { id: "u1", signedInAt: 123 } })).toEqual({
+      user: { id: "u1" },
+      signedInAt: 123,
+    });
+  });
+
+  it("leaves the sign-in time out for a token from before it was recorded", () => {
+    expect(session({ session: { user: {} }, token: { id: "u1" } })).toEqual({ user: { id: "u1" } });
   });
 });

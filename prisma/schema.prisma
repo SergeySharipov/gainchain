@@ -13,6 +13,8 @@ model User {
   emailVerified         DateTime?
   image                 String?
   password              String?
+  /// When the password was last reset; sessions signed in before it are refused.
+  passwordChangedAt     DateTime?
   dateOfBirth           DateTime?             @db.Date
   heightCm              Float?
   settings              Json                  @default("{\"weightUnit\": \"lb\", \"showAICoach\": true}")

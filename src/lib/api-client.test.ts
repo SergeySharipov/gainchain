@@ -38,4 +38,34 @@ describe("apiFetch", () => {
       "X-Extra": "1",
     });
   });
+
+  describe("on 401", () => {
+    const location = { href: "" };
+
+    beforeEach(() => {
+      location.href = "";
+      vi.stubGlobal("window", { location });
+      fetchMock.mockImplementation(async () =>
+        new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 }),
+      );
+    });
+
+    it("goes to sign-in, since the server has already dropped the session cookie", async () => {
+      void apiFetch("/api/test"); // never settles: the page is navigating away
+      await vi.waitFor(() => expect(location.href).toBe("/sign-in"));
+    });
+
+    it("does it every time, with no state carried between 401s", async () => {
+      void apiFetch("/api/test");
+      await vi.waitFor(() => expect(location.href).toBe("/sign-in"));
+      location.href = "";
+      void apiFetch("/api/test");
+      await vi.waitFor(() => expect(location.href).toBe("/sign-in"));
+    });
+  });
+
+  it("throws other errors with the server's message", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: "Bad plan" }), { status: 400 }));
+    await expect(apiFetch("/api/test")).rejects.toMatchObject({ status: 400, message: "Bad plan" });
+  });
 });

@@ -45,12 +45,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     jwt({ token, user }) {
       if (user) {
         token.id = user.id;
+        // Lets requireAuth refuse a login older than the last password reset.
+        token.signedInAt = Date.now();
       }
       return token;
     },
     session({ session, token }) {
       if (session.user && token.id) {
         session.user.id = token.id as string;
+      }
+      if (typeof token.signedInAt === "number") {
+        session.signedInAt = token.signedInAt;
       }
       return session;
     },

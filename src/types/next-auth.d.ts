@@ -8,5 +8,7 @@ declare module "next-auth" {
       email?: string | null;
       image?: string | null;
     };
+    /** Epoch ms of the sign-in; absent on logins from before it was recorded. */
+    signedInAt?: number;
   }
 }

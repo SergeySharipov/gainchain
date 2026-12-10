@@ -1,4 +1,5 @@
 import { LOCAL_DATE_HEADER, localDateString } from "@/lib/date";
+import { ROUTES } from "@/constants";
 
 export class ApiError extends Error {
   constructor(
@@ -34,14 +35,11 @@ export async function apiFetch<T>(
     } catch {
       // Response wasn't JSON — use statusText
     }
-    // On 401, force server-side cookie cleanup (one-shot to prevent loops)
-    if (
-      res.status === 401 &&
-      typeof window !== "undefined" &&
-      !sessionStorage.getItem("auth_logout")
-    ) {
-      sessionStorage.setItem("auth_logout", "1");
-      window.location.href = "/api/force-logout";
+    // The 401 already expired the session cookie (see requireAuth), so the
+    // user is signed out: show the sign-in page. The page is navigating away,
+    // so the caller's promise never settles.
+    if (res.status === 401 && typeof window !== "undefined") {
+      window.location.href = ROUTES.SIGN_IN;
       return new Promise(() => {});
     }
 

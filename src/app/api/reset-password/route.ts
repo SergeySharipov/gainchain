@@ -47,7 +47,9 @@ export async function POST(req: NextRequest) {
     await prisma.$transaction([
       prisma.user.update({
         where: { id: record.userId },
-        data: { password: hashed },
+        // Sessions signed in before this moment stop working (see requireAuth),
+        // so a reset also locks out anyone using an old login.
+        data: { password: hashed, passwordChangedAt: new Date() },
       }),
       prisma.passwordResetToken.deleteMany({
         where: { userId: record.userId },
