@@ -82,6 +82,7 @@ export async function GET(req: NextRequest) {
   const current = emptyTotals();
   const previous = emptyTotals();
   const weeklyGymDays: number[] = Array(weeks).fill(0);
+  const previousWeeklyGymDays: number[] = Array(weeks).fill(0);
   const gymDayKeys = { current: new Set<string>(), previous: new Set<string>() };
   const muscleSets = new Map<MuscleGroup, number>();
 
@@ -107,10 +108,9 @@ export async function GET(req: NextRequest) {
     if (keys.has(dateKey)) continue;
     keys.add(dateKey);
     totals.gymDays++;
-    if (isCurrent) {
-      const week = Math.floor((session.date.getTime() - start.getTime()) / (7 * DAY_MS));
-      weeklyGymDays[week]++;
-    }
+    const periodStart = isCurrent ? start : prevStart;
+    const week = Math.floor((session.date.getTime() - periodStart.getTime()) / (7 * DAY_MS));
+    (isCurrent ? weeklyGymDays : previousWeeklyGymDays)[week]++;
   }
 
   const history = weightedSets.map((set) => ({
@@ -174,6 +174,7 @@ export async function GET(req: NextRequest) {
     current,
     previous,
     weeklyGymDays,
+    previousWeeklyGymDays,
     lifts: liftTrends,
     muscleSets: [...muscleSets.entries()]
       .map(([muscleGroup, sets]) => ({ muscleGroup, sets }))

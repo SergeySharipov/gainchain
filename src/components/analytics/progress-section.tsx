@@ -39,138 +39,81 @@ function signed(value: number) {
   return `${value > 0 ? "+" : ""}${value}`;
 }
 
-/** A change vs the previous period, in words a glance can read. */
-function versus(diff: number) {
-  return diff === 0 ? "same as before" : `${signed(diff)} vs before`;
-}
-
-function Tile({
-  label,
-  value,
-  delta,
-  diff,
-}: {
-  label: string;
-  value: string;
-  delta: string | null;
-  diff: number;
-}) {
+/** `diff` is the change vs the previous period, or null when there is nothing to compare with. */
+function Tile({ label, value, diff }: { label: string; value: string; diff: number | null }) {
   return (
     <div className="glass rounded-xl p-3 space-y-1">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="font-mono text-lg font-bold">{value}</div>
-      <div className={cn("text-xs font-mono", delta ? trendClass(diff) : "text-muted-foreground")}>
-        {delta ?? "—"}
+      <div className={cn("text-xs", diff == null ? "text-muted-foreground" : trendClass(diff))}>
+        {diff == null ? (
+          "—"
+        ) : diff === 0 ? (
+          "no change"
+        ) : (
+          <>
+            <span className="font-mono">{signed(diff)}</span> vs before
+          </>
+        )}
       </div>
     </div>
   );
+}
+
+/** Weeks with at least `goal` workouts. */
+function weeksAtGoal(weeklyGymDays: number[], goal: number) {
+  return weeklyGymDays.filter((count) => count >= goal).length;
 }
 
 function Totals({
   current,
   previous,
   weeks,
+  weeklyGymDays,
+  previousWeeklyGymDays,
+  goal,
 }: {
   current: ProgressTotals;
   previous: ProgressTotals;
   weeks: number;
+  weeklyGymDays: number[];
+  // Missing from a response cached before the API returned it.
+  previousWeeklyGymDays: number[] | undefined;
+  goal: number | null;
 }) {
   const hasPrevious = previous.gymDays > 0;
   const workoutDiff = current.gymDays - previous.gymDays;
   const prDiff = current.prs - previous.prs;
+  const goalWeeks = goal == null ? 0 : weeksAtGoal(weeklyGymDays, goal);
+  const goalDiff =
+    goal == null || !previousWeeklyGymDays
+      ? null
+      : goalWeeks - weeksAtGoal(previousWeeklyGymDays, goal);
 
   return (
     <div className="space-y-1.5">
-      <div className="grid grid-cols-2 gap-2">
+      <div className={cn("grid gap-2", goal == null ? "grid-cols-2" : "grid-cols-3")}>
         <Tile
           label="Workouts"
           value={String(current.gymDays)}
-          delta={hasPrevious ? versus(workoutDiff) : null}
-          diff={workoutDiff}
+          diff={hasPrevious ? workoutDiff : null}
         />
         <Tile
           label="PRs"
           value={String(current.prs)}
-          delta={hasPrevious ? versus(prDiff) : null}
-          diff={prDiff}
+          diff={hasPrevious ? prDiff : null}
         />
+        {goal != null && (
+          <Tile
+            label="Goal weeks"
+            value={`${goalWeeks}/${weeks}`}
+            diff={hasPrevious ? goalDiff : null}
+          />
+        )}
       </div>
       <div className="text-[10px] text-muted-foreground text-right">
         Last {weeks} weeks vs the {weeks} before
       </div>
-    </div>
-  );
-}
-
-/**
- * Workouts in each week of the period. With a weekly goal set in Profile, a
- * dashed line marks it and the weeks that reached it are drawn solid.
- */
-function WeeklyBars({ counts, start, goal }: { counts: number[]; start: string; goal: number | null }) {
-  const max = Math.max((goal ?? 0) + 1, 1, ...counts);
-  const width = 300;
-  const height = 64;
-  const slot = width / counts.length;
-  const gap = Math.min(4, slot * 0.25);
-  const average = Math.round((counts.reduce((a, c) => a + c, 0) / counts.length) * 10) / 10;
-  const weeksAtGoal = goal == null ? 0 : counts.filter((c) => c >= goal).length;
-
-  return (
-    <div className="glass rounded-xl p-3 space-y-2">
-      <div className="flex items-baseline justify-between text-xs">
-        <span className="text-muted-foreground">Workouts per week</span>
-        <span className="text-muted-foreground">
-          avg <span className="font-mono text-foreground">{average}</span>
-        </span>
-      </div>
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        preserveAspectRatio="none"
-        className="block w-full h-16"
-        role="img"
-        aria-label={
-          goal == null
-            ? `Workouts per week over the last ${counts.length} weeks, ${average} on average`
-            : `Workouts per week over the last ${counts.length} weeks: ${weeksAtGoal} reached the goal of ${goal}`
-        }
-      >
-        {counts.map((count, i) => {
-          const barHeight = (count / max) * height;
-          return (
-            <rect
-              key={i}
-              x={i * slot + gap / 2}
-              y={height - barHeight}
-              width={slot - gap}
-              height={barHeight}
-              rx={Math.min(2, (slot - gap) / 2)}
-              fill="var(--color-cyan)"
-              fillOpacity={goal == null || count >= goal ? 1 : 0.35}
-            />
-          );
-        })}
-        {goal != null && (
-          <line
-            x1={0}
-            x2={width}
-            y1={height - (goal / max) * height}
-            y2={height - (goal / max) * height}
-            stroke="var(--muted-foreground)"
-            strokeDasharray="4 4"
-            vectorEffect="non-scaling-stroke"
-          />
-        )}
-      </svg>
-      <div className="flex justify-between text-[10px] text-muted-foreground font-mono">
-        <span>{formatDateOnly(start, { month: "short", day: "numeric" })}</span>
-        <span>this week</span>
-      </div>
-      {goal != null && (
-        <div className="text-xs text-muted-foreground">
-          Goal of {goal}×/week reached in{" "}
-          <span className="font-mono text-foreground">{weeksAtGoal}</span> of {counts.length} weeks
-        </div>
-      )}
     </div>
   );
 }
@@ -406,8 +349,14 @@ export function ProgressSection() {
         </div>
       ) : (
         <div className={cn("space-y-3 transition-opacity", isPlaceholderData && "opacity-60")}>
-          <Totals current={data.current} previous={data.previous} weeks={data.weeks} />
-          <WeeklyBars counts={data.weeklyGymDays} start={data.start} goal={weeklyGoal} />
+          <Totals
+            current={data.current}
+            previous={data.previous}
+            weeks={data.weeks}
+            weeklyGymDays={data.weeklyGymDays}
+            previousWeeklyGymDays={data.previousWeeklyGymDays}
+            goal={weeklyGoal}
+          />
 
           <div className="space-y-2">
             <div className="flex items-baseline justify-between">

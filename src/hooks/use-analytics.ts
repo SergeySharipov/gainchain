@@ -52,6 +52,7 @@ export type ProgressData = {
   current: ProgressTotals;
   previous: ProgressTotals;
   weeklyGymDays: number[];
+  previousWeeklyGymDays: number[];
   lifts: LiftTrend[];
   muscleSets: { muscleGroup: string; sets: number }[];
 };

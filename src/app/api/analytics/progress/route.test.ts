@@ -16,7 +16,7 @@ import { GET } from "./route";
 
 // Today is Wed 2026-12-09. For period=1m (4 weeks = 28 days):
 //   current period  2026-11-12 .. 2026-12-09  (weeks start 11-12, 11-19, 11-26, 12-03)
-//   previous period 2026-10-15 .. 2026-11-11
+//   previous period 2026-10-15 .. 2026-11-11  (weeks start 10-15, 10-22, 10-29, 11-05)
 type SetRow = { weight: number | null; reps: number | null };
 const s = (weight: number | null, reps: number | null): SetRow => ({ weight, reps });
 // The query returns each log's muscle group and its count of completed sets.
@@ -81,6 +81,7 @@ describe("GET /api/analytics/progress request handling", () => {
     expect(data.period).toBe(period);
     expect(data.weeks).toBe(weeks);
     expect(data.weeklyGymDays).toEqual(Array(weeks).fill(0));
+    expect(data.previousWeeklyGymDays).toEqual(Array(weeks).fill(0));
   });
 
   it("defaults to 3 months", async () => {
@@ -141,6 +142,7 @@ describe("GET /api/analytics/progress totals", () => {
     expect(data.current).toEqual({ gymDays: 3, prs: 0 });
     expect(data.previous).toEqual({ gymDays: 1, prs: 0 });
     expect(data.weeklyGymDays).toEqual([1, 1, 0, 1]);
+    expect(data.previousWeeklyGymDays).toEqual([1, 0, 0, 0]);
   });
 
   it("splits on the first day of the current period", async () => {
@@ -152,6 +154,7 @@ describe("GET /api/analytics/progress totals", () => {
     expect(data.previous.gymDays).toBe(1);
     expect(data.current.gymDays).toBe(1);
     expect(data.weeklyGymDays).toEqual([1, 0, 0, 0]);
+    expect(data.previousWeeklyGymDays).toEqual([0, 0, 0, 1]);
   });
 });
 
