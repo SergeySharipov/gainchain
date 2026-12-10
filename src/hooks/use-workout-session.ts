@@ -294,6 +294,7 @@ export function addSetMutationOptions(
       );
       if (variables.difficulty) {
         queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
+        queryClient.invalidateQueries({ queryKey: ["goals"] });
         refreshLevel(queryClient);
       }
     },
@@ -356,6 +357,8 @@ export function updateSetMutationOptions(
       ),
     onError: (_error, _variables, snapshot) => restoreSessions(queryClient, snapshot),
     onSuccess: (_, variables) => {
+      // Editing a set can lower or undo a goal's best, so refetch either way.
+      queryClient.invalidateQueries({ queryKey: ["goals"] });
       if (variables.difficulty) {
         queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
         refreshLevel(queryClient);
@@ -404,6 +407,7 @@ export function deleteSetMutationOptions(
     onError: (_error, _variables, snapshot) => restoreSessions(queryClient, snapshot),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
+      queryClient.invalidateQueries({ queryKey: ["goals"] });
     },
     onSettled: () => {
       refetchSessionsWhenIdle(queryClient);
