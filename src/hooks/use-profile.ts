@@ -58,8 +58,11 @@ export function updateProfileMutationOptions(
       queryClient.setQueryData<UserProfile>(["profile"], (old) =>
         old ? { ...old, ...(updated as Partial<UserProfile>) } : old,
       );
-      // A first weekly goal gives past weeks their bonus.
-      if ("settings" in data) refreshLevel(queryClient);
+      // A first weekly goal gives past weeks their bonus and Analytics its goal weeks.
+      if ("settings" in data) {
+        refreshLevel(queryClient);
+        queryClient.invalidateQueries({ queryKey: ["analytics"] });
+      }
     },
   });
 }

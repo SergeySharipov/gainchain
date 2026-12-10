@@ -3,6 +3,7 @@ import {
   breakStatus,
   finishedWeeks,
   goalForWeekFrom,
+  goalWeeksBetween,
   isWeeklyTarget,
   nextWeekStart,
   pauseStatus,
@@ -190,5 +191,18 @@ describe("goalForWeekFrom", () => {
     );
     expect(goal("2026-12-06")).toBe(2);
     expect(goal("2026-12-13")).toBe(4);
+  });
+});
+
+describe("goalWeeksBetween", () => {
+  const dates = ["2026-11-16", "2026-11-17", "2026-11-23", "2026-12-07", "2026-12-08"];
+  it("counts the weeks in range on goal, this one once met", () => {
+    // Weeks 11-15 (2), 11-22 (1), 11-29 (0), 12-06 (2 so far).
+    expect(goalWeeksBetween(dates, "2026-12-10", 2, "2026-11-15", "2026-12-06")).toBe(2);
+    expect(goalWeeksBetween(dates, "2026-12-10", 2, "2026-11-22", "2026-11-29")).toBe(0);
+  });
+  it("judges each week by its own goal and ignores days after today", () => {
+    const goal = goalForWeekFrom([{ effectiveWeek: "2026-11-22", target: 1 }, { effectiveWeek: "2026-11-29", target: 2 }], 2);
+    expect(goalWeeksBetween(dates, "2026-12-07", goal, "2026-11-15", "2026-12-06")).toBe(2);
   });
 });

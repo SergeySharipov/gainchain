@@ -29,7 +29,15 @@ export function useWorkoutHistory() {
 
 export type ProgressPeriod = "1m" | "3m" | "6m" | "1y";
 
-export type ProgressTotals = { gymDays: number; prs: number };
+export type ProgressTotals = {
+  gymDays: number;
+  prs: number;
+  /**
+   * Sunday-to-Saturday weeks on goal, each by the goal it had; null without a
+   * goal. Missing from a response cached before the API returned it.
+   */
+  goalWeeks?: number | null;
+};
 
 export type DayBest = { date: string; oneRepMax: number };
 
@@ -51,8 +59,6 @@ export type ProgressData = {
   end: string;
   current: ProgressTotals;
   previous: ProgressTotals;
-  weeklyGymDays: number[];
-  previousWeeklyGymDays: number[];
   lifts: LiftTrend[];
   muscleSets: { muscleGroup: string; sets: number }[];
 };

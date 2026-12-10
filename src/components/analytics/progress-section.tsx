@@ -12,9 +12,7 @@ import {
   type ProgressPeriod,
   type ProgressTotals,
 } from "@/hooks/use-analytics";
-import { useProfile } from "@/hooks/use-profile";
 import { formatDateOnly } from "@/lib/date";
-import { isWeeklyTarget } from "@/lib/habit";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { MuscleGroup } from "@/types";
 import { cn } from "@/lib/utils";
@@ -60,39 +58,24 @@ function Tile({ label, value, diff }: { label: string; value: string; diff: numb
   );
 }
 
-/** Weeks with at least `goal` workouts. */
-function weeksAtGoal(weeklyGymDays: number[], goal: number) {
-  return weeklyGymDays.filter((count) => count >= goal).length;
-}
-
 function Totals({
   current,
   previous,
   weeks,
-  weeklyGymDays,
-  previousWeeklyGymDays,
-  goal,
 }: {
   current: ProgressTotals;
   previous: ProgressTotals;
   weeks: number;
-  weeklyGymDays: number[];
-  // Missing from a response cached before the API returned it.
-  previousWeeklyGymDays: number[] | undefined;
-  goal: number | null;
 }) {
   const hasPrevious = previous.gymDays > 0;
   const workoutDiff = current.gymDays - previous.gymDays;
   const prDiff = current.prs - previous.prs;
-  const goalWeeks = goal == null ? 0 : weeksAtGoal(weeklyGymDays, goal);
-  const goalDiff =
-    goal == null || !previousWeeklyGymDays
-      ? null
-      : goalWeeks - weeksAtGoal(previousWeeklyGymDays, goal);
+  const goalWeeks = current.goalWeeks ?? null;
+  const goalDiff = goalWeeks == null || previous.goalWeeks == null ? null : goalWeeks - previous.goalWeeks;
 
   return (
     <div className="space-y-1.5">
-      <div className={cn("grid gap-2", goal == null ? "grid-cols-2" : "grid-cols-3")}>
+      <div className={cn("grid gap-2", goalWeeks == null ? "grid-cols-2" : "grid-cols-3")}>
         <Tile
           label="Workouts"
           value={String(current.gymDays)}
@@ -103,7 +86,7 @@ function Totals({
           value={String(current.prs)}
           diff={hasPrevious ? prDiff : null}
         />
-        {goal != null && (
+        {goalWeeks != null && (
           <Tile
             label="Goal weeks"
             value={`${goalWeeks}/${weeks}`}
@@ -298,9 +281,6 @@ export function ProgressSection() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const { data, isLoading, isPlaceholderData } = useProgress(period);
   const { data: recency } = useMuscleRecency();
-  const { data: profile } = useProfile();
-  const savedGoal = profile?.settings?.weeklyTarget;
-  const weeklyGoal = isWeeklyTarget(savedGoal) ? savedGoal : null;
   // A "vs last time" trend reaches before the period, so show its whole history.
   const sheetPeriod: ExerciseStatsPeriod =
     selected && selected.daysInPeriod < 2
@@ -353,9 +333,6 @@ export function ProgressSection() {
             current={data.current}
             previous={data.previous}
             weeks={data.weeks}
-            weeklyGymDays={data.weeklyGymDays}
-            previousWeeklyGymDays={data.previousWeeklyGymDays}
-            goal={weeklyGoal}
           />
 
           <div className="space-y-2">

@@ -3,10 +3,13 @@ import type { MuscleGroup } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
+import { goalWeeksBetween, weekStartOf } from "@/lib/habit";
 import { estimateOneRepMax, findWeightPRs, liftTrend, type DayBest } from "@/lib/strength";
+import { findGoalForWeek } from "@/lib/weekly-goal";
 
-// Periods are whole weeks ending today, so weekly buckets are always full
-// 7-day windows and the previous period has exactly the same length.
+// Periods are whole weeks ending today, so the previous period has exactly
+// the same length. Goal weeks count Sunday-to-Saturday weeks instead, the
+// weeks goals apply to: the last `weeks` of them, this one included.
 const PERIOD_WEEKS = { "1m": 4, "3m": 13, "6m": 26, "1y": 52 } as const;
 type ProgressPeriod = keyof typeof PERIOD_WEEKS;
 
@@ -18,10 +21,11 @@ function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * DAY_MS);
 }
 
-type PeriodTotals = { gymDays: number; prs: number };
+/** `goalWeeks` is null without a weekly goal. */
+type PeriodTotals = { gymDays: number; prs: number; goalWeeks: number | null };
 
 function emptyTotals(): PeriodTotals {
-  return { gymDays: 0, prs: 0 };
+  return { gymDays: 0, prs: 0, goalWeeks: null };
 }
 
 export async function GET(req: NextRequest) {
@@ -42,7 +46,7 @@ export async function GET(req: NextRequest) {
   const startKey = utcDateString(start);
   const prevStartKey = utcDateString(prevStart);
 
-  const [sessions, weightedSets] = await Promise.all([
+  const [sessions, weightedSets, goalForWeek] = await Promise.all([
     prisma.workoutSession.findMany({
       where: { userId: userId!, date: { gte: prevStart, lte: end } },
       select: {
@@ -77,12 +81,11 @@ export async function GET(req: NextRequest) {
       },
       orderBy: { exerciseLog: { session: { date: "asc" } } },
     }),
+    findGoalForWeek(userId!),
   ]);
 
   const current = emptyTotals();
   const previous = emptyTotals();
-  const weeklyGymDays: number[] = Array(weeks).fill(0);
-  const previousWeeklyGymDays: number[] = Array(weeks).fill(0);
   const gymDayKeys = { current: new Set<string>(), previous: new Set<string>() };
   const muscleSets = new Map<MuscleGroup, number>();
 
@@ -108,9 +111,19 @@ export async function GET(req: NextRequest) {
     if (keys.has(dateKey)) continue;
     keys.add(dateKey);
     totals.gymDays++;
-    const periodStart = isCurrent ? start : prevStart;
-    const week = Math.floor((session.date.getTime() - periodStart.getTime()) / (7 * DAY_MS));
-    (isCurrent ? weeklyGymDays : previousWeeklyGymDays)[week]++;
+  }
+
+  // Each week judged by the goal it had, so a goal change never rewrites the past.
+  // The previous period's calendar weeks still start on or after `prevStart`.
+  const todayKey = utcDateString(today);
+  const lastWeek = parseDateOnlyUTC(weekStartOf(todayKey));
+  const firstWeek = addDays(lastWeek, -(weeks - 1) * 7);
+  if (goalForWeek(utcDateString(lastWeek)) != null) {
+    const gymDayDates = [...gymDayKeys.previous, ...gymDayKeys.current];
+    const countGoalWeeks = (from: Date, to: Date) =>
+      goalWeeksBetween(gymDayDates, todayKey, goalForWeek, utcDateString(from), utcDateString(to));
+    current.goalWeeks = countGoalWeeks(firstWeek, lastWeek);
+    previous.goalWeeks = countGoalWeeks(addDays(firstWeek, -weeks * 7), addDays(firstWeek, -7));
   }
 
   const history = weightedSets.map((set) => ({
@@ -170,11 +183,9 @@ export async function GET(req: NextRequest) {
     period: param,
     weeks,
     start: startKey,
-    end: utcDateString(today),
+    end: todayKey,
     current,
     previous,
-    weeklyGymDays,
-    previousWeeklyGymDays,
     lifts: liftTrends,
     muscleSets: [...muscleSets.entries()]
       .map(([muscleGroup, sets]) => ({ muscleGroup, sets }))

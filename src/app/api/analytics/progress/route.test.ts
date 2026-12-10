@@ -2,14 +2,21 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { day, signedIn, signedOut, TEST_USER_ID } from "../../../../../test/route-helpers";
 
-const { requireAuth, findSessions, findSets } = vi.hoisted(() => ({
+const { requireAuth, findSessions, findSets, findUser, findGoalChanges } = vi.hoisted(() => ({
   requireAuth: vi.fn(),
   findSessions: vi.fn(),
   findSets: vi.fn(),
+  findUser: vi.fn(),
+  findGoalChanges: vi.fn(),
 }));
 vi.mock("@/lib/auth-utils", () => ({ requireAuth }));
 vi.mock("@/lib/prisma", () => ({
-  prisma: { workoutSession: { findMany: findSessions }, exerciseSet: { findMany: findSets } },
+  prisma: {
+    workoutSession: { findMany: findSessions },
+    exerciseSet: { findMany: findSets },
+    user: { findUnique: findUser },
+    weeklyGoalChange: { findMany: findGoalChanges },
+  },
 }));
 
 import { GET } from "./route";
@@ -53,6 +60,8 @@ beforeEach(() => {
   requireAuth.mockResolvedValue(signedIn());
   findSessions.mockResolvedValue([]);
   findSets.mockResolvedValue([]);
+  findUser.mockResolvedValue({ settings: {} });
+  findGoalChanges.mockResolvedValue([]);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -80,8 +89,6 @@ describe("GET /api/analytics/progress request handling", () => {
     const data = await body(period);
     expect(data.period).toBe(period);
     expect(data.weeks).toBe(weeks);
-    expect(data.weeklyGymDays).toEqual(Array(weeks).fill(0));
-    expect(data.previousWeeklyGymDays).toEqual(Array(weeks).fill(0));
   });
 
   it("defaults to 3 months", async () => {
@@ -122,13 +129,13 @@ describe("GET /api/analytics/progress request handling", () => {
 
 describe("GET /api/analytics/progress totals", () => {
   it("returns zeros with no data", async () => {
-    const zero = { gymDays: 0, prs: 0 };
+    const zero = { gymDays: 0, prs: 0, goalWeeks: null };
     const data = await body();
     expect(data.current).toEqual(zero);
     expect(data.previous).toEqual(zero);
   });
 
-  it("counts gym days per period, bucketed by week", async () => {
+  it("counts gym days per period", async () => {
     findSessions.mockResolvedValue([
       session("2026-10-20", [log("bench", [s(80, 5)])]), // previous period
       session("2026-11-13", [log("bench", [s(100, 5), s(100, 5)])]), // week 0
@@ -139,10 +146,8 @@ describe("GET /api/analytics/progress totals", () => {
     ]);
     const data = await body();
 
-    expect(data.current).toEqual({ gymDays: 3, prs: 0 });
-    expect(data.previous).toEqual({ gymDays: 1, prs: 0 });
-    expect(data.weeklyGymDays).toEqual([1, 1, 0, 1]);
-    expect(data.previousWeeklyGymDays).toEqual([1, 0, 0, 0]);
+    expect(data.current).toEqual({ gymDays: 3, prs: 0, goalWeeks: null });
+    expect(data.previous).toEqual({ gymDays: 1, prs: 0, goalWeeks: null });
   });
 
   it("splits on the first day of the current period", async () => {
@@ -153,8 +158,46 @@ describe("GET /api/analytics/progress totals", () => {
     const data = await body();
     expect(data.previous.gymDays).toBe(1);
     expect(data.current.gymDays).toBe(1);
-    expect(data.weeklyGymDays).toEqual([1, 0, 0, 0]);
-    expect(data.previousWeeklyGymDays).toEqual([0, 0, 0, 1]);
+  });
+});
+
+describe("GET /api/analytics/progress goal weeks", () => {
+  // For 1m the goal weeks are the last 4 Sunday-to-Saturday weeks, this one
+  // included: 11-15, 11-22, 11-29, 12-06; the 4 before: 10-18 .. 11-08.
+  const attended = (...dates: string[]) =>
+    findSessions.mockResolvedValue(dates.map((d) => session(d, [], true)));
+
+  it("judges each week by the goal it had", async () => {
+    // 1 a week until the goal went up to 3 from 11-29.
+    findUser.mockResolvedValue({ settings: { weeklyTarget: 3 } });
+    findGoalChanges.mockResolvedValue([
+      { effectiveWeek: day("2026-10-18"), target: 1 },
+      { effectiveWeek: day("2026-11-29"), target: 3 },
+    ]);
+    attended(
+      "2026-11-10", "2026-11-12",               // 11-08: met at 1 (11-12 is in the current 28 days)
+      "2026-11-16",                             // 11-15: met at 1
+      "2026-11-30", "2026-12-01",               // 11-29: 2 of 3, missed
+      "2026-12-07", "2026-12-08", "2026-12-09", // this week: met at 3 already
+    );
+    const data = await body();
+    expect(data.current.goalWeeks).toBe(2);
+    expect(data.previous.goalWeeks).toBe(1);
+  });
+
+  it("uses the saved goal for every week without history", async () => {
+    findUser.mockResolvedValue({ settings: { weeklyTarget: 1 } });
+    attended("2026-10-20", "2026-11-16", "2026-11-23", "2026-12-01", "2026-12-07");
+    const data = await body();
+    expect(data.current.goalWeeks).toBe(4);
+    expect(data.previous.goalWeeks).toBe(1);
+  });
+
+  it("is null without a weekly goal", async () => {
+    attended("2026-12-07");
+    const data = await body();
+    expect(data.current.goalWeeks).toBeNull();
+    expect(data.previous.goalWeeks).toBeNull();
   });
 });
 

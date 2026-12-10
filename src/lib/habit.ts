@@ -179,6 +179,27 @@ export function weeksOnGoal(gymDayDates: string[], today: string, goal: number |
 }
 
 /**
+ * Weeks from `firstWeek` to `lastWeek` (both Sundays, inclusive) whose goal
+ * was met by today; an unfinished week counts once it's met.
+ */
+export function goalWeeksBetween(
+  gymDayDates: string[],
+  today: string,
+  goal: number | GoalForWeek,
+  firstWeek: string,
+  lastWeek: string,
+): number {
+  const perWeek = gymDaysPerWeek(gymDayDates, today);
+  const goalFor = goalFn(goal);
+  let met = 0;
+  for (let w = weekIndex(firstWeek); w <= weekIndex(lastWeek); w++) {
+    const target = goalFor(weekSunday(w));
+    if (target != null && (perWeek.get(w) ?? 0) >= target) met++;
+  }
+  return met;
+}
+
+/**
  * Weeks in a row the goal was met, counting back from last week, plus this
  * week once it's met. This week not being met yet doesn't break it, and
  * neither does a paused week (the first miss of a month); it just adds nothing.

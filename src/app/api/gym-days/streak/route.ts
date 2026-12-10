@@ -3,17 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { gymDayWhere } from "@/lib/gym-day";
 import { requestToday, utcDateString } from "@/lib/date";
-import {
-  finishedWeeks,
-  goalForWeekFrom,
-  isWeeklyTarget,
-  pauseStatus,
-  weeksOnGoal,
-  weekStartOf,
-  weekStreak,
-} from "@/lib/habit";
+import { finishedWeeks, pauseStatus, weeksOnGoal, weekStartOf, weekStreak } from "@/lib/habit";
 import { levelFromXp, totalXp } from "@/lib/level";
 import { weekGymDays } from "@/lib/today";
+import { findGoalForWeek } from "@/lib/weekly-goal";
 
 export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
@@ -21,26 +14,16 @@ export async function GET(req: NextRequest) {
 
   const today = requestToday(req);
   // All history: levels count every gym day (about 150 a year, so cheap to redo).
-  const [sessions, user, goalChanges] = await Promise.all([
+  const [sessions, goalForWeek] = await Promise.all([
     prisma.workoutSession.findMany({
       where: { userId: userId!, ...gymDayWhere },
       select: { date: true },
       orderBy: { date: "asc" },
     }),
-    prisma.user.findUnique({ where: { id: userId! }, select: { settings: true } }),
-    prisma.weeklyGoalChange.findMany({
-      where: { userId: userId! },
-      select: { effectiveWeek: true, target: true },
-      orderBy: { createdAt: "asc" },
-    }),
+    findGoalForWeek(userId!),
   ]);
 
   const gymDayDates = sessions.map((s) => utcDateString(s.date));
-  const saved = (user?.settings as { weeklyTarget?: unknown } | null)?.weeklyTarget;
-  const goalForWeek = goalForWeekFrom(
-    goalChanges.map((c) => ({ effectiveWeek: utcDateString(c.effectiveWeek), target: c.target })),
-    isWeeklyTarget(saved) ? saved : null,
-  );
 
   const weekDays = weekGymDays(gymDayDates, today);
   const daysThisWeek = weekDays.filter(Boolean).length;
