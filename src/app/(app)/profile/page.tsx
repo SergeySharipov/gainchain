@@ -2,7 +2,7 @@
 
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { useMomentum, useStreak } from "@/hooks/use-streak";
-import { LevelBar, StreakLine, TargetPicker, WeekProgressBlock } from "@/components/streak/habit-card";
+import { StreakLine, TargetPicker, WeekProgressBlock } from "@/components/streak/habit-card";
 import { localDateString } from "@/lib/date";
 import { isWeeklyTarget, restDaysAllowed, suggestedWeeklyTarget, weekStreak } from "@/lib/habit";
 import { useSession } from "next-auth/react";
@@ -81,30 +81,6 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Level: earned only by showing up */}
-      {streak && (
-        <section aria-label="Level" className="glass rounded-xl p-5 space-y-4">
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div>
-              <div className="font-mono text-sm font-bold text-cyan">{streak.level}</div>
-              <div className="text-[10px] text-muted-foreground">LEVEL</div>
-            </div>
-            <div>
-              <div className="font-mono text-sm font-bold">{streak.xp.toLocaleString("en-US")}</div>
-              <div className="text-[10px] text-muted-foreground">TOTAL XP</div>
-            </div>
-            <div>
-              <div className="font-mono text-sm font-bold">{streak.weeksOnGoal}</div>
-              <div className="text-[10px] text-muted-foreground">WEEKS ON GOAL</div>
-            </div>
-          </div>
-          <LevelBar streak={streak} />
-          <p className="text-[11px] text-muted-foreground">
-            10 XP for each gym day, 20 more for each week you meet your goal.
-          </p>
-        </section>
-      )}
-
       {/* Weekly goal */}
       {(() => {
         const saved = profile?.settings?.weeklyTarget;
@@ -128,7 +104,7 @@ export default function ProfilePage() {
               </p>
               {target != null && streak?.weeklyGoal != null && streak.weeklyGoal !== target && (
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Streaks and XP use it from Sunday; this week still counts {streak.weeklyGoal}.
+                  Your streak uses it from Sunday; this week still counts {streak.weeklyGoal}.
                 </p>
               )}
             </div>

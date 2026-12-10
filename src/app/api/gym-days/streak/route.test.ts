@@ -67,11 +67,6 @@ describe("GET /api/gym-days/streak", () => {
       currentStreak: 0,
       meetsWeeklyGoal: false,
       gymDaysCount: 0,
-      weeksOnGoal: 0,
-      xp: 0,
-      level: 1,
-      xpIntoLevel: 0,
-      xpForNextLevel: 8,
       pauseUsedThisMonth: false,
       lastPausedWeek: null,
     });
@@ -97,7 +92,6 @@ describe("GET /api/gym-days/streak", () => {
     const body = await get();
     expect(body.meetsWeeklyGoal).toBe(true);
     expect(body.currentStreak).toBe(1);
-    expect(body.weeksOnGoal).toBe(1);
   });
 
   it("does not break the streak while the current week is still in progress", async () => {
@@ -155,19 +149,6 @@ describe("GET /api/gym-days/streak", () => {
     expect(body.currentStreak).toBe(2);
   });
 
-  it("gives 10 XP per gym day and 20 per week on goal, and the level from them", async () => {
-    sessions(
-      "2026-12-08", "2026-12-07", "2026-12-06", // this week: met
-      "2026-12-04", "2026-12-02", "2026-11-30", // 11-29: met
-      "2026-11-26",                             // 11-22: missed
-    );
-    const body = await get();
-    expect(body.xp).toBe(7 * 10 + 2 * 20);
-    expect(body.weeksOnGoal).toBe(2);
-    // Level 6 starts at 89 XP, level 7 at 118.
-    expect(body).toMatchObject({ level: 6, xpIntoLevel: 21, xpForNextLevel: 29 });
-  });
-
   it("judges weeks by the goal they had, not a later change", async () => {
     // 2 a week until the goal went up to 4 from this week.
     weeklyGoal(4);
@@ -177,7 +158,6 @@ describe("GET /api/gym-days/streak", () => {
     expect(body.weeklyGoal).toBe(4);
     expect(body.meetsWeeklyGoal).toBe(false);
     expect(body.currentStreak).toBe(1);
-    expect(body.xp).toBe(5 * 10 + 20);
   });
 
   it("keeps a goal changed this week from applying until next Sunday", async () => {
@@ -187,14 +167,14 @@ describe("GET /api/gym-days/streak", () => {
     const body = await get();
     expect(body.weeklyGoal).toBe(2);
     expect(body.meetsWeeklyGoal).toBe(true);
-    expect(body.xp).toBe(2 * 10 + 20);
+    expect(body.currentStreak).toBe(1);
   });
 
-  it("gives no streak or bonus without a weekly goal", async () => {
+  it("gives no streak without a weekly goal", async () => {
     weeklyGoal();
     sessions("2026-12-08", "2026-12-07", "2026-12-06");
     const body = await get();
-    expect(body).toMatchObject({ weeklyGoal: null, meetsWeeklyGoal: false, currentStreak: 0, xp: 30 });
+    expect(body).toMatchObject({ weeklyGoal: null, meetsWeeklyGoal: false, currentStreak: 0 });
   });
 
   it("uses the browser's date for the week, not the server's", async () => {

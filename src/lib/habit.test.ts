@@ -10,7 +10,6 @@ import {
   restDaysAllowed,
   suggestedWeeklyTarget,
   weekProgress,
-  weeksOnGoal,
   weekStartOf,
   weekStreak,
 } from "./habit";
@@ -126,14 +125,6 @@ describe("finishedWeeks", () => {
   });
   it("ignores days after today", () => {
     expect(finishedWeeks(["2026-12-20"], "2026-12-10", 1)).toEqual([]);
-  });
-});
-
-describe("weeksOnGoal", () => {
-  it("counts met finished weeks plus this one once met", () => {
-    const dates = ["2026-11-23", "2026-11-25", "2026-11-30", "2026-12-07"];
-    expect(weeksOnGoal(dates, "2026-12-10", 2)).toBe(1);
-    expect(weeksOnGoal([...dates, "2026-12-08"], "2026-12-10", 2)).toBe(2);
   });
 });
 

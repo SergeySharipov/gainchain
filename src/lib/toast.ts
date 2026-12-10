@@ -1,7 +1,7 @@
-// A tiny global store for toasts, so code outside React (the query client's
-// mutation cache) can raise one.
+// A tiny global store for error toasts, so code outside React (the query
+// client's mutation cache) can raise one.
 
-type Toast = { id: number; message: string; kind: "error" | "success" };
+type Toast = { id: number; message: string };
 
 const TOAST_DURATION_MS = 5000;
 
@@ -18,22 +18,14 @@ export function dismissToast(id: number) {
   emit();
 }
 
-function showToast(message: string, kind: Toast["kind"]) {
+export function showErrorToast(message: string) {
   // Several mutations failing together (e.g. "complete all sets" offline)
   // should read as one problem, not a stack of identical toasts.
   if (toasts.some((t) => t.message === message)) return;
   const id = nextId++;
-  toasts = [...toasts, { id, message, kind }];
+  toasts = [...toasts, { id, message }];
   emit();
   setTimeout(() => dismissToast(id), TOAST_DURATION_MS);
-}
-
-export function showErrorToast(message: string) {
-  showToast(message, "error");
-}
-
-export function showSuccessToast(message: string) {
-  showToast(message, "success");
 }
 
 export function subscribeToasts(listener: () => void) {

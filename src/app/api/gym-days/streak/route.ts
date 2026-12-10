@@ -3,8 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { gymDayWhere } from "@/lib/gym-day";
 import { requestToday, utcDateString } from "@/lib/date";
-import { finishedWeeks, pauseStatus, weeksOnGoal, weekStartOf, weekStreak } from "@/lib/habit";
-import { levelFromXp, totalXp } from "@/lib/level";
+import { finishedWeeks, pauseStatus, weekStartOf, weekStreak } from "@/lib/habit";
 import { weekGymDays } from "@/lib/today";
 import { findGoalForWeek } from "@/lib/weekly-goal";
 
@@ -13,7 +12,7 @@ export async function GET(req: NextRequest) {
   if (error) return error;
 
   const today = requestToday(req);
-  // All history: levels count every gym day (about 150 a year, so cheap to redo).
+  // All history: the monthly pause depends on every earlier week (about 150 gym days a year).
   const [sessions, goalForWeek] = await Promise.all([
     prisma.workoutSession.findMany({
       where: { userId: userId!, ...gymDayWhere },
@@ -29,7 +28,6 @@ export async function GET(req: NextRequest) {
   const daysThisWeek = weekDays.filter(Boolean).length;
   // A goal changed this week only counts from next Sunday.
   const weeklyGoal = goalForWeek(weekStartOf(today));
-  const xp = totalXp(gymDayDates, goalForWeek, today);
 
   return NextResponse.json({
     weekDays,
@@ -38,9 +36,6 @@ export async function GET(req: NextRequest) {
     currentStreak: weekStreak(gymDayDates, today, goalForWeek),
     meetsWeeklyGoal: weeklyGoal != null && daysThisWeek >= weeklyGoal,
     gymDaysCount: gymDayDates.length,
-    weeksOnGoal: weeksOnGoal(gymDayDates, today, goalForWeek),
-    xp,
-    ...levelFromXp(xp),
     ...pauseStatus(finishedWeeks(gymDayDates, today, goalForWeek), today),
   });
 }

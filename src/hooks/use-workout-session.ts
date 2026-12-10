@@ -16,7 +16,6 @@ import type {
 } from "@/types";
 import { QUERY_CONFIG } from "@/constants";
 import type { GeneratedExercise } from "@/lib/generated-workout";
-import { refreshLevel } from "@/hooks/use-streak";
 
 export type PreviousSetsResult = {
   date: string;
@@ -153,13 +152,12 @@ export function setAttendedMutationOptions(queryClient: QueryClient) {
     onError: (_error, _variables, context) => {
       if (context) queryClient.setQueryData(context.key, context.previous);
     },
-    onSuccess: (session, { date, attended }) => {
+    onSuccess: (session, { date }) => {
       queryClient.setQueryData([SESSION_BASE, date], session);
       queryClient.invalidateQueries({ queryKey: [CALENDAR_BASE] });
       queryClient.invalidateQueries({ queryKey: ["momentum"] });
+      queryClient.invalidateQueries({ queryKey: ["streak"] });
       queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
-      // Only on the way up: un-marking and re-marking a day shouldn't level up twice.
-      if (attended) refreshLevel(queryClient);
     },
   });
 }
@@ -295,7 +293,6 @@ export function addSetMutationOptions(
       if (variables.difficulty) {
         queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
         queryClient.invalidateQueries({ queryKey: ["goals"] });
-        refreshLevel(queryClient);
       }
     },
     onSettled: () => {
@@ -361,7 +358,6 @@ export function updateSetMutationOptions(
       queryClient.invalidateQueries({ queryKey: ["goals"] });
       if (variables.difficulty) {
         queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
-        refreshLevel(queryClient);
       }
     },
     onSettled: () => {

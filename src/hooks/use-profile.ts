@@ -8,7 +8,6 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
-import { refreshLevel } from "@/hooks/use-streak";
 
 export type UserProfile = {
   id: string;
@@ -58,9 +57,9 @@ export function updateProfileMutationOptions(
       queryClient.setQueryData<UserProfile>(["profile"], (old) =>
         old ? { ...old, ...(updated as Partial<UserProfile>) } : old,
       );
-      // A first weekly goal gives past weeks their bonus and Analytics its goal weeks.
+      // A first weekly goal gives the streak and Analytics' goal weeks something to count.
       if ("settings" in data) {
-        refreshLevel(queryClient);
+        queryClient.invalidateQueries({ queryKey: ["streak"] });
         queryClient.invalidateQueries({ queryKey: ["analytics"] });
       }
     },

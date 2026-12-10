@@ -172,12 +172,6 @@ function currentWeekMet(gymDayDates: string[], today: string, goal: number | Goa
   return target != null && done >= target;
 }
 
-/** Weeks the goal was met, finished ones and this one once it's met. */
-export function weeksOnGoal(gymDayDates: string[], today: string, goal: number | GoalForWeek): number {
-  const finished = finishedWeeks(gymDayDates, today, goal).filter((w) => w.result === "met").length;
-  return finished + (currentWeekMet(gymDayDates, today, goal) ? 1 : 0);
-}
-
 /**
  * Weeks from `firstWeek` to `lastWeek` (both Sundays, inclusive) whose goal
  * was met by today; an unfinished week counts once it's met.
