@@ -1,0 +1,72 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { day, jsonRequest, params, signedIn, signedOut, TEST_USER_ID } from "../../../../../test/route-helpers";
+
+const m = vi.hoisted(() => ({ requireAuth: vi.fn(), findUnique: vi.fn(), update: vi.fn(), del: vi.fn() }));
+vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
+vi.mock("@/lib/prisma", () => ({
+  prisma: { bodyMeasurement: { findUnique: m.findUnique, update: m.update, delete: m.del } },
+}));
+
+import { DELETE, PUT } from "./route";
+
+const ctx = params({ id: "m1" });
+const put = (body: unknown) => PUT(jsonRequest(body, "PUT"), ctx);
+
+beforeEach(() => {
+  m.requireAuth.mockResolvedValue(signedIn());
+  m.findUnique.mockResolvedValue({ id: "m1", userId: TEST_USER_ID });
+  m.update.mockResolvedValue({ id: "m1", date: day("2026-12-09"), value: 180, unit: "lb" });
+});
+
+describe.each([
+  ["PUT", () => put({ value: 1 })],
+  ["DELETE", () => DELETE(jsonRequest({}, "DELETE"), ctx)],
+])("%s /api/measurements/[id] access control", (_name, call) => {
+  it("returns the auth error and touches nothing when signed out", async () => {
+    m.requireAuth.mockResolvedValue(signedOut());
+    expect((await call()).status).toBe(401);
+    expect(m.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 when missing", async () => {
+    m.findUnique.mockResolvedValue(null);
+    expect((await call()).status).toBe(404);
+    expect(m.update).not.toHaveBeenCalled();
+    expect(m.del).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 for another user's entry and leaves it alone", async () => {
+    m.findUnique.mockResolvedValue({ id: "m1", userId: "someone-else" });
+    expect((await call()).status).toBe(404);
+    expect(m.update).not.toHaveBeenCalled();
+    expect(m.del).not.toHaveBeenCalled();
+  });
+});
+
+describe("PUT /api/measurements/[id]", () => {
+  it("updates value and date and returns the shaped entry", async () => {
+    const res = await put({ value: 180, date: "2026-12-09" });
+    expect(await res.json()).toEqual({ id: "m1", date: "2026-12-09", value: 180, unit: "lb" });
+    expect(m.update).toHaveBeenCalledWith({ where: { id: "m1" }, data: { value: 180, date: day("2026-12-09") } });
+  });
+
+  it("changes only what was sent, and a zero value counts", async () => {
+    await put({ value: 0 });
+    expect(m.update.mock.calls[0][0].data).toEqual({ value: 0 });
+    await put({ date: "2026-12-01" });
+    expect(m.update.mock.calls[1][0].data).toEqual({ date: day("2026-12-01") });
+  });
+
+  it("cannot change the owner, type or unit", async () => {
+    await put({ userId: "attacker", type: "x", unit: "kg", value: 5 });
+    expect(m.update.mock.calls[0][0].data).toEqual({ value: 5 });
+  });
+});
+
+describe("DELETE /api/measurements/[id]", () => {
+  it("deletes the user's entry", async () => {
+    const res = await DELETE(jsonRequest({}, "DELETE"), ctx);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(m.del).toHaveBeenCalledWith({ where: { id: "m1" } });
+  });
+});
