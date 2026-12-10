@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Prisma } from "@prisma/client";
 import { day, jsonRequest, params, signedIn, signedOut, TEST_USER_ID } from "../../../../../test/route-helpers";
 
 const m = vi.hoisted(() => ({ requireAuth: vi.fn(), findUnique: vi.fn(), update: vi.fn(), del: vi.fn() }));
@@ -55,6 +56,20 @@ describe("PUT /api/measurements/[id]", () => {
     expect(m.update.mock.calls[0][0].data).toEqual({ value: 0 });
     await put({ date: "2026-12-01" });
     expect(m.update.mock.calls[1][0].data).toEqual({ date: day("2026-12-01") });
+  });
+
+  it("refuses with 409 to move an entry onto a day that already has one", async () => {
+    m.update.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", { code: "P2002", clientVersion: "test" }),
+    );
+    const res = await put({ date: "2026-12-01" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/already an entry on that date/);
+  });
+
+  it("still fails loudly on other database errors", async () => {
+    m.update.mockRejectedValue(new Error("connection lost"));
+    await expect(put({ date: "2026-12-01" })).rejects.toThrow("connection lost");
   });
 
   it("cannot change the owner, type or unit", async () => {

@@ -6,6 +6,7 @@ import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persi
 import { useState } from "react";
 import { QUERY_CONFIG } from "@/constants";
 import { showErrorToast } from "@/lib/toast";
+import { errorToastMessage } from "@/lib/api-client";
 import { Toaster } from "@/components/ui/toaster";
 import { MutationProgress } from "@/components/layout/mutation-progress";
 
@@ -84,7 +85,9 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
           onError: (error, _variables, _context, mutation) => {
             console.error("[mutation error]", error.message);
             if (mutation.meta?.silentError) return;
-            showErrorToast(mutation.meta?.errorMessage ?? DEFAULT_ERROR_MESSAGE);
+            showErrorToast(
+              errorToastMessage(error, mutation.meta?.errorMessage ?? DEFAULT_ERROR_MESSAGE),
+            );
           },
         }),
         defaultOptions: {

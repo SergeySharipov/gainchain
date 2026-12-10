@@ -1,10 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { jsonRequest, params, signedIn, signedOut, TEST_USER_ID } from "../../../../../../test/route-helpers";
 
-const m = vi.hoisted(() => ({ requireAuth: vi.fn(), findUnique: vi.fn(), update: vi.fn(), del: vi.fn() }));
+const m = vi.hoisted(() => ({
+  requireAuth: vi.fn(),
+  findUnique: vi.fn(),
+  update: vi.fn(),
+  del: vi.fn(),
+  deleteMeasurements: vi.fn(),
+  deleteGoals: vi.fn(),
+  transaction: vi.fn(),
+}));
 vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
 vi.mock("@/lib/prisma", () => ({
-  prisma: { measurementCategory: { findUnique: m.findUnique, update: m.update, delete: m.del } },
+  prisma: {
+    measurementCategory: { findUnique: m.findUnique, update: m.update, delete: m.del },
+    bodyMeasurement: { deleteMany: m.deleteMeasurements },
+    goal: { deleteMany: m.deleteGoals },
+    $transaction: m.transaction,
+  },
 }));
 
 import { DELETE, PUT } from "./route";
@@ -14,7 +27,12 @@ const put = (body: unknown) => PUT(jsonRequest(body, "PUT"), ctx);
 
 beforeEach(() => {
   m.requireAuth.mockResolvedValue(signedIn());
-  m.findUnique.mockResolvedValue({ id: "c1", userId: TEST_USER_ID });
+  m.findUnique.mockResolvedValue({ id: "c1", userId: TEST_USER_ID, key: "neck_1" });
+  // Each delete returns a marker, so the test can see what went into the transaction.
+  m.del.mockImplementation((args) => ["category", args]);
+  m.deleteMeasurements.mockImplementation((args) => ["measurements", args]);
+  m.deleteGoals.mockImplementation((args) => ["goals", args]);
+  m.transaction.mockResolvedValue([]);
   m.update.mockImplementation(async ({ data }) => ({ id: "c1", ...data }));
 });
 
@@ -32,14 +50,14 @@ describe.each([
     m.findUnique.mockResolvedValue(null);
     expect((await call()).status).toBe(404);
     expect(m.update).not.toHaveBeenCalled();
-    expect(m.del).not.toHaveBeenCalled();
+    expect(m.transaction).not.toHaveBeenCalled();
   });
 
   it("returns 404 for another user's category and leaves it alone", async () => {
     m.findUnique.mockResolvedValue({ id: "c1", userId: "someone-else" });
     expect((await call()).status).toBe(404);
     expect(m.update).not.toHaveBeenCalled();
-    expect(m.del).not.toHaveBeenCalled();
+    expect(m.transaction).not.toHaveBeenCalled();
   });
 });
 
@@ -61,8 +79,12 @@ describe("PUT /api/measurements/categories/[id]", () => {
 });
 
 describe("DELETE /api/measurements/categories/[id]", () => {
-  it("deletes the user's category", async () => {
+  it("deletes the category with its entries and goals, all in one transaction", async () => {
     expect(await (await DELETE(jsonRequest({}, "DELETE"), ctx)).json()).toEqual({ ok: true });
-    expect(m.del).toHaveBeenCalledWith({ where: { id: "c1" } });
+    expect(m.transaction).toHaveBeenCalledWith([
+      ["measurements", { where: { userId: TEST_USER_ID, type: "neck_1" } }],
+      ["goals", { where: { userId: TEST_USER_ID, measurementKey: "neck_1" } }],
+      ["category", { where: { id: "c1" } }],
+    ]);
   });
 });

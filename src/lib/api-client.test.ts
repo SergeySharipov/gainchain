@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiFetch } from "./api-client";
+import { ApiError, apiFetch, errorToastMessage } from "./api-client";
 import { LOCAL_DATE_HEADER } from "./date";
 
 const fetchMock = vi.fn();
@@ -67,5 +67,16 @@ describe("apiFetch", () => {
   it("throws other errors with the server's message", async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: "Bad plan" }), { status: 400 }));
     await expect(apiFetch("/api/test")).rejects.toMatchObject({ status: 400, message: "Bad plan" });
+  });
+});
+
+describe("errorToastMessage", () => {
+  it("shows the server's reason for a conflict", () => {
+    expect(errorToastMessage(new ApiError(409, "Date taken"), "Couldn't save.")).toBe("Date taken");
+  });
+
+  it("uses the caller's message for anything else", () => {
+    expect(errorToastMessage(new ApiError(500, "Internal Server Error"), "Couldn't save.")).toBe("Couldn't save.");
+    expect(errorToastMessage(new TypeError("Failed to fetch"), "Couldn't save.")).toBe("Couldn't save.");
   });
 });

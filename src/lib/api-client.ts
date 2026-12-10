@@ -51,3 +51,12 @@ export async function apiFetch<T>(
 
   return res.json();
 }
+
+/**
+ * What to tell the user when a request fails. A 409 is the server explaining
+ * why the change can't be made (say, a date that's already taken), so its
+ * words beat the caller's generic `fallback`.
+ */
+export function errorToastMessage(error: unknown, fallback: string): string {
+  return error instanceof ApiError && error.status === 409 ? error.message : fallback;
+}

@@ -140,6 +140,8 @@ function deleteCategoryMutationOptions(queryClient: QueryClient) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["measurement-categories"] }),
         queryClient.invalidateQueries({ queryKey: ["measurements"] }),
+        // The server deletes the category's goals with it.
+        queryClient.invalidateQueries({ queryKey: ["goals"] }),
       ]),
   });
 }
