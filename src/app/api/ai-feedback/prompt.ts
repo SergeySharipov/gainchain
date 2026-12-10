@@ -1,5 +1,5 @@
 import type { Difficulty, MuscleGroup } from "@prisma/client";
-import { diffDateOnlyDays } from "@/lib/date";
+import { diffDateOnlyDays, parseDateOnlyUTC } from "@/lib/date";
 import { deadlineLabel, goalName, goalProgress, withUnit } from "@/lib/goal-progress";
 import type { Goal } from "@/hooks/use-goals";
 import type { AnyPR } from "@/lib/strength";
@@ -11,10 +11,26 @@ const BASE_GOALS = 2;
 const GOAL_WORDS = 20;
 
 const SECTIONS = {
-  consistency: `**Consistency**: How this week stands against the weekly goal (done, left, days left, streak) and what the last weeks looked like ("Training frequency"). Say plainly what it takes to hit this week's goal, or that it is out of reach and the next step is to just train.`,
-  overload: `**Overload**: From "Exercise progression" and "Recent PRs": name the lifts marked "up", and give each lift marked "same top set" or "down" one specific next target (one more rep or a small weight increase; for a lift that went down, matching its earlier top set). Today's sets are in there, marked (today).`,
-  goals: `**Goals**: One line per goal in "Goals": where it stands, what is left and the time left, nearest deadline first. Say it is on pace or behind pace only where its line says so. With no goals, suggest one goal tied to a lift they train.`,
-  nextSteps: `**Next steps**: The plan for the next 1-2 sessions: which day, and which 1-2 lifts at what target. Reusing a target from above is fine; repeating anything else is not.`,
+  consistency: `**Consistency**: 2-3 plain sentences, not a list of numbers: whether this week's goal is met, still within reach (and what it takes) or out of reach (then the next step is just to train), and how the last weeks went ("Training frequency"). Mention the streak only when the data gives one.`,
+  overload: `**Overload**: From "Exercise progression" and "Recent PRs". In one sentence, name up to 3 lifts marked "up" with their newest top set. Then pick the 2-3 lifts marked "same top set" or "down" that matter most (stuck longest, or tied to a goal), one bullet each with a clear target: one more rep or a small weight increase for a stuck lift, getting back to its earlier top set for one that went down. Today's sets are in there, marked (today).`,
+  goals: `**Goals**: One bullet per goal, nearest deadline first: where it stands, what is left and the time left. Only a goal whose line ends in "on pace" or "behind pace" gets that verdict; say nothing about pace for any other. A REACHED goal is simply reached. With no goals, suggest one goal tied to a lift they train.`,
+  nextSteps: `**Next steps**: The plan for the next 1-2 sessions, one bullet each: the day ("tomorrow" or a weekday) and 1-2 lifts with a target each. Reusing a target from above is fine; repeating anything else is not.`,
+};
+
+/** A made-up reply showing the style and length; keyed like SECTIONS. */
+const EXAMPLE = {
+  consistency: `**Consistency**
+Two sessions done this week, so one more by Sunday hits your goal of 3. The last four weeks held steady at 2-3 a week, with one 6-day gap. That's 4 weeks on goal in a row.`,
+  overload: `**Overload**
+Bench (185lb×5), Squat (225lb×8) and Barbell Row (135lb×10) all went up.
+- Overhead Press has sat at 95lb×6 for 3 sessions: go for 95lb×7.
+- Deadlift dropped to 225lb×5: get back to 245lb×5.`,
+  goals: `**Goals**
+- Bench 200 lb: at 185 lb, 15 lb to go with 5 weeks left, behind pace.
+- Body weight 80 kg: reached.`,
+  nextSteps: `**Next steps**
+- Tomorrow: Overhead Press 95lb×7, Bench 185lb×6.
+- Saturday: Deadlift 245lb×5.`,
 };
 
 /** Sessions with a working set, today included, capped at the history fetched. */
@@ -30,9 +46,9 @@ function sessionsLogged(input: FeedbackInput): number {
 export function feedbackSystemPrompt(input: FeedbackInput): string {
   const sessions = sessionsLogged(input);
   const isNew = sessions < NEW_USER_SESSIONS;
-  const sections = isNew
-    ? [SECTIONS.consistency, SECTIONS.goals, SECTIONS.nextSteps]
-    : [SECTIONS.consistency, SECTIONS.overload, SECTIONS.goals, SECTIONS.nextSteps];
+  const keys: (keyof typeof SECTIONS)[] = isNew
+    ? ["consistency", "goals", "nextSteps"]
+    : ["consistency", "overload", "goals", "nextSteps"];
   const extra = Math.max(0, input.goals.length - BASE_GOALS) * GOAL_WORDS;
   const [min, max] = isNew ? [100, 160] : [150, 230];
   const newUser = isNew
@@ -43,13 +59,18 @@ export function feedbackSystemPrompt(input: FeedbackInput): string {
 
 The app has three priorities, in this order: 1) showing up consistently, 2) lifting more reps or weight over time, 3) reaching the goals the user set. Judge the user's training by them and keep to them.
 
-You will receive pre-computed facts about the user's training. Every day count, gap and percentage in the data is already calculated: quote them, never work out dates or sums yourself.${newUser}
+You will receive pre-computed facts about the user's training. Every day count, gap and percentage in the data is already calculated: use them as they are, never work out dates or sums yourself.${newUser}
 
-Give feedback in these ${sections.length === 4 ? "four" : "three"} sections (use these exact bold headers):
+Give feedback in these ${keys.length === 4 ? "four" : "three"} sections (use these exact bold headers):
 
-${sections.join("\n\n")}
+${keys.map((k) => SECTIONS[k]).join("\n\n")}
+
+Example of the style and length (made-up data: never reuse its lifts or numbers):
+
+${keys.map((k) => EXAMPLE[k]).join("\n\n")}
 
 Rules:
+- Write in your own words: never copy a line from the data.
 - Each lift's trend in "Exercise progression" (in brackets at the end) is already worked out: use it as given, never compare sets yourself.
 - If an exercise has only one session in "Exercise progression", don't claim progress or regression for it.
 - Don't comment on muscle balance or body measurements unless a goal in "Goals" is about them.
@@ -239,7 +260,7 @@ function progressionBlock(input: FeedbackInput): string {
 
 function weekBlock({ week }: FeedbackInput): string {
   if (week.target == null) return `No weekly goal set. Gym days so far this week: ${week.done}.`;
-  const streak = `Weeks in a row on goal: ${week.streak}`;
+  const streak = week.streak > 0 ? `\nWeeks in a row on goal: ${week.streak}` : "";
   const left = Math.max(0, week.target - week.done);
   const status =
     left === 0
@@ -247,7 +268,7 @@ function weekBlock({ week }: FeedbackInput): string {
       : week.reachable
         ? `${left} more needed, ${week.daysLeft} ${week.daysLeft === 1 ? "day" : "days"} left this week.`
         : `${left} more needed but only ${week.daysLeft} ${week.daysLeft === 1 ? "day" : "days"} left: out of reach this week.`;
-  return `Weekly goal: ${week.target} workouts a week. Done this week: ${week.done}. ${status}\n${streak}`;
+  return `Weekly goal: ${week.target} workouts a week. Done this week: ${week.done}. ${status}${streak}`;
 }
 
 /**
@@ -324,7 +345,8 @@ export function buildFeedbackPrompt(input: FeedbackInput): string {
     input.measurements.length > 0
       ? `\n\n## Body Measurements (for measurement goals, last 5 per category, newest first)\n${measurementsBlock(input)}`
       : "";
-  return `Today is ${input.today}.
+  const weekday = parseDateOnlyUTC(input.today).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+  return `Today is ${input.today}, ${weekday}.
 
 ## Weekly Goal and Streak
 ${weekBlock(input)}

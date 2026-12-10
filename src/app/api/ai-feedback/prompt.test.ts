@@ -176,6 +176,11 @@ describe("weekly goal and streak", () => {
     expect(block).toContain("Weeks in a row on goal: 5");
   });
 
+  it("leaves out a streak of 0", () => {
+    const block = section(buildFeedbackPrompt(input({ week: week({ streak: 0 }) })), "Weekly Goal and Streak");
+    expect(block).not.toContain("Weeks in a row");
+  });
+
   it("says when the goal is met or out of reach", () => {
     expect(section(buildFeedbackPrompt(input({ week: week({ done: 4 }) })), "Weekly Goal and Streak")).toContain(
       "Goal met this week.",
@@ -319,7 +324,7 @@ describe("feedbackSystemPrompt", () => {
 
   it("is sent apart from the facts", () => {
     expect(buildFeedbackPrompt(input())).not.toContain("GainChain AI Coach");
-    expect(buildFeedbackPrompt(input()).startsWith("Today is 2026-12-10.")).toBe(true);
+    expect(buildFeedbackPrompt(input()).startsWith("Today is 2026-12-10, Thursday.")).toBe(true);
   });
 
   it("asks for all four sections once there is history to compare", () => {
@@ -345,6 +350,22 @@ describe("feedbackSystemPrompt", () => {
       input({ history: sessions(2), todayLogs: [log("row", "Row", "BACK", [set(100, 10, { completed: false })])] }),
     );
     expect(system).toContain("This user has logged 2 sessions so far");
+  });
+
+  it("shows an example reply with the same sections", () => {
+    const full = feedbackSystemPrompt(input({ history: sessions(3) }));
+    expect(full).toContain("Example of the style and length");
+    expect(full).toContain("- Deadlift dropped to 225lb×5: get back to 245lb×5.");
+    const newUser = feedbackSystemPrompt(input({ history: sessions(1) }));
+    expect(newUser).toContain("- Body weight 80 kg: reached.");
+    expect(newUser).not.toContain("Deadlift dropped");
+  });
+
+  it("caps Overload and keeps pace verdicts to the goals that have one", () => {
+    const system = feedbackSystemPrompt(input({ history: sessions(3) }));
+    expect(system).toContain('name up to 3 lifts marked "up"');
+    expect(system).toContain("pick the 2-3 lifts");
+    expect(system).toContain("say nothing about pace for any other");
   });
 
   it("lets Next steps reuse a target from above", () => {

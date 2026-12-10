@@ -175,7 +175,7 @@ describe("POST /api/ai-feedback", () => {
 
     expect(await res.json()).toEqual({ message: "feedback", createdAt: "2026-12-10T09:00:00.000Z" });
     const [, prompt, , system] = m.generate.mock.calls[0] as [string, string, number, string];
-    expect(prompt).toContain("Today is 2026-12-10.");
+    expect(prompt).toContain("Today is 2026-12-10, Thursday.");
     expect(prompt).not.toContain("GainChain AI Coach");
     expect(system).toContain("GainChain AI Coach");
     expect(prompt).toContain("Weight (last logged 5 days ago):\n  2026-12-05: 71.1 kg");
@@ -188,6 +188,6 @@ describe("POST /api/ai-feedback", () => {
     await POST(fromLocalDate(getRequest(), "2026-12-09"));
     const historyQuery = m.findManySessions.mock.calls.find(([q]) => q.take)![0];
     expect(historyQuery.where.date).toEqual({ lt: day("2026-12-09") });
-    expect(m.generate.mock.calls[0][1]).toContain("Today is 2026-12-09.");
+    expect(m.generate.mock.calls[0][1]).toContain("Today is 2026-12-09, Wednesday.");
   });
 });
