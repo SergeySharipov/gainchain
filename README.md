@@ -6,7 +6,7 @@ An AI-powered gym tracking PWA built with Next.js. Log workouts, track progress,
 
 ## Features
 
-- **Workout logging** — build a session by adding exercises, sets, reps, weight, and difficulty (warmup/easy/normal/hard). Drag-and-drop to reorder exercises, jump between days with a calendar picker, and copy a previous day's session as a starting point.
+- **Workout logging** — build a session by adding exercises, sets, reps, weight, and difficulty (warmup/normal/hard). Drag-and-drop to reorder exercises, jump between days with a calendar picker, and copy a previous day's session as a starting point.
 - **Exercise library** — exercises organized by muscle group (chest, back, legs, shoulders, arms, abs, calves, forearms, traps, cardio) with instructional video thumbnails.
 - **AI Coach** (Gemini) — short, science-backed coaching tips generated after each set, referencing progressive overload, recovery, and hypertrophy principles.
 - **AI workout generation** — describe a workout in plain text (or paste a table of sets) and have it converted into a structured session, or let auto-plan build one from your recent training history.
@@ -85,6 +85,6 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Set completion rule
 
-A set is **completed** only if it has a difficulty (`WARMUP`, `EASY`, `NORMAL` or `HARD`); a set with no difficulty is **planned**. The sets API enforces this (`completed = !!difficulty`), and the set sheet saves a set with no difficulty pill selected as planned. Volume, PRs, pacing, the rest timer and the AI planner all read `completed`.
+A set is **completed** only if it has a difficulty (`WARMUP`, `NORMAL` or `HARD`); a set with no difficulty is **planned**. The sets API enforces this (`completed = !!difficulty`), and the set sheet saves a set with no difficulty pill selected as planned. Volume, PRs, pacing, the rest timer and the AI planner all read `completed`.
 
 Because of this, anything that writes sets directly (import scripts, migrations, one-off SQL) must set a difficulty on completed sets, usually `NORMAL`. A completed set with no difficulty looks unrated in the sheet, and editing it silently turns it back into a planned set. Migration `20261206020000_backfill_normal_difficulty` set `NORMAL` on all existing completed sets that lacked one.

@@ -138,7 +138,6 @@ function ValueButton({
 
 const DIFFICULTIES: { value: Difficulty; label: string; color: string }[] = [
   { value: "WARMUP", label: "WARMUP", color: "bg-blue-500" },
-  { value: "EASY", label: "EASY", color: "bg-green-500" },
   { value: "NORMAL", label: "NORMAL", color: "bg-cyan" },
   { value: "HARD", label: "HARD", color: "bg-red-500" },
 ];

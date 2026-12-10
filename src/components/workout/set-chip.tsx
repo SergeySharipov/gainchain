@@ -5,13 +5,11 @@ import type { ExerciseSet } from "@/types";
 
 const difficultyMark: Record<string, { label: string }> = {
   WARMUP: { label: "warmup" },
-  EASY: { label: "easy" },
   HARD: { label: "hard" },
 };
 
 const difficultyColors: Record<string, string> = {
   WARMUP: "border-blue-500/30 text-blue-400",
-  EASY: "border-green-500/30 text-green-400",
   NORMAL: "border-cyan/30 text-cyan",
   HARD: "border-red-500/70 text-red-400",
 };

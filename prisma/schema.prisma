@@ -211,7 +211,6 @@ enum MuscleGroup {
 
 enum Difficulty {
   WARMUP
-  EASY
   NORMAL
   HARD
 }
