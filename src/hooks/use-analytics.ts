@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
 import { ANALYTICS } from "@/constants";
 
@@ -12,13 +12,6 @@ type HistoryItem = {
   setCount: number;
   totalVolume: number;
   muscleGroups: string[];
-};
-
-type MonthStats = { sessions: number; sets: number; volume: number };
-
-type MonthlySummary = {
-  thisMonth: MonthStats;
-  lastMonth: MonthStats;
 };
 
 type MuscleRecencyItem = {
@@ -42,10 +35,37 @@ export function useWorkoutHistory() {
   });
 }
 
-export function useMonthlySummary() {
-  return useQuery<MonthlySummary>({
-    queryKey: ["analytics", "monthly-summary"],
-    queryFn: () => apiFetch("/api/analytics/monthly-summary"),
+export type ProgressPeriod = "1m" | "3m" | "6m" | "1y";
+
+export type ProgressTotals = { gymDays: number; sets: number; volume: number; prs: number };
+
+export type LiftTrend = {
+  exerciseId: string;
+  exerciseName: string;
+  sessions: number;
+  /** Estimated 1RM at the start and end of the period. */
+  start: number;
+  end: number;
+  points: { date: string; oneRepMax: number }[];
+};
+
+export type ProgressData = {
+  period: ProgressPeriod;
+  weeks: number;
+  start: string;
+  end: string;
+  current: ProgressTotals;
+  previous: ProgressTotals;
+  weeklyGymDays: number[];
+  lifts: LiftTrend[];
+};
+
+export function useProgress(period: ProgressPeriod) {
+  return useQuery<ProgressData>({
+    queryKey: ["analytics", "progress", period],
+    queryFn: () => apiFetch(`/api/analytics/progress?period=${period}`),
+    // Keep the last period on screen while the next one loads.
+    placeholderData: keepPreviousData,
   });
 }
 

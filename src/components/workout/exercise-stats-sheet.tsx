@@ -64,12 +64,19 @@ function formatDate(dateStr: string): string {
 type Props = {
   exerciseId: string;
   exerciseName: string;
+  initialPeriod?: ExerciseStatsPeriod;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
-export function ExerciseStatsSheet({ exerciseId, exerciseName, open, onOpenChange }: Props) {
-  const [period, setPeriod] = useState<ExerciseStatsPeriod>("year");
+export function ExerciseStatsSheet({
+  exerciseId,
+  exerciseName,
+  initialPeriod = "year",
+  open,
+  onOpenChange,
+}: Props) {
+  const [period, setPeriod] = useState<ExerciseStatsPeriod>(initialPeriod);
   const [metricIndex, setMetricIndex] = useState(0);
   const metric = METRICS[metricIndex];
 

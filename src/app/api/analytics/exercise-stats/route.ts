@@ -2,12 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { utcDateString } from "@/lib/date";
+import { estimateOneRepMax } from "@/lib/strength";
 
-// Epley 1RM formula
-function estimateOneRepMax(weight: number, reps: number): number {
-  if (reps === 1) return weight;
-  return Math.round(weight * (1 + reps / 30) * 100) / 100;
-}
 
 type Period = "all" | "year" | "6months" | "3months" | "30days";
 

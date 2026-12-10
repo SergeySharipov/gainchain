@@ -1,14 +1,11 @@
 "use client";
 
-import {
-  useMonthlySummary,
-  useMuscleRecency,
-  useRecentPRs,
-} from "@/hooks/use-analytics";
+import { useMuscleRecency, useRecentPRs } from "@/hooks/use-analytics";
+import { ProgressSection } from "@/components/analytics/progress-section";
 import { useMomentum } from "@/hooks/use-streak";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
-import { localDateString } from "@/lib/date";
+import { formatDateOnly, localDateString } from "@/lib/date";
 import type { MuscleGroup } from "@/types";
 import { Trophy, TrendingUp, TrendingDown, Minus, Zap } from "lucide-react";
 
@@ -127,7 +124,6 @@ function recencyDot(days: number) {
 }
 
 export default function AnalyticsPage() {
-  const { data: monthly, isLoading: monthlyLoading } = useMonthlySummary();
   const { data: muscleData, isLoading: muscleLoading } = useMuscleRecency();
   const { data: prs, isLoading: prsLoading } = useRecentPRs();
   const { data: momentum, isLoading: momentumLoading } = useMomentum();
@@ -143,7 +139,6 @@ export default function AnalyticsPage() {
     new Date(now.getFullYear(), now.getMonth(), 0).getDate(),
   );
   const shortMonth = (d: Date) => d.toLocaleString("en-US", { month: "short" });
-  const thisRangeLabel = `${shortMonth(now)} 1–${day}`;
   const lastRangeLabel = `${shortMonth(lastMonthStart)} 1–${lastMonthDay}`;
 
   const sessionsThisMonth = momentum?.sessionsThisMonth ?? 0;
@@ -230,52 +225,7 @@ export default function AnalyticsPage() {
         </div>
       )}
 
-      {/* Monthly comparison — Sets & Volume */}
-      <div className="space-y-2">
-        <h3 className="font-semibold text-sm">
-          {thisRangeLabel} vs {lastRangeLabel}
-        </h3>
-        {monthlyLoading ? (
-          <Skeleton className="h-20 w-full bg-white/[0.05]" />
-        ) : (
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              {
-                label: "Sets",
-                cur: monthly?.thisMonth.sets ?? 0,
-                prev: monthly?.lastMonth.sets ?? 0,
-              },
-              {
-                label: "Volume (lb)",
-                cur: monthly?.thisMonth.volume ?? 0,
-                prev: monthly?.lastMonth.volume ?? 0,
-              },
-            ].map(({ label, cur, prev }) => {
-              const diff = cur - prev;
-              const pct = prev > 0 ? Math.round(Math.abs(diff / prev) * 100) : 0;
-              return (
-                <div key={label} className="glass rounded-xl p-3 space-y-1">
-                  <div className="text-xs text-muted-foreground">{label}</div>
-                  <div className="font-mono text-lg font-bold">
-                    {cur.toLocaleString()}
-                  </div>
-                  {diff === 0 || prev === 0 ? (
-                    <Minus className="h-3 w-3 text-muted-foreground" />
-                  ) : diff > 0 ? (
-                    <span className="text-green-400 text-xs flex items-center gap-0.5">
-                      <TrendingUp className="h-3 w-3" />+{pct}%
-                    </span>
-                  ) : (
-                    <span className="text-red-400 text-xs flex items-center gap-0.5">
-                      <TrendingDown className="h-3 w-3" />-{pct}%
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      <ProgressSection />
 
       {/* Muscle Status */}
       <div className="space-y-2">
@@ -327,10 +277,7 @@ export default function AnalyticsPage() {
                   <div className="min-w-0">
                     <div className="text-sm truncate">{pr.exerciseName}</div>
                     <div className="text-xs text-muted-foreground">
-                      {new Date(pr.date).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                      })}
+                      {formatDateOnly(pr.date, { month: "short", day: "numeric" })}
                     </div>
                   </div>
                 </div>
