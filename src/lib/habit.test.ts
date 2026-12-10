@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   breakStatus,
+  finishedWeeks,
   goalForWeekFrom,
   isWeeklyTarget,
   nextWeekStart,
+  pauseStatus,
   restDaysAllowed,
   suggestedWeeklyTarget,
   weekProgress,
+  weeksOnGoal,
   weekStartOf,
   weekStreak,
 } from "./habit";
@@ -80,8 +83,67 @@ describe("weekStreak", () => {
     expect(weekStreak([...lastWeeks, "2026-12-07", "2026-12-08"], today, 2)).toBe(3);
     expect(weekStreak([...lastWeeks, "2026-12-07"], today, 2)).toBe(2);
   });
-  it("is broken by a missed week", () => {
-    expect(weekStreak(["2026-11-23", "2026-11-25"], today, 2)).toBe(0);
+  it("pauses the first missed week of a month instead of breaking", () => {
+    // Nov 22 met, Nov 29 missed: November's pause covers it.
+    expect(weekStreak(["2026-11-23", "2026-11-25"], today, 2)).toBe(1);
+  });
+  it("is broken by a second missed week in the same month", () => {
+    // Nov 1 met, Nov 8 missed (paused), Nov 15 met, Nov 22 missed: November's second miss.
+    const dates = ["2026-11-02", "2026-11-04", "2026-11-16", "2026-11-18"];
+    expect(weekStreak(dates, "2026-12-01", 2)).toBe(0);
+    // With Nov 8 met instead, Nov 22 gets the pause.
+    expect(weekStreak([...dates, "2026-11-09", "2026-11-10"], "2026-12-01", 2)).toBe(3);
+  });
+  it("pauses one week in each month", () => {
+    // Nov 22 met, Nov 29 missed (November's pause), Dec 6 missed (December's), Dec 13 met.
+    const dates = ["2026-11-23", "2026-11-25", "2026-12-14", "2026-12-15"];
+    expect(weekStreak(dates, "2026-12-21", 2)).toBe(2);
+  });
+  it("keeps a missed current week from breaking it", () => {
+    expect(weekStreak(lastWeeks, "2026-12-12", 2)).toBe(2);
+  });
+  it("follows the goal each week had", () => {
+    // 2 a week through Nov 29, 3 from Dec 6: the 2-day weeks still count.
+    const goal = goalForWeekFrom([{ effectiveWeek: "2026-11-01", target: 2 }, { effectiveWeek: "2026-12-06", target: 3 }], 3);
+    expect(weekStreak([...lastWeeks, "2026-12-07", "2026-12-08"], today, goal)).toBe(2);
+    expect(weekStreak([...lastWeeks, "2026-12-07", "2026-12-08", "2026-12-09"], today, goal)).toBe(3);
+  });
+});
+
+describe("finishedWeeks", () => {
+  it("rates each week from the first gym day up to last week, oldest first", () => {
+    const weeks = finishedWeeks(["2026-11-17", "2026-11-18", "2026-12-01", "2026-12-08"], "2026-12-10", 2);
+    expect(weeks).toEqual([
+      { weekStart: "2026-11-15", gymDays: 2, goal: 2, result: "met" },
+      { weekStart: "2026-11-22", gymDays: 0, goal: 2, result: "paused" },
+      { weekStart: "2026-11-29", gymDays: 1, goal: 2, result: "missed" },
+    ]);
+  });
+  it("is empty without gym days and misses every week without a goal", () => {
+    expect(finishedWeeks([], "2026-12-10", 3)).toEqual([]);
+    expect(finishedWeeks(["2026-11-30"], "2026-12-10", () => null).map((w) => w.result)).toEqual(["missed"]);
+  });
+  it("ignores days after today", () => {
+    expect(finishedWeeks(["2026-12-20"], "2026-12-10", 1)).toEqual([]);
+  });
+});
+
+describe("weeksOnGoal", () => {
+  it("counts met finished weeks plus this one once met", () => {
+    const dates = ["2026-11-23", "2026-11-25", "2026-11-30", "2026-12-07"];
+    expect(weeksOnGoal(dates, "2026-12-10", 2)).toBe(1);
+    expect(weeksOnGoal([...dates, "2026-12-08"], "2026-12-10", 2)).toBe(2);
+  });
+});
+
+describe("pauseStatus", () => {
+  it("reports the latest pause and whether this week's month used one", () => {
+    const weeks = finishedWeeks(["2026-11-17", "2026-11-18", "2026-12-01", "2026-12-08"], "2026-12-10", 2);
+    // This week starts Dec 6: December's pause is still free.
+    expect(pauseStatus(weeks, "2026-12-10")).toEqual({ pauseUsedThisMonth: false, lastPausedWeek: "2026-11-22" });
+    // A week starting Nov 29 counts toward November, whose pause is gone.
+    expect(pauseStatus(weeks, "2026-12-02")).toEqual({ pauseUsedThisMonth: true, lastPausedWeek: "2026-11-22" });
+    expect(pauseStatus([], "2026-12-10")).toEqual({ pauseUsedThisMonth: false, lastPausedWeek: null });
   });
 });
 

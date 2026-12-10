@@ -112,21 +112,98 @@ export function weekProgress(gymDayDates: string[], today: string, target: numbe
   return { done, target, remaining, daysLeft, reachable: remaining <= daysLeft };
 }
 
+/** Distinct gym days per week index, up to and including today. */
+function gymDaysPerWeek(gymDayDates: string[], today: string): Map<number, number> {
+  const days = new Set(gymDayDates.filter((d) => diffDateOnlyDays(d, today) >= 0));
+  const perWeek = new Map<number, number>();
+  for (const d of days) perWeek.set(weekIndex(d), (perWeek.get(weekIndex(d)) ?? 0) + 1);
+  return perWeek;
+}
+
+const goalFn = (goal: number | GoalForWeek): GoalForWeek =>
+  typeof goal === "number" ? () => goal : goal;
+
+type WeekOutcome = {
+  /** The week's Sunday. */
+  weekStart: string;
+  gymDays: number;
+  goal: number | null;
+  /**
+   * A missed week is paused when it's the first miss in its month (the month
+   * its Sunday is in): it earns no bonus but doesn't break the streak.
+   */
+  result: "met" | "paused" | "missed";
+};
+
+/**
+ * How each finished week went against its goal, oldest first: from the week
+ * of the first gym day up to last week. Weeks without a goal count as missed.
+ */
+export function finishedWeeks(
+  gymDayDates: string[],
+  today: string,
+  goal: number | GoalForWeek,
+): WeekOutcome[] {
+  const perWeek = gymDaysPerWeek(gymDayDates, today);
+  if (perWeek.size === 0) return [];
+  const goalFor = goalFn(goal);
+  const pausedMonths = new Set<string>();
+  const weeks: WeekOutcome[] = [];
+  for (let w = Math.min(...perWeek.keys()); w < weekIndex(today); w++) {
+    const weekStart = weekSunday(w);
+    const gymDays = perWeek.get(w) ?? 0;
+    const target = goalFor(weekStart);
+    const month = weekStart.slice(0, 7);
+    let result: WeekOutcome["result"] = "missed";
+    if (target != null && gymDays >= target) result = "met";
+    else if (target != null && !pausedMonths.has(month)) {
+      pausedMonths.add(month);
+      result = "paused";
+    }
+    weeks.push({ weekStart, gymDays, goal: target, result });
+  }
+  return weeks;
+}
+
+/** Whether the current week's goal is met already. */
+function currentWeekMet(gymDayDates: string[], today: string, goal: number | GoalForWeek): boolean {
+  const target = goalFn(goal)(weekStartOf(today));
+  const done = gymDaysPerWeek(gymDayDates, today).get(weekIndex(today)) ?? 0;
+  return target != null && done >= target;
+}
+
+/** Weeks the goal was met, finished ones and this one once it's met. */
+export function weeksOnGoal(gymDayDates: string[], today: string, goal: number | GoalForWeek): number {
+  const finished = finishedWeeks(gymDayDates, today, goal).filter((w) => w.result === "met").length;
+  return finished + (currentWeekMet(gymDayDates, today, goal) ? 1 : 0);
+}
+
 /**
  * Weeks in a row the goal was met, counting back from last week, plus this
- * week once it's met. This week not being met yet doesn't break it.
+ * week once it's met. This week not being met yet doesn't break it, and
+ * neither does a paused week (the first miss of a month); it just adds nothing.
  */
-export function weekStreak(gymDayDates: string[], today: string, target: number): number {
-  const perWeek = new Map<number, Set<string>>();
-  for (const d of gymDayDates) {
-    if (diffDateOnlyDays(d, today) < 0) continue;
-    const w = weekIndex(d);
-    if (!perWeek.has(w)) perWeek.set(w, new Set());
-    perWeek.get(w)!.add(d);
+export function weekStreak(gymDayDates: string[], today: string, goal: number | GoalForWeek): number {
+  const weeks = finishedWeeks(gymDayDates, today, goal);
+  let streak = currentWeekMet(gymDayDates, today, goal) ? 1 : 0;
+  for (let i = weeks.length - 1; i >= 0 && weeks[i].result !== "missed"; i--) {
+    if (weeks[i].result === "met") streak++;
   }
-  const met = (w: number) => (perWeek.get(w)?.size ?? 0) >= target;
-  const current = weekIndex(today);
-  let streak = met(current) ? 1 : 0;
-  for (let w = current - 1; met(w); w--) streak++;
   return streak;
+}
+
+type PauseStatus = {
+  /** Whether this week's month has used its pause, so a miss now would break the streak. */
+  pauseUsedThisMonth: boolean;
+  /** The Sunday of the latest paused week, or null. */
+  lastPausedWeek: string | null;
+};
+
+export function pauseStatus(weeks: WeekOutcome[], today: string): PauseStatus {
+  const paused = weeks.filter((w) => w.result === "paused");
+  const month = weekStartOf(today).slice(0, 7);
+  return {
+    pauseUsedThisMonth: paused.some((w) => w.weekStart.startsWith(month)),
+    lastPausedWeek: paused.at(-1)?.weekStart ?? null,
+  };
 }
