@@ -5,6 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExerciseStatsSheet } from "@/components/workout/exercise-stats-sheet";
 import {
+  useMuscleRecency,
   useProgress,
   type ExerciseStatsPeriod,
   type LiftTrend,
@@ -17,7 +18,7 @@ import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { MuscleGroup } from "@/types";
 import { cn } from "@/lib/utils";
 
-// Main groups worth flagging when a period skips them entirely.
+// Main groups that always get a row, so skipping one stands out.
 const CORE_MUSCLE_GROUPS: MuscleGroup[] = ["CHEST", "BACK", "LEGS", "SHOULDERS", "BICEPS", "TRICEPS"];
 
 const PERIODS: { value: ProgressPeriod; label: string; stats: ExerciseStatsPeriod }[] = [
@@ -35,11 +36,6 @@ function trendClass(diff: number) {
 
 function signed(value: number) {
   return `${value > 0 ? "+" : ""}${value}`;
-}
-
-function percentChange(cur: number, prev: number): string | null {
-  if (prev === 0) return null;
-  return `${signed(Math.round(((cur - prev) / prev) * 100))}%`;
 }
 
 function Tile({
@@ -90,18 +86,6 @@ function Totals({
         value={String(current.prs)}
         delta={hasPrevious ? signed(current.prs - previous.prs) : null}
         diff={current.prs - previous.prs}
-      />
-      <Tile
-        label="Sets"
-        value={current.sets.toLocaleString()}
-        delta={percentChange(current.sets, previous.sets)}
-        diff={current.sets - previous.sets}
-      />
-      <Tile
-        label="Volume (lb)"
-        value={current.volume.toLocaleString()}
-        delta={percentChange(current.volume, previous.volume)}
-        diff={current.volume - previous.volume}
       />
     </div>
   );
@@ -208,36 +192,68 @@ function shortDate(dateKey: string): string {
   });
 }
 
-function MuscleFocus({ muscleSets }: { muscleSets: { muscleGroup: string; sets: number }[] }) {
-  const total = muscleSets.reduce((sum, m) => sum + m.sets, 0);
-  const max = Math.max(...muscleSets.map((m) => m.sets));
-  const trained = new Set(muscleSets.map((m) => m.muscleGroup));
-  const missing = CORE_MUSCLE_GROUPS.filter((g) => !trained.has(g));
+function recencyClass(days: number) {
+  if (days <= 4) return "text-green-400";
+  if (days <= 7) return "text-amber-400";
+  return "text-red-400";
+}
+
+/**
+ * One row per muscle: sets this period (bar) and when it was last trained.
+ * Main groups always show, so a skipped one stands out at zero; other groups
+ * show only when trained this period.
+ */
+function MuscleBalance({
+  muscleSets,
+  recency,
+}: {
+  muscleSets: { muscleGroup: string; sets: number }[];
+  recency: { muscleGroup: string; daysSince: number }[];
+}) {
+  const setsBy = new Map(muscleSets.map((m) => [m.muscleGroup, m.sets]));
+  const daysBy = new Map(recency.map((r) => [r.muscleGroup, r.daysSince]));
+  const groups = [...new Set<string>([...CORE_MUSCLE_GROUPS, ...setsBy.keys()])];
+  const rows = groups
+    .map((group) => ({ group, sets: setsBy.get(group) ?? 0, daysSince: daysBy.get(group) ?? null }))
+    .sort(
+      (a, b) =>
+        b.sets - a.sets ||
+        (a.daysSince ?? Infinity) - (b.daysSince ?? Infinity),
+    );
+  const max = Math.max(1, ...rows.map((r) => r.sets));
 
   return (
     <div className="glass rounded-xl p-4 space-y-2.5">
-      {muscleSets.map(({ muscleGroup, sets }) => {
-        const config = MUSCLE_GROUP_CONFIG[muscleGroup as MuscleGroup];
+      {rows.map(({ group, sets, daysSince }) => {
+        const config = MUSCLE_GROUP_CONFIG[group as MuscleGroup];
         return (
-          <div key={muscleGroup} className="flex items-center gap-3 text-xs">
-            <span className="w-20 shrink-0 truncate">{config?.label ?? muscleGroup}</span>
+          <div key={group} className="flex items-center gap-3 text-xs">
+            <span className="w-20 shrink-0 truncate">{config?.label ?? group}</span>
             <div className="flex-1 h-2 rounded-full bg-white/[0.06] overflow-hidden">
               <div
                 className={cn("h-full rounded-full", config?.bgColor ?? "bg-cyan")}
                 style={{ width: `${(sets / max) * 100}%` }}
               />
             </div>
-            <span className="w-16 shrink-0 text-right font-mono text-muted-foreground">
-              {sets} · {Math.round((sets / total) * 100)}%
+            <span
+              className={cn(
+                "w-8 shrink-0 text-right font-mono",
+                sets === 0 ? "text-amber-400" : "text-muted-foreground",
+              )}
+            >
+              {sets}
+            </span>
+            <span
+              className={cn(
+                "w-14 shrink-0 text-right font-mono",
+                daysSince == null ? "text-muted-foreground" : recencyClass(daysSince),
+              )}
+            >
+              {daysSince == null ? "never" : daysSince === 0 ? "today" : `${daysSince}d ago`}
             </span>
           </div>
         );
       })}
-      {missing.length > 0 && (
-        <div className="pt-1 text-xs text-amber-400">
-          Not trained: {missing.map((g) => MUSCLE_GROUP_CONFIG[g].label).join(", ")}
-        </div>
-      )}
     </div>
   );
 }
@@ -313,6 +329,7 @@ export function ProgressSection() {
   const [selected, setSelected] = useState<LiftTrend | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const { data, isLoading, isPlaceholderData } = useProgress(period);
+  const { data: recency } = useMuscleRecency();
   // A "vs last time" trend reaches before the period, so show its whole history.
   const sheetPeriod: ExerciseStatsPeriod =
     selected && selected.daysInPeriod < 2
@@ -368,8 +385,6 @@ export function ProgressSection() {
             </div>
           </div>
 
-          <WeeklyBars counts={data.weeklyGymDays} start={data.start} />
-
           <div className="space-y-2">
             <div className="flex items-baseline justify-between">
               <h4 className="text-sm font-semibold">Strength trends</h4>
@@ -385,13 +400,15 @@ export function ProgressSection() {
             />
           </div>
 
-          {data.muscleSets.length > 0 && (
+          <WeeklyBars counts={data.weeklyGymDays} start={data.start} />
+
+          {(data.muscleSets.length > 0 || (recency?.length ?? 0) > 0) && (
             <div className="space-y-2">
               <div className="flex items-baseline justify-between">
-                <h4 className="text-sm font-semibold">Muscle focus</h4>
-                <span className="text-[10px] text-muted-foreground">sets this period</span>
+                <h4 className="text-sm font-semibold">Muscles</h4>
+                <span className="text-[10px] text-muted-foreground">sets this period · last trained</span>
               </div>
-              <MuscleFocus muscleSets={data.muscleSets} />
+              <MuscleBalance muscleSets={data.muscleSets} recency={recency ?? []} />
             </div>
           )}
         </div>

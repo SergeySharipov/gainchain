@@ -20,14 +20,6 @@ type MuscleRecencyItem = {
   lastDate: string;
 };
 
-type RecentPR = {
-  exerciseId: string;
-  exerciseName: string;
-  weight: number;
-  previousWeight: number;
-  date: string;
-};
-
 export function useWorkoutHistory() {
   return useQuery<{ items: HistoryItem[]; nextCursor: string | null }>({
     queryKey: ["analytics", "history"],
@@ -77,13 +69,6 @@ export function useMuscleRecency() {
   return useQuery<MuscleRecencyItem[]>({
     queryKey: ["analytics", "muscle-recency"],
     queryFn: () => apiFetch("/api/analytics/muscle-recency"),
-  });
-}
-
-export function useRecentPRs() {
-  return useQuery<RecentPR[]>({
-    queryKey: ["analytics", "recent-prs"],
-    queryFn: () => apiFetch("/api/analytics/recent-prs"),
   });
 }
 
