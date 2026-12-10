@@ -58,7 +58,16 @@ export function TargetPicker({
   );
 }
 
-function BreakLine({ status, today }: { status: BreakStatus; today: string }) {
+/** While resting: when the next workout is due, as "next by Sunday", "next by tomorrow" or "train today". */
+function nextWorkoutBy(status: BreakStatus, today: string): string | undefined {
+  if (status.kind !== "resting") return undefined;
+  if (status.daysLeft === 0) return "train today";
+  if (status.daysLeft === 1) return "next by tomorrow";
+  const todayIdx = parseDateOnlyUTC(today).getUTCDay();
+  return `next by ${WEEKDAYS[(todayIdx + status.daysLeft) % 7]}`;
+}
+
+function BreakLine({ status }: { status: BreakStatus }) {
   switch (status.kind) {
     case "first":
       return (
@@ -74,22 +83,13 @@ function BreakLine({ status, today }: { status: BreakStatus; today: string }) {
           <p className="text-sm text-muted-foreground">Add what you did to track your progress.</p>
         </div>
       );
-    case "resting": {
-      const todayIdx = parseDateOnlyUTC(today).getUTCDay();
-      const trainBy = WEEKDAYS[(todayIdx + status.daysLeft) % 7];
+    case "resting":
+      // When the next workout is due goes on the progress line, under the week.
       return (
-        <div>
-          <h2 className="text-lg font-semibold">
-            {status.restDays === 0 ? "Trained yesterday" : `${plural(status.restDays, "rest day")} so far`}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {status.daysLeft === 0
-              ? "Train today to keep your rhythm."
-              : `On track. Next workout by ${status.daysLeft === 1 ? "tomorrow" : trainBy}.`}
-          </p>
-        </div>
+        <h2 className="text-lg font-semibold">
+          {status.restDays === 0 ? "Trained yesterday" : `${plural(status.restDays, "rest day")} so far`}
+        </h2>
       );
-    }
     case "due":
       return (
         <div className="flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-400/5 px-3 py-2 text-amber-400">
@@ -113,15 +113,21 @@ function BreakLine({ status, today }: { status: BreakStatus; today: string }) {
   }
 }
 
-/** This week's checks and how they stand against the goal (or a plain count without one). */
+/**
+ * This week's checks and how they stand against the goal (or a plain count
+ * without one). `next`, when given, says when the next workout is due and
+ * takes the place of the days left in the week.
+ */
 export function WeekProgressBlock({
   today,
   gymDayDates,
   target,
+  next,
 }: {
   today: string;
   gymDayDates: string[];
   target: number | null;
+  next?: string;
 }) {
   const todayIdx = parseDateOnlyUTC(today).getUTCDay();
   const days = weekGymDays(gymDayDates, today);
@@ -129,6 +135,7 @@ export function WeekProgressBlock({
   if (target == null) {
     const n = days.filter(Boolean).length;
     line = n === 0 ? "No workouts yet this week" : `${plural(n, "workout")} this week`;
+    if (next) line += ` · ${next}`;
   } else {
     const week = weekProgress(gymDayDates, today, target);
     line =
@@ -136,7 +143,7 @@ export function WeekProgressBlock({
         ? "Weekly goal met. Nice."
         : !week.reachable
           ? `${week.done} of ${target} this week. Out of reach now, so just keep moving.`
-          : `${week.done} of ${target} this week · ${plural(week.daysLeft, "day")} left`;
+          : `${week.done} of ${target} this week · ${next ?? `${plural(week.daysLeft, "day")} left`}`;
   }
   return (
     <div className="space-y-2">
@@ -180,6 +187,33 @@ export function StreakLine({ streak }: { streak: number }) {
   );
 }
 
+/** The weekly goal, linking to Profile where it is set, and weeks in a row on it when there are any. */
+function GoalBadge({ target, streak }: { target: number | null; streak: number }) {
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      {streak > 0 && (
+        <span className="flex items-center gap-0.5 text-sm font-semibold tabular-nums text-amber-400">
+          <Flame className="h-4 w-4" aria-hidden />
+          {streak}
+          <span className="sr-only"> {streak === 1 ? "week" : "weeks"} in a row on goal</span>
+        </span>
+      )}
+      <Link
+        href="/profile"
+        className="flex min-h-8 items-center gap-1 rounded-full border border-cyan/30 bg-cyan/10 py-1 pr-2 pl-3 text-xs font-medium text-cyan transition-colors hover:bg-cyan/20 active:bg-cyan/20"
+        aria-label={
+          target != null
+            ? `Weekly goal: ${target} days. Change in Profile`
+            : "Set a weekly goal in Profile to track streaks"
+        }
+      >
+        {target != null ? `${target}×/week` : "Set a goal"}
+        <ChevronRight className="h-3.5 w-3.5" />
+      </Link>
+    </div>
+  );
+}
+
 /**
  * The habit part of an empty day: how long the current break is, this week's
  * progress against the weekly goal, and weeks in a row on goal. The goal is
@@ -203,35 +237,34 @@ export function HabitCard({
   const target = isWeeklyTarget(saved) ? saved : null;
   const status = breakStatus(daysSinceLast, target ?? suggestedWeeklyTarget(typicalGapDays));
 
+  const alert = status.kind === "due" || status.kind === "overdue";
+  // The server knows the goal history; until it answers, today's goal is close.
+  const streakWeeks =
+    target == null ? 0 : (streak?.currentStreak ?? weekStreak(gymDayDates, today, target));
+
   return (
     <section aria-label="Training habit" className="glass space-y-3 rounded-xl p-4">
-      <BreakLine status={status} today={today} />
-      <WeekProgressBlock today={today} gymDayDates={gymDayDates} target={target} />
+      {alert && <BreakLine status={status} />}
+      <div
+        className={cn(
+          "flex justify-between gap-3",
+          status.kind === "first" || status.kind === "trained-today" ? "items-start" : "items-center",
+        )}
+      >
+        {alert ? (
+          <h2 className="text-sm font-semibold text-muted-foreground">This week</h2>
+        ) : (
+          <BreakLine status={status} />
+        )}
+        {profile && <GoalBadge target={target} streak={streakWeeks} />}
+      </div>
+      <WeekProgressBlock
+        today={today}
+        gymDayDates={gymDayDates}
+        target={target}
+        next={nextWorkoutBy(status, today)}
+      />
       {streak && <PauseNote streak={streak} today={today} />}
-
-      {profile && (
-        <div className="flex items-center justify-between gap-2 border-t border-glass-border pt-3 text-xs text-muted-foreground">
-          {target != null ? (
-            <>
-              {/* The server knows the goal history; until it answers, today's goal is close. */}
-              <StreakLine streak={streak?.currentStreak ?? weekStreak(gymDayDates, today, target)} />
-              <Link
-                href="/profile"
-                className="flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-cyan/30 bg-cyan/10 py-1 pr-2 pl-3 font-medium text-cyan transition-colors hover:bg-cyan/20 active:bg-cyan/20"
-                aria-label={`Weekly goal: ${target} days. Change in Profile`}
-              >
-                Goal {target}×/week
-                <ChevronRight className="h-3.5 w-3.5" />
-              </Link>
-            </>
-          ) : (
-            <Link href="/profile" className="flex w-full items-center justify-between hover:text-cyan">
-              <span>Set a weekly goal in Profile to track streaks</span>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-            </Link>
-          )}
-        </div>
-      )}
     </section>
   );
 }

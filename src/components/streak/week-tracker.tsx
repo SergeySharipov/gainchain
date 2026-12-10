@@ -2,36 +2,35 @@
 
 import { cn } from "@/lib/utils";
 
-const DAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
+const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-/** Sunday-to-Saturday checks; `todayIndex` (0 = Sunday) gets the ring when not yet logged. */
+/**
+ * Sunday-to-Saturday circles: each shows its day's letter until trained, then
+ * a check. `todayIndex` (0 = Sunday) gets the ring when not yet logged.
+ */
 export function WeekTracker({ weekDays, todayIndex }: { weekDays: boolean[]; todayIndex: number }) {
-  const today = todayIndex;
-
   return (
-    <div className="flex justify-between gap-1 px-2">
-      {DAY_LABELS.map((label, i) => {
+    <ol aria-label="This week" className="flex justify-between gap-1 px-2">
+      {DAY_LETTERS.map((letter, i) => {
         const isLogged = weekDays[i];
-        const isToday = i === today;
+        const isToday = i === todayIndex;
 
         return (
-          <div key={i} className="flex flex-col items-center gap-1">
-            <span className="text-[10px] text-muted-foreground font-medium">
-              {label}
-            </span>
-            <div
-              className={cn(
-                "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all",
-                isLogged && "bg-cyan text-navy",
-                !isLogged && isToday && "border-2 border-cyan pulse-ring",
-                !isLogged && !isToday && "border border-glass-border text-muted-foreground"
-              )}
-            >
-              {isLogged ? "✓" : ""}
-            </div>
-          </div>
+          <li
+            key={i}
+            aria-label={`${DAY_NAMES[i]}${isToday ? ", today" : ""}${isLogged ? ", trained" : ""}`}
+            className={cn(
+              "flex h-9 w-9 items-center justify-center rounded-full text-xs transition-all",
+              isLogged && "bg-cyan font-bold text-navy",
+              !isLogged && isToday && "pulse-ring border-2 border-cyan font-semibold text-cyan",
+              !isLogged && !isToday && "border border-glass-border font-medium text-muted-foreground",
+            )}
+          >
+            <span aria-hidden>{isLogged ? "✓" : letter}</span>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }
