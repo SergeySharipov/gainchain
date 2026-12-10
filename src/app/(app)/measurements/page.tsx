@@ -89,7 +89,7 @@ export default function MeasurementsPage() {
     : [];
 
   return (
-    <div className="p-4 space-y-4 pb-24">
+    <div className="p-4 space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Body Measurements</h1>
         <button

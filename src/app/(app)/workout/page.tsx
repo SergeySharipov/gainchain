@@ -387,8 +387,9 @@ function WorkoutPageContent() {
         />
       )}
 
+      {/* Bottom padding clears the add FAB and rest timer, which float above the nav. */}
       <div
-        className="px-4 space-y-3 pb-4 min-h-[50vh]"
+        className="px-4 space-y-3 pb-[5.5rem] min-h-[50vh]"
         onTouchStart={onSwipeStart}
         onTouchEnd={onSwipeEnd}
       >

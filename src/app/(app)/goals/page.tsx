@@ -564,7 +564,7 @@ export default function GoalsPage() {
   }).length ?? 0;
 
   return (
-    <div className="p-4 space-y-4 pb-24">
+    <div className="p-4 space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>

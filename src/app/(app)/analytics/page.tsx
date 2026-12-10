@@ -21,7 +21,7 @@ export default function AnalyticsPage() {
   const gymDayDates = momentum?.gymDayDates ?? [];
 
   return (
-    <div className="p-4 space-y-6 pb-24">
+    <div className="p-4 space-y-6">
       <h1 className="text-xl font-semibold">Analytics</h1>
 
       {/* Where you are right now: the one thing to act on today. */}
