@@ -23,3 +23,24 @@ export function closestGoal(goals: Goal[], today: string): { goal: Goal; pct: nu
   }
   return best;
 }
+
+/** Body measurements older than this many days earn a reminder. */
+export const MEASUREMENT_STALE_DAYS = 14;
+
+/**
+ * Days since the user's newest body measurement, when it is old enough to
+ * remind them; null if it's recent or they have never logged one (no nagging
+ * someone who doesn't track their body).
+ */
+export function staleMeasurementDays(
+  measurements: Record<string, { date: string }[]>,
+  today: string,
+): number | null {
+  let latest: string | null = null;
+  for (const points of Object.values(measurements)) {
+    for (const p of points) if (!latest || p.date > latest) latest = p.date;
+  }
+  if (!latest) return null;
+  const days = diffDateOnlyDays(latest, today);
+  return days >= MEASUREMENT_STALE_DAYS ? days : null;
+}
