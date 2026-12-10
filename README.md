@@ -64,7 +64,7 @@ The day-by-day logger. Everything else feeds into or reads from what is logged h
 
 ### Body (`/measurements`)
 
-User-defined categories (weight, body fat, limbs, any unit, and whether going up or down is good) each with a trend chart and the change since the last entry. Tap a category to see and edit its entries; the **+** buttons open the entry and category sheets.
+User-defined categories (weight, body fat, limbs, any unit, and whether going up or down is good) each with a trend chart and the change since the last entry. Tap a category to see and edit its entries; the **+** buttons open the entry and category sheets. A category with a goal shows it under the latest value (target, time left, how far to go), linking to Goals.
 
 ### Goals (`/goals`)
 
@@ -78,7 +78,7 @@ Name and email, the **weekly goal** (1 to 7 workouts a week) with this week's pr
 
 - **Workout is the source of data.** Sets logged there drive PRs and progress (Analytics), exercise goals (Goals), the rest timer and the AI features.
 - **Gym days → streak.** Any day with a completed set, or one marked attended, is a gym day. Gym days feed the heatmap and the weekly-goal streak. The target is set on Profile and shown as the habit card on an empty Workout day; a change takes effect from the next Sunday (`WeeklyGoalChange`), so the current week isn't rewritten.
-- **Body → Goals.** Measurement goals read the entries logged on Body.
+- **Body → Goals.** Measurement goals read the entries logged on Body, and Body shows each goal on its category.
 - **Goals → Workout.** The goal you're closest to appears on the empty Today panel and under its exercise card in the logger.
 - **AI** (Gemini, optional): feedback, prompt-to-workout and auto-plan, all built from your history. Without `GEMINI_API_KEY` these features are unavailable and the rest of the app works.
 

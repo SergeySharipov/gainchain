@@ -12,9 +12,11 @@ import type {
   MeasurementCategory,
   MeasurementPoint,
 } from "@/hooks/use-measurements";
+import { useGoals } from "@/hooks/use-goals";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MeasurementEntrySheet } from "@/components/measurements/measurement-entry-sheet";
 import { MeasurementCategorySheet } from "@/components/measurements/measurement-category-sheet";
+import { MeasurementGoalLine } from "@/components/measurements/measurement-goal-line";
 import {
   Sheet,
   SheetContent,
@@ -42,6 +44,7 @@ export default function MeasurementsPage() {
     error: categoriesErrorValue,
   } = useMeasurementCategories();
   const deleteEntry = useDeleteMeasurement();
+  const { data: goals } = useGoals();
 
   const [entrySheet, setEntrySheet] = useState<{
     open: boolean;
@@ -187,6 +190,11 @@ export default function MeasurementsPage() {
                   )}
                 </div>
               )}
+
+              {/* Goals set on this measurement */}
+              {goals
+                ?.filter((g) => g.type === "MEASUREMENT" && g.measurementKey === category.key)
+                .map((g) => <MeasurementGoalLine key={g.id} goal={g} />)}
 
               {/* Chart */}
               {sorted.length >= 2 ? (

@@ -43,12 +43,18 @@ export function useMeasurementCategories() {
   });
 }
 
+/** A measurement goal's progress is the latest entry, so entries changing moves it too. */
+function refreshMeasurements(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: ["goals"] });
+  return queryClient.invalidateQueries({ queryKey: ["measurements"] });
+}
+
 function createMeasurementMutationOptions(queryClient: QueryClient) {
   return mutationOptions({
     mutationFn: (data: { type: string; value: number; unit: string; date: string }) =>
       apiFetch("/api/measurements", { method: "POST", body: JSON.stringify(data) }),
     meta: { errorMessage: "Couldn't save the entry. Check your connection and try again." },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurements"] }),
+    onSuccess: () => refreshMeasurements(queryClient),
   });
 }
 
@@ -62,7 +68,7 @@ function updateMeasurementMutationOptions(queryClient: QueryClient) {
     mutationFn: ({ id, value, date }: { id: string; value?: number; date?: string }) =>
       apiFetch(`/api/measurements/${id}`, { method: "PUT", body: JSON.stringify({ value, date }) }),
     meta: { errorMessage: "Couldn't save the entry. Check your connection and try again." },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurements"] }),
+    onSuccess: () => refreshMeasurements(queryClient),
   });
 }
 
@@ -94,7 +100,7 @@ export function deleteMeasurementMutationOptions(queryClient: QueryClient) {
     onError: (_error, _id, context) => {
       queryClient.setQueryData(["measurements"], context?.previous);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["measurements"] }),
+    onSettled: () => refreshMeasurements(queryClient),
   });
 }
 
