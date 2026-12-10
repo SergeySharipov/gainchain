@@ -139,7 +139,7 @@ function WorkoutPageContent() {
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    shiftDay(dx < 0 ? -1 : 1); // swipe left → previous day, right → next
+    shiftDay(dx < 0 ? 1 : -1); // swipe left → next day, right → previous
   };
 
   const [pickerOpen, setPickerOpen] = useState(false);

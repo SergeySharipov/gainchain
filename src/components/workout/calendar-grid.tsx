@@ -107,9 +107,9 @@ export function CalendarGrid({
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    // swipe left → previous month, right → next
-    if (dx < 0) prevMonth();
-    else nextMonth();
+    // swipe left → next month, right → previous
+    if (dx < 0) nextMonth();
+    else prevMonth();
   };
 
   return (
