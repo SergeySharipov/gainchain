@@ -168,7 +168,7 @@ export function AiAutoPlanSheet({
                 })}
               </div>
 
-              <div className="overflow-y-auto max-h-[45vh] space-y-3">
+              <div className="overflow-y-auto max-h-[45vh] scrollbar-slim space-y-3">
                 {generated.map((ex) => {
                   const config =
                     MUSCLE_GROUP_CONFIG[ex.muscleGroup as MuscleGroup];

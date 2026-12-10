@@ -200,6 +200,22 @@
   display: none;
 }
 
+/* Slim, theme-matched scrollbar for in-sheet scroll areas */
+.scrollbar-slim {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+.scrollbar-slim::-webkit-scrollbar {
+  width: 6px;
+}
+.scrollbar-slim::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-slim::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+}
+
 /* Pulsing animation for streak */
 @keyframes pulse-ring {
   0% {
