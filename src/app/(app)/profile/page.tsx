@@ -107,7 +107,7 @@ export default function ProfilePage() {
           </div>
           <div>
             <div className="font-mono text-sm font-bold">
-              {profile?.heightCm ?? 173} cm
+              {profile?.heightCm != null ? `${profile.heightCm} cm` : "—"}
             </div>
             <div className="text-[10px] text-muted-foreground">HEIGHT</div>
           </div>

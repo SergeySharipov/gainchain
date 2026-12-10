@@ -49,6 +49,7 @@ export function computePacing(session: WorkoutSessionWithDetails) {
   };
 }
 
+/** One line under the header: exercises, completed sets, time since the first set. */
 export function SessionSummary({
   session,
 }: {
@@ -57,69 +58,22 @@ export function SessionSummary({
   if (!session) return null;
 
   const exerciseCount = session.exerciseLogs.length;
-  const completedSets = session.exerciseLogs.flatMap((log) =>
-    log.sets.filter((s) => s.completed),
-  );
-  const setCount = completedSets.length;
-  const totalVolume = completedSets.reduce(
-    (acc, set) => acc + (set.weight ?? 0) * (set.reps ?? 0),
+  const setCount = session.exerciseLogs.reduce(
+    (n, log) => n + log.sets.filter((s) => s.completed).length,
     0,
   );
+  const pacing = computePacing(session);
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-  const stats = [
-    { value: exerciseCount, label: "EXS" },
-    { value: setCount, label: "SETS" },
-    { value: Math.round(totalVolume).toLocaleString(), label: "LB" },
+  const parts = [
+    plural(exerciseCount, "exercise"),
+    plural(setCount, "set"),
+    ...(pacing ? [fmtDuration(pacing.elapsed)] : []),
   ];
 
-  const pacing = computePacing(session);
-  const pacingStats = pacing
-    ? [
-        { value: fmtDuration(pacing.elapsed), label: "ELAPSED" },
-        pacing.avgSet != null && {
-          value: fmtDuration(pacing.avgSet),
-          label: "/ SET",
-        },
-        pacing.avgExercise != null && {
-          value: fmtDuration(pacing.avgExercise),
-          label: "/ EXERCISE",
-        },
-      ].filter((x): x is { value: string; label: string } => !!x)
-    : [];
-
   return (
-    <div className="px-4 py-2">
-      <div className="flex items-center justify-center gap-2">
-        {stats.map((stat, i) => (
-          <span key={stat.label} className="flex items-center gap-2">
-            {i > 0 && (
-              <span className="text-muted-foreground text-xs">&middot;</span>
-            )}
-            <span className="font-mono text-sm text-muted-foreground">
-              <span className="text-foreground font-bold">{stat.value}</span>{" "}
-              {stat.label}
-            </span>
-          </span>
-        ))}
-      </div>
-      {pacingStats.length > 0 && (
-        <div
-          className="mt-1 flex items-center justify-center gap-2 font-mono text-xs text-muted-foreground tabular-nums"
-          title="Time between completed sets"
-        >
-          {pacingStats.map((stat, i) => (
-            <span key={stat.label} className="flex items-center gap-2">
-              {i > 0 && <span>&middot;</span>}
-              <span>
-                <span className="font-semibold text-foreground">
-                  {stat.value}
-                </span>{" "}
-                {stat.label}
-              </span>
-            </span>
-          ))}
-        </div>
-      )}
+    <div className="px-4 py-2 text-center font-mono text-xs text-muted-foreground tabular-nums">
+      {parts.join(" · ")}
     </div>
   );
 }

@@ -28,35 +28,6 @@ import { cn } from "@/lib/utils";
 import { formatDateOnly, localDateString } from "@/lib/date";
 import type { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
 
-function calcStats(sets: ExerciseSet[]) {
-  const count = sets.length;
-  const reps = sets.reduce((s, x) => s + (x.reps ?? 0), 0);
-  const volume = sets.reduce((s, x) => s + (x.reps ?? 0) * (x.weight ?? 0), 0);
-  return { count, reps, volume };
-}
-
-function StatDiff({
-  current,
-  previous,
-}: {
-  current: number;
-  previous?: number;
-}) {
-  if (previous == null) return null;
-  const diff = current - previous;
-  if (diff === 0) return null;
-  return (
-    <span
-      className={cn(
-        "ml-1 text-xs",
-        diff > 0 ? "text-green-400" : "text-red-400",
-      )}
-    >
-      {diff > 0 ? `+${diff}` : diff}
-    </span>
-  );
-}
-
 export function ExerciseCard({
   exerciseLog,
   onAddPlannedSet,
@@ -107,8 +78,6 @@ export function ExerciseCard({
   };
   const { data: previous } = usePreviousSets(exercise.id, viewDate ?? localDateString());
 
-  const curr = calcStats(sets);
-  const prev = previous ? calcStats(previous.sets) : undefined;
 
   return (
     <>
@@ -203,46 +172,19 @@ export function ExerciseCard({
           </DropdownMenu>
         </div>
 
-        <div className="flex items-baseline justify-between gap-2 px-1 text-xs text-muted-foreground tabular-nums">
-          <div className="flex items-baseline gap-3 flex-wrap">
-            <span>
-              <span className="font-mono text-sm font-semibold text-white">
-                {curr.count}
-              </span>{" "}
-              sets
-              <StatDiff current={curr.count} previous={prev?.count} />
-            </span>
-            <span>
-              <span className="font-mono text-sm font-semibold text-white">
-                {curr.reps}
-              </span>{" "}
-              reps
-              <StatDiff current={curr.reps} previous={prev?.reps} />
-            </span>
-            <span>
-              <span className="font-mono text-sm font-semibold text-white">
-                {Math.round(curr.volume).toLocaleString()}
-              </span>{" "}
-              lb
-              <StatDiff
-                current={Math.round(curr.volume)}
-                previous={prev ? Math.round(prev.volume) : undefined}
-              />
-            </span>
+        {/* Each set chip shows its change vs the same set last time. */}
+        {previous && (
+          <div className="px-1 text-[11px] text-muted-foreground/70">
+            Last:{" "}
+            {formatDateOnly(previous.date, { month: "short", day: "numeric" })}
+            {" · "}
+            {previous.daysAgo === 0
+              ? "today"
+              : previous.daysAgo === 1
+              ? "yesterday"
+              : `${previous.daysAgo}d ago`}
           </div>
-          {previous && (
-            <span className="text-[11px] text-muted-foreground/70 whitespace-nowrap">
-              {formatDateOnly(previous.date, { month: "short", day: "numeric" })}
-              {" · "}
-              {previous.daysAgo === 0
-                ? "today"
-                : previous.daysAgo === 1
-                ? "yesterday"
-                : `${previous.daysAgo}d ago`}
-            </span>
-          )}
-        </div>
-
+        )}
         {editingNote ? (
           <textarea
             ref={noteRef}

@@ -206,9 +206,17 @@ function WorkoutPageContent() {
     )
   ) as MuscleGroup[];
 
-  const filteredLogs = muscleFilter
+  // Filtering a few cards isn't worth a row of tabs.
+  const showMuscleTabs = activeMuscleGroups.length >= 3;
+  // Ignore a filter left over after the tabs hide or its group's last exercise goes.
+  const activeFilter =
+    showMuscleTabs && muscleFilter && activeMuscleGroups.includes(muscleFilter)
+      ? muscleFilter
+      : null;
+
+  const filteredLogs = activeFilter
     ? session?.exerciseLogs.filter(
-        (log) => log.exercise.muscleGroup === muscleFilter
+        (log) => log.exercise.muscleGroup === activeFilter
       )
     : session?.exerciseLogs;
 
@@ -371,9 +379,9 @@ function WorkoutPageContent() {
       />
       <SessionSummary session={session ?? null} />
 
-      {activeMuscleGroups.length > 0 && (
+      {showMuscleTabs && (
         <MuscleGroupTabs
-          active={muscleFilter}
+          active={activeFilter}
           onChange={setMuscleFilter}
           activeMuscleGroups={activeMuscleGroups}
         />

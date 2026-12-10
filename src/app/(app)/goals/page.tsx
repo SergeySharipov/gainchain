@@ -121,7 +121,6 @@ function GoalRow({
                 <span className={cn("font-mono font-medium", statusTextColors[status])}>
                   {goal.currentValue}
                 </span>
-                <span className="text-muted-foreground"> / {goal.targetValue} {metricLabel}</span>
               </span>
             ) : (
               <span className="text-muted-foreground italic text-xs">No results since goal set</span>
