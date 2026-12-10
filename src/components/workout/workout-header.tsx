@@ -15,12 +15,14 @@ import { cn } from "@/lib/utils";
 export function WorkoutHeader({
   onCalendarClick,
   onAiFeedbackClick,
+  onGoToToday,
   viewDate,
   restDuration,
   onRestDurationChange,
 }: {
   onCalendarClick?: () => void;
   onAiFeedbackClick?: () => void;
+  onGoToToday?: () => void;
   viewDate?: string;
   restDuration?: number;
   onRestDurationChange?: (sec: number) => void;
@@ -42,6 +44,15 @@ export function WorkoutHeader({
           <span className="bg-cyan/20 text-cyan text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
             Today
           </span>
+        )}
+        {!isToday && onGoToToday && (
+          <button
+            type="button"
+            onClick={onGoToToday}
+            className="bg-white/[0.08] text-muted-foreground hover:bg-white/[0.12] text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider"
+          >
+            Show today
+          </button>
         )}
       </div>
 

@@ -373,6 +373,7 @@ function WorkoutPageContent() {
       <WorkoutHeader
         onCalendarClick={() => setCalendarOpen(true)}
         onAiFeedbackClick={() => setFeedbackOpen(true)}
+        onGoToToday={() => selectDate(localDateString())}
         viewDate={viewDate}
         restDuration={rest.duration}
         onRestDurationChange={rest.setDuration}
