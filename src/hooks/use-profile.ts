@@ -8,6 +8,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
+import { refreshLevel } from "@/hooks/use-streak";
 
 export type UserProfile = {
   id: string;
@@ -53,10 +54,12 @@ export function updateProfileMutationOptions(
     onError: (_error, _data, context) => {
       queryClient.setQueryData(["profile"], context?.previous);
     },
-    onSuccess: (updated) => {
+    onSuccess: (updated, data) => {
       queryClient.setQueryData<UserProfile>(["profile"], (old) =>
         old ? { ...old, ...(updated as Partial<UserProfile>) } : old,
       );
+      // A first weekly goal gives past weeks their bonus.
+      if ("settings" in data) refreshLevel(queryClient);
     },
   });
 }
