@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { MuscleGroup } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { localDateString, parseDateOnlyUTC, utcDateString } from "@/lib/date";
-import { estimateOneRepMax, findWeightPRs } from "@/lib/strength";
+import { estimateOneRepMax, findWeightPRs, liftTrend, type DayBest } from "@/lib/strength";
 
 // Periods are whole weeks ending today, so weekly buckets are always full
 // 7-day windows and the previous period has exactly the same length.
@@ -10,10 +11,6 @@ const PERIOD_WEEKS = { "1m": 4, "3m": 13, "6m": 26, "1y": 52 } as const;
 type ProgressPeriod = keyof typeof PERIOD_WEEKS;
 
 const TOP_LIFTS = 5;
-// Days an exercise needs within the period before it gets a trend.
-const MIN_TREND_DAYS = 2;
-// Days averaged at each end of a trend, so one light day doesn't define it.
-const MAX_TREND_EDGE_DAYS = 3;
 
 const DAY_MS = 86_400_000;
 
@@ -42,6 +39,8 @@ export async function GET(req: NextRequest) {
   const start = addDays(today, -(days - 1));
   const prevStart = addDays(start, -days);
   const end = new Date(today.getTime() + DAY_MS - 1);
+  const startKey = utcDateString(start);
+  const prevStartKey = utcDateString(prevStart);
 
   const [sessions, weightedSets] = await Promise.all([
     prisma.workoutSession.findMany({
@@ -51,7 +50,7 @@ export async function GET(req: NextRequest) {
         attended: true,
         exerciseLogs: {
           select: {
-            exercise: { select: { id: true, name: true, isTimeBased: true } },
+            exercise: { select: { isTimeBased: true, muscleGroup: true } },
             sets: {
               where: { completed: true },
               select: { weight: true, reps: true },
@@ -61,7 +60,8 @@ export async function GET(req: NextRequest) {
       },
       orderBy: { date: "asc" },
     }),
-    // PRs need all-time history so the running best before the period is known.
+    // All-time history: PRs need the running best before the period, and lift
+    // trends compare with the last time a lift was done, however long ago.
     prisma.exerciseSet.findMany({
       where: {
         completed: true,
@@ -70,9 +70,10 @@ export async function GET(req: NextRequest) {
       },
       select: {
         weight: true,
+        reps: true,
         exerciseLog: {
           select: {
-            exercise: { select: { id: true, name: true } },
+            exercise: { select: { id: true, name: true, isTimeBased: true } },
             session: { select: { date: true } },
           },
         },
@@ -85,43 +86,29 @@ export async function GET(req: NextRequest) {
   const previous = emptyTotals();
   const weeklyGymDays: number[] = Array(weeks).fill(0);
   const gymDayKeys = { current: new Set<string>(), previous: new Set<string>() };
-
-  // Best estimated 1RM per exercise per day, current period only.
-  const liftDays = new Map<string, { name: string; sets: number; days: Map<string, number> }>();
+  const muscleSets = new Map<MuscleGroup, number>();
 
   for (const session of sessions) {
     const isCurrent = session.date >= start;
     const totals = isCurrent ? current : previous;
-    const dateKey = utcDateString(session.date);
 
     let hasCompletedSet = false;
     for (const log of session.exerciseLogs) {
       if (log.sets.length === 0) continue;
       hasCompletedSet = true;
       totals.sets += log.sets.length;
-      // Time-based exercises store seconds in `reps`, so they have no volume or 1RM.
-      if (log.exercise.isTimeBased) continue;
-
-      for (const set of log.sets) {
-        const weight = set.weight ?? 0;
-        const reps = set.reps ?? 0;
-        totals.volume += weight * reps;
-        if (!isCurrent || weight <= 0 || reps <= 0) continue;
-
-        let lift = liftDays.get(log.exercise.id);
-        if (!lift) {
-          lift = { name: log.exercise.name, sets: 0, days: new Map() };
-          liftDays.set(log.exercise.id, lift);
-        }
-        lift.sets++;
-        const oneRepMax = estimateOneRepMax(weight, reps);
-        const dayBest = lift.days.get(dateKey);
-        if (dayBest === undefined || oneRepMax > dayBest) lift.days.set(dateKey, oneRepMax);
+      if (isCurrent) {
+        const group = log.exercise.muscleGroup;
+        muscleSets.set(group, (muscleSets.get(group) ?? 0) + log.sets.length);
       }
+      // Time-based exercises store seconds in `reps`, so weight × reps isn't volume.
+      if (log.exercise.isTimeBased) continue;
+      for (const set of log.sets) totals.volume += (set.weight ?? 0) * (set.reps ?? 0);
     }
 
     // A gym day is an attended session or one with a completed set (see gymDayWhere).
     if (!session.attended && !hasCompletedSet) continue;
+    const dateKey = utcDateString(session.date);
     const keys = isCurrent ? gymDayKeys.current : gymDayKeys.previous;
     if (keys.has(dateKey)) continue;
     keys.add(dateKey);
@@ -132,14 +119,19 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const startKey = utcDateString(start);
-  const prevStartKey = utcDateString(prevStart);
+  const history = weightedSets.map((set) => ({
+    exercise: set.exerciseLog.exercise,
+    weight: set.weight!,
+    reps: set.reps ?? 0,
+    dateKey: utcDateString(set.exerciseLog.session.date),
+  }));
+
   const prs = findWeightPRs(
-    weightedSets.map((set) => ({
-      exerciseId: set.exerciseLog.exercise.id,
-      exerciseName: set.exerciseLog.exercise.name,
-      weight: set.weight!,
-      dateKey: utcDateString(set.exerciseLog.session.date),
+    history.map(({ exercise, weight, dateKey }) => ({
+      exerciseId: exercise.id,
+      exerciseName: exercise.name,
+      weight,
+      dateKey,
     })),
   );
   for (const pr of prs) {
@@ -147,29 +139,38 @@ export async function GET(req: NextRequest) {
     else if (pr.dateKey >= prevStartKey) previous.prs++;
   }
 
-  // Most-trained lifts this period. Start and end are the best 1RM across the
-  // first and last few days, so a single deload or light day doesn't skew them.
-  const lifts = [...liftDays.entries()]
-    .filter(([, lift]) => lift.days.size >= MIN_TREND_DAYS)
-    .sort(([, a], [, b]) => b.days.size - a.days.size || b.sets - a.sets)
+  // Best estimated 1RM per exercise per day, all time, oldest first.
+  const lifts = new Map<string, { name: string; setsInPeriod: number; days: Map<string, number> }>();
+  for (const { exercise, weight, reps, dateKey } of history) {
+    if (exercise.isTimeBased || reps <= 0) continue;
+    let lift = lifts.get(exercise.id);
+    if (!lift) {
+      lift = { name: exercise.name, setsInPeriod: 0, days: new Map() };
+      lifts.set(exercise.id, lift);
+    }
+    if (dateKey >= startKey) lift.setsInPeriod++;
+    const oneRepMax = estimateOneRepMax(weight, reps);
+    const dayBest = lift.days.get(dateKey);
+    if (dayBest === undefined || oneRepMax > dayBest) lift.days.set(dateKey, oneRepMax);
+  }
+
+  // Most-trained lifts this period that have something to compare with.
+  const ranked = [...lifts.entries()].flatMap(([exerciseId, lift]) => {
+    const dayBests: DayBest[] = [...lift.days.entries()].map(([date, oneRepMax]) => ({
+      date,
+      oneRepMax: Math.round(oneRepMax * 10) / 10,
+    }));
+    const trend = liftTrend(dayBests, startKey);
+    if (!trend) return [];
+    return [{ setsInPeriod: lift.setsInPeriod, trend: { exerciseId, exerciseName: lift.name, ...trend } }];
+  });
+  const liftTrends = ranked
+    .sort(
+      (a, b) =>
+        b.trend.daysInPeriod - a.trend.daysInPeriod || b.setsInPeriod - a.setsInPeriod,
+    )
     .slice(0, TOP_LIFTS)
-    .map(([exerciseId, lift]) => {
-      const points = [...lift.days.entries()].map(([date, oneRepMax]) => ({
-        date,
-        oneRepMax: Math.round(oneRepMax * 10) / 10,
-      }));
-      const edge = Math.min(MAX_TREND_EDGE_DAYS, Math.max(1, Math.floor(points.length / 3)));
-      const startValue = Math.max(...points.slice(0, edge).map((p) => p.oneRepMax));
-      const endValue = Math.max(...points.slice(-edge).map((p) => p.oneRepMax));
-      return {
-        exerciseId,
-        exerciseName: lift.name,
-        sessions: points.length,
-        start: startValue,
-        end: endValue,
-        points,
-      };
-    });
+    .map((r) => r.trend);
 
   const round = (t: PeriodTotals) => ({ ...t, volume: Math.round(t.volume) });
 
@@ -181,6 +182,9 @@ export async function GET(req: NextRequest) {
     current: round(current),
     previous: round(previous),
     weeklyGymDays,
-    lifts,
+    lifts: liftTrends,
+    muscleSets: [...muscleSets.entries()]
+      .map(([muscleGroup, sets]) => ({ muscleGroup, sets }))
+      .sort((a, b) => b.sets - a.sets),
   });
 }

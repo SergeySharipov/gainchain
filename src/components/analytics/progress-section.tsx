@@ -13,7 +13,12 @@ import {
 } from "@/hooks/use-analytics";
 import { STREAK } from "@/constants";
 import { formatDateOnly } from "@/lib/date";
+import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
+import type { MuscleGroup } from "@/types";
 import { cn } from "@/lib/utils";
+
+// Main groups worth flagging when a period skips them entirely.
+const CORE_MUSCLE_GROUPS: MuscleGroup[] = ["CHEST", "BACK", "LEGS", "SHOULDERS", "BICEPS", "TRICEPS"];
 
 const PERIODS: { value: ProgressPeriod; label: string; stats: ExerciseStatsPeriod }[] = [
   { value: "1m", label: "1M", stats: "30days" },
@@ -194,6 +199,49 @@ function Sparkline({ points, diff }: { points: LiftTrend["points"]; diff: number
   );
 }
 
+function shortDate(dateKey: string): string {
+  const sameYear = dateKey.slice(0, 4) === String(new Date().getFullYear());
+  return formatDateOnly(dateKey, {
+    month: "short",
+    day: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
+  });
+}
+
+function MuscleFocus({ muscleSets }: { muscleSets: { muscleGroup: string; sets: number }[] }) {
+  const total = muscleSets.reduce((sum, m) => sum + m.sets, 0);
+  const max = Math.max(...muscleSets.map((m) => m.sets));
+  const trained = new Set(muscleSets.map((m) => m.muscleGroup));
+  const missing = CORE_MUSCLE_GROUPS.filter((g) => !trained.has(g));
+
+  return (
+    <div className="glass rounded-xl p-4 space-y-2.5">
+      {muscleSets.map(({ muscleGroup, sets }) => {
+        const config = MUSCLE_GROUP_CONFIG[muscleGroup as MuscleGroup];
+        return (
+          <div key={muscleGroup} className="flex items-center gap-3 text-xs">
+            <span className="w-20 shrink-0 truncate">{config?.label ?? muscleGroup}</span>
+            <div className="flex-1 h-2 rounded-full bg-white/[0.06] overflow-hidden">
+              <div
+                className={cn("h-full rounded-full", config?.bgColor ?? "bg-cyan")}
+                style={{ width: `${(sets / max) * 100}%` }}
+              />
+            </div>
+            <span className="w-16 shrink-0 text-right font-mono text-muted-foreground">
+              {sets} · {Math.round((sets / total) * 100)}%
+            </span>
+          </div>
+        );
+      })}
+      {missing.length > 0 && (
+        <div className="pt-1 text-xs text-amber-400">
+          Not trained: {missing.map((g) => MUSCLE_GROUP_CONFIG[g].label).join(", ")}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function StrengthTrends({
   lifts,
   onSelect,
@@ -207,7 +255,7 @@ function StrengthTrends({
   if (lifts.length === 0) {
     return (
       <div className="glass rounded-xl p-4 space-y-2 text-xs text-muted-foreground">
-        <p>No weighted exercise was logged on 2 or more days in this period.</p>
+        <p>No weighted lift in this period has an earlier session to compare with yet.</p>
         {onShowLonger && (
           <button
             type="button"
@@ -224,20 +272,27 @@ function StrengthTrends({
   return (
     <div className="glass rounded-xl divide-y divide-white/[0.05]">
       {lifts.map((lift) => {
-        const diff = Math.round(lift.end - lift.start);
-        const pct = lift.start > 0 ? Math.round(((lift.end - lift.start) / lift.start) * 100) : 0;
+        const start = Math.round(lift.start.oneRepMax);
+        const end = Math.round(lift.end.oneRepMax);
+        const diff = end - start;
+        const pct = start > 0 ? Math.round((diff / start) * 100) : 0;
+        // One day in the period means it's compared with the last time before it.
+        const context =
+          lift.daysInPeriod >= 2
+            ? `${lift.daysInPeriod} sessions`
+            : `vs ${shortDate(lift.start.date)}`;
         return (
           <button
             key={lift.exerciseId}
             type="button"
             onClick={() => onSelect(lift)}
             className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-white/[0.03] transition-colors"
-            aria-label={`${lift.exerciseName}: estimated 1RM ${Math.round(lift.start)} to ${Math.round(lift.end)} lb. Open stats`}
+            aria-label={`${lift.exerciseName}: estimated 1RM ${start} to ${end} lb, ${context}. Open stats`}
           >
             <div className="min-w-0 flex-1">
               <div className="text-sm truncate">{lift.exerciseName}</div>
               <div className="text-xs text-muted-foreground">
-                {lift.sessions} sessions · {Math.round(lift.start)} → {Math.round(lift.end)} lb
+                {context} · {start} → {end} lb
               </div>
             </div>
             <Sparkline points={lift.points} diff={diff} />
@@ -258,7 +313,11 @@ export function ProgressSection() {
   const [selected, setSelected] = useState<LiftTrend | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const { data, isLoading, isPlaceholderData } = useProgress(period);
-  const statsPeriod = PERIODS.find((p) => p.value === period)!.stats;
+  // A "vs last time" trend reaches before the period, so show its whole history.
+  const sheetPeriod: ExerciseStatsPeriod =
+    selected && selected.daysInPeriod < 2
+      ? "all"
+      : PERIODS.find((p) => p.value === period)!.stats;
 
   const empty = data && data.current.gymDays === 0 && data.previous.gymDays === 0;
 
@@ -325,15 +384,25 @@ export function ProgressSection() {
               onShowLonger={period === "1y" ? undefined : () => setPeriod("1y")}
             />
           </div>
+
+          {data.muscleSets.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-baseline justify-between">
+                <h4 className="text-sm font-semibold">Muscle focus</h4>
+                <span className="text-[10px] text-muted-foreground">sets this period</span>
+              </div>
+              <MuscleFocus muscleSets={data.muscleSets} />
+            </div>
+          )}
         </div>
       )}
 
       {selected && (
         <ExerciseStatsSheet
-          key={`${selected.exerciseId}-${statsPeriod}`}
+          key={`${selected.exerciseId}-${sheetPeriod}`}
           exerciseId={selected.exerciseId}
           exerciseName={selected.exerciseName}
-          initialPeriod={statsPeriod}
+          initialPeriod={sheetPeriod}
           open={sheetOpen}
           onOpenChange={setSheetOpen}
         />

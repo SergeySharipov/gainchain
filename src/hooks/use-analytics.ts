@@ -39,14 +39,17 @@ export type ProgressPeriod = "1m" | "3m" | "6m" | "1y";
 
 export type ProgressTotals = { gymDays: number; sets: number; volume: number; prs: number };
 
+export type DayBest = { date: string; oneRepMax: number };
+
 export type LiftTrend = {
   exerciseId: string;
   exerciseName: string;
-  sessions: number;
-  /** Estimated 1RM at the start and end of the period. */
-  start: number;
-  end: number;
-  points: { date: string; oneRepMax: number }[];
+  /** Estimated 1RM compared: start of period (or last time before it) vs end. */
+  start: DayBest;
+  end: DayBest;
+  points: DayBest[];
+  /** 1 means `start` is the last time before the period, not a day within it. */
+  daysInPeriod: number;
 };
 
 export type ProgressData = {
@@ -58,6 +61,7 @@ export type ProgressData = {
   previous: ProgressTotals;
   weeklyGymDays: number[];
   lifts: LiftTrend[];
+  muscleSets: { muscleGroup: string; sets: number }[];
 };
 
 export function useProgress(period: ProgressPeriod) {
