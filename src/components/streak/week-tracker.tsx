@@ -9,7 +9,7 @@ export function WeekTracker({ weekDays, todayIndex }: { weekDays: boolean[]; tod
   const today = todayIndex;
 
   return (
-    <div className="flex justify-between px-4">
+    <div className="flex justify-between gap-1">
       {DAY_LABELS.map((label, i) => {
         const isLogged = weekDays[i];
         const isToday = i === today;
@@ -21,7 +21,7 @@ export function WeekTracker({ weekDays, todayIndex }: { weekDays: boolean[]; tod
             </span>
             <div
               className={cn(
-                "w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all",
+                "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all",
                 isLogged && "bg-cyan text-navy",
                 !isLogged && isToday && "border-2 border-cyan pulse-ring",
                 !isLogged && !isToday && "border border-glass-border text-muted-foreground"
