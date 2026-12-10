@@ -95,6 +95,12 @@ function refetchSessionsWhenIdle(queryClient: QueryClient) {
   return queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
 }
 
+/** Completed sets make a gym day, so changing them moves the week's progress and the streak. */
+function refreshHabit(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: ["momentum"] });
+  queryClient.invalidateQueries({ queryKey: ["streak"] });
+}
+
 function updateLog(
   session: WorkoutSessionWithDetails,
   exerciseLogId: string,
@@ -293,6 +299,7 @@ export function addSetMutationOptions(
       if (variables.difficulty) {
         queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
         queryClient.invalidateQueries({ queryKey: ["goals"] });
+        refreshHabit(queryClient);
       }
     },
     onSettled: () => {
@@ -356,6 +363,7 @@ export function updateSetMutationOptions(
     onSuccess: (_, variables) => {
       // Editing a set can lower or undo a goal's best, so refetch either way.
       queryClient.invalidateQueries({ queryKey: ["goals"] });
+      refreshHabit(queryClient);
       if (variables.difficulty) {
         queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
       }
@@ -404,6 +412,7 @@ export function deleteSetMutationOptions(
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
       queryClient.invalidateQueries({ queryKey: ["goals"] });
+      refreshHabit(queryClient);
     },
     onSettled: () => {
       refetchSessionsWhenIdle(queryClient);
@@ -480,6 +489,7 @@ function replaceExerciseMutationOptions(
       queryClient.invalidateQueries({ queryKey: [CALENDAR_BASE] });
       queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
       queryClient.invalidateQueries({ queryKey: ["previous-sets"] });
+      refreshHabit(queryClient);
       // Returned so the mutation stays pending until the new exercise is on screen.
       return queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
     },
@@ -553,6 +563,7 @@ export function deleteExerciseMutationOptions(
     onError: (_error, _variables, snapshot) => restoreSessions(queryClient, snapshot),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [CALENDAR_BASE] });
+      refreshHabit(queryClient);
     },
     onSettled: () => {
       refetchSessionsWhenIdle(queryClient);

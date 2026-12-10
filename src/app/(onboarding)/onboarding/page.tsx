@@ -3,145 +3,82 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { VALIDATION, ROUTES } from "@/constants";
+import { TargetPicker } from "@/components/streak/habit-card";
+import { isWeeklyTarget, restDaysAllowed, suggestedWeeklyTarget } from "@/lib/habit";
+import { clearPersistedQueryCache } from "@/lib/query-persister";
+import { ROUTES } from "@/constants";
 
 function OnboardingForm({
-  initialDob,
-  initialHeight,
-  hasExisting,
+  initialTarget,
+  settings,
 }: {
-  initialDob: string;
-  initialHeight: string;
-  hasExisting: boolean;
+  initialTarget: number | null;
+  settings: Record<string, unknown>;
 }) {
   const router = useRouter();
   // The form shows its own error message.
   const updateProfile = useUpdateProfile({ silentError: true });
-  const [dob, setDob] = useState(initialDob);
-  const [heightCm, setHeightCm] = useState(initialHeight);
+  // Most people start at a few days a week, so Let's go is one tap.
+  const [target, setTarget] = useState(initialTarget ?? suggestedWeeklyTarget(null));
   const [error, setError] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-
-    if (!dob) {
-      setError("Enter your date of birth.");
-      return;
-    }
-    const dobDate = new Date(dob);
-    const now = new Date();
-    const ageYears =
-      (now.getTime() - dobDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25);
-    if (ageYears < VALIDATION.AGE_MIN || ageYears > VALIDATION.AGE_MAX) {
-      setError("Enter a valid date of birth.");
-      return;
-    }
-
-    const heightNum = parseFloat(heightCm);
-    if (
-      !heightNum ||
-      heightNum < VALIDATION.HEIGHT_CM_MIN ||
-      heightNum > VALIDATION.HEIGHT_CM_MAX
-    ) {
-      setError("Enter a valid height in cm.");
-      return;
-    }
-
     try {
-      await updateProfile.mutateAsync({
-        dateOfBirth: dob,
-        heightCm: heightNum,
-      });
+      await updateProfile.mutateAsync({ settings: { ...settings, weeklyTarget: target } });
     } catch {
-      setError("Couldn't save your stats. Check your connection and try again.");
+      setError("Couldn't save your goal. Check your connection and try again.");
       return;
     }
-    router.push(hasExisting ? ROUTES.PROFILE : ROUTES.HOME);
+    // The app mounts its own query client from the saved cache, which may still
+    // hold the profile from before the goal; drop it so Workout reads the new one.
+    await clearPersistedQueryCache();
+    router.push(ROUTES.HOME);
   }
 
-  const maxDob = new Date();
-  maxDob.setFullYear(maxDob.getFullYear() - VALIDATION.AGE_MIN);
-  const minDob = new Date();
-  minDob.setFullYear(minDob.getFullYear() - VALIDATION.AGE_MAX);
+  const rest = restDaysAllowed(target);
 
   return (
     <div className="min-h-screen bg-navy flex items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-8 text-center">
         <div className="space-y-2">
           <h1 className="text-4xl font-bold font-mono text-cyan">GainChain</h1>
-          <p className="text-muted-foreground text-sm">
-            {hasExisting ? "Update your stats" : "Let's set up your profile"}
-          </p>
+          <p className="text-muted-foreground text-sm">Showing up is the whole game</p>
         </div>
 
-        <div className="glass rounded-2xl p-8 space-y-6">
+        <form onSubmit={handleSubmit} className="glass rounded-2xl p-8 space-y-6">
           <div className="space-y-1 text-left">
             <h2 className="text-lg font-semibold text-foreground">
-              Your stats
+              How many days a week will you train?
             </h2>
             <p className="text-sm text-muted-foreground">
-              Used to personalise your experience
+              Pick what you can keep up. You can change it any time in Profile.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1 text-left">
-              <Label htmlFor="dob">Date of Birth</Label>
-              <Input
-                id="dob"
-                type="date"
-                value={dob}
-                onChange={(e) => setDob(e.target.value)}
-                max={maxDob.toISOString().slice(0, 10)}
-                min={minDob.toISOString().slice(0, 10)}
-                required
-              />
-            </div>
+          <div className="space-y-3">
+            <TargetPicker value={target} onPick={setTarget} />
+            <p className="text-xs text-muted-foreground text-left">
+              {target} {target === 1 ? "workout" : "workouts"} a week
+              {rest > 0
+                ? `, up to ${rest} rest ${rest === 1 ? "day" : "days"} in a row.`
+                : ", every day."}
+            </p>
+          </div>
 
-            <div className="space-y-1 text-left">
-              <Label htmlFor="height">Height (cm)</Label>
-              <Input
-                id="height"
-                inputMode="decimal"
-                placeholder="e.g. 175"
-                value={heightCm}
-                onChange={(e) => setHeightCm(e.target.value)}
-                min={VALIDATION.HEIGHT_CM_MIN}
-                max={VALIDATION.HEIGHT_CM_MAX}
-                required
-              />
-            </div>
+          {error && <p className="text-sm text-red-400 text-left">{error}</p>}
 
-            {error && <p className="text-sm text-red-400 text-left">{error}</p>}
-
-            <Button
-              type="submit"
-              disabled={updateProfile.isPending}
-              className="w-full bg-cyan text-navy hover:bg-cyan/90 font-semibold h-12 text-base"
-            >
-              {updateProfile.isPending
-                ? "Saving…"
-                : hasExisting
-                  ? "Save changes"
-                  : "Let's go"}
-            </Button>
-
-            {hasExisting && (
-              <Link
-                href={ROUTES.PROFILE}
-                className="block text-center text-sm text-muted-foreground hover:text-foreground"
-              >
-                Cancel
-              </Link>
-            )}
-          </form>
-        </div>
+          <Button
+            type="submit"
+            disabled={updateProfile.isPending}
+            className="w-full bg-cyan text-navy hover:bg-cyan/90 font-semibold h-12 text-base"
+          >
+            {updateProfile.isPending ? "Saving…" : "Let's go"}
+          </Button>
+        </form>
       </div>
     </div>
   );
@@ -159,11 +96,11 @@ export default function OnboardingPage() {
       </div>
     );
   }
+  const saved = profile?.settings?.weeklyTarget;
   return (
     <OnboardingForm
-      initialDob={profile?.dateOfBirth?.slice(0, 10) ?? ""}
-      initialHeight={profile?.heightCm ? String(profile.heightCm) : ""}
-      hasExisting={!!profile?.dateOfBirth}
+      initialTarget={isWeeklyTarget(saved) ? saved : null}
+      settings={profile?.settings ?? {}}
     />
   );
 }

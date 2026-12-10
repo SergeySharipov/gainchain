@@ -8,9 +8,8 @@ import { isWeeklyTarget, restDaysAllowed, suggestedWeeklyTarget, weekStreak } fr
 import { useSession } from "next-auth/react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import Link from "next/link";
 import { signOut } from "next-auth/react";
-import { LogOut, Pencil } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { ROUTES } from "@/constants";
 import { clearPersistedQueryCache } from "@/lib/query-persister";
 
@@ -31,17 +30,6 @@ export default function ProfilePage() {
     );
   }
 
-  const age = profile?.dateOfBirth
-    ? (() => {
-        const dob = new Date(profile.dateOfBirth);
-        const now = new Date();
-        let a = now.getFullYear() - dob.getFullYear();
-        const m = now.getMonth() - dob.getMonth();
-        if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) a--;
-        return a;
-      })()
-    : null;
-
   return (
     <div className="p-4 space-y-6">
       <h1 className="text-xl font-semibold">Profile</h1>
@@ -55,29 +43,6 @@ export default function ProfilePage() {
           <p className="text-xs text-muted-foreground">
             {session?.user?.email}
           </p>
-        </div>
-
-        <div className="grid grid-cols-3 gap-3 text-center items-center">
-          <div>
-            <div className="font-mono text-sm font-bold">
-              {age ?? "—"}
-            </div>
-            <div className="text-[10px] text-muted-foreground">AGE</div>
-          </div>
-          <div>
-            <div className="font-mono text-sm font-bold">
-              {profile?.heightCm != null ? `${profile.heightCm} cm` : "—"}
-            </div>
-            <div className="text-[10px] text-muted-foreground">HEIGHT</div>
-          </div>
-          <div className="flex justify-center">
-            <Link
-              href="/onboarding"
-              className="text-muted-foreground hover:text-cyan"
-            >
-              <Pencil className="h-5 w-5" />
-            </Link>
-          </div>
         </div>
       </div>
 

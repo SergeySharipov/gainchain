@@ -40,6 +40,7 @@ export function TargetPicker({
       {options.map((n) => (
         <button
           key={n}
+          type="button"
           role="radio"
           aria-checked={n === value}
           onClick={() => onPick(n)}

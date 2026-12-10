@@ -5,6 +5,7 @@ import {
   goalForWeekFrom,
   goalWeeksBetween,
   isWeeklyTarget,
+  nextWorkoutBy,
   nextWeekStart,
   pauseStatus,
   restDaysAllowed,
@@ -195,5 +196,14 @@ describe("goalWeeksBetween", () => {
   it("judges each week by its own goal and ignores days after today", () => {
     const goal = goalForWeekFrom([{ effectiveWeek: "2026-11-22", target: 1 }, { effectiveWeek: "2026-11-29", target: 2 }], 2);
     expect(goalWeeksBetween(dates, "2026-12-07", goal, "2026-11-15", "2026-12-06")).toBe(2);
+  });
+});
+
+describe("nextWorkoutBy", () => {
+  it("allows the longest gap of the rhythm", () => {
+    // 3 a week allows 2 rest days: Monday -> Thursday.
+    expect(nextWorkoutBy("2026-12-07", 3)).toBe("2026-12-10");
+    expect(nextWorkoutBy("2026-12-07", 7)).toBe("2026-12-08");
+    expect(nextWorkoutBy("2026-12-07", 1)).toBe("2026-12-14");
   });
 });

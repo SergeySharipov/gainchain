@@ -10,7 +10,8 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
-import { formatDateOnly } from "@/lib/date";
+import { WeekDone } from "@/components/streak/week-summary";
+import { formatDateOnly, localDateString } from "@/lib/date";
 import { useSessionSummary } from "@/hooks/use-workout-session";
 import { computePacing, fmtDuration } from "./session-summary";
 import type { WorkoutSessionWithDetails } from "@/types";
@@ -65,10 +66,12 @@ export function WorkoutCompleteSheet({
     new Set(rows.map((r) => r.log.exercise.muscleGroup)),
   );
   const prs = summary?.prs ?? [];
-  const dateLabel = formatDateOnly(
-    new Date(session.date).toISOString().slice(0, 10),
-    { weekday: "short", month: "short", day: "numeric" },
-  );
+  const sessionDate = new Date(session.date).toISOString().slice(0, 10);
+  const dateLabel = formatDateOnly(sessionDate, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
 
   const copyText = () => {
     const lines = [
@@ -125,6 +128,8 @@ export function WorkoutCompleteSheet({
             </p>
           ) : (
             <>
+              <WeekDone today={localDateString()} isToday={sessionDate === localDateString()} />
+
               <div className="grid grid-cols-2 gap-2">
                 {tiles.map((t) => (
                   <div key={t.label} className="glass rounded-xl px-3 py-2.5">

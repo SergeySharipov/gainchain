@@ -25,6 +25,16 @@ export function restDaysAllowed(target: number): number {
   return Math.ceil(7 / target) - 1;
 }
 
+/**
+ * The latest day to train again and still keep a `target`-a-week rhythm after
+ * training on `today`: the gaps of that rhythm, at their longest.
+ */
+export function nextWorkoutBy(today: string, target: number): string {
+  const d = parseDateOnlyUTC(today);
+  d.setUTCDate(d.getUTCDate() + restDaysAllowed(target) + 1);
+  return utcDateString(d);
+}
+
 export type BreakStatus =
   | { kind: "first" }
   | { kind: "trained-today" }

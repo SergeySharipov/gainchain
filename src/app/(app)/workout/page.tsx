@@ -42,6 +42,7 @@ import { AiGenerateSheet } from "@/components/workout/ai-generate-sheet";
 import { AiAutoPlanSheet } from "@/components/workout/ai-auto-plan-sheet";
 import { AiFeedbackSheet } from "@/components/workout/ai-feedback-sheet";
 import { TodayPanel } from "@/components/workout/today-panel";
+import { WeekLine } from "@/components/streak/week-summary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import {
@@ -367,6 +368,9 @@ function WorkoutPageContent() {
     );
   }
 
+  const isEmptyDay =
+    (!session || session.exerciseLogs.length === 0) && pendingExerciseIds.length === 0;
+
   // Edits and deletes close the sheet straight away and report failures as toasts.
   const saveError =
     addSet.error != null ? "Not saved. Check your connection and try again." : null;
@@ -382,6 +386,8 @@ function WorkoutPageContent() {
         onRestDurationChange={rest.setDuration}
       />
       <SessionSummary session={session ?? null} />
+      {/* An empty today shows the habit card, which says the same with more. */}
+      {!(isToday && isEmptyDay) && <WeekLine />}
 
       {showMuscleTabs && (
         <MuscleGroupTabs
@@ -397,8 +403,7 @@ function WorkoutPageContent() {
         onTouchStart={onSwipeStart}
         onTouchEnd={onSwipeEnd}
       >
-        {(!session || session.exerciseLogs.length === 0) &&
-        pendingExerciseIds.length === 0 ? (
+        {isEmptyDay ? (
           <div>
             {isToday && (
               <TodayPanel today={attendedDate} onAdd={handleAddMultipleExercises} />
