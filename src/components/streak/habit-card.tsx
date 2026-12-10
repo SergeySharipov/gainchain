@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-function TargetPicker({
+export function TargetPicker({
   value,
   onPick,
 }: {

@@ -1,6 +1,9 @@
 "use client";
 
-import { useProfile } from "@/hooks/use-profile";
+import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
+import { useMomentum } from "@/hooks/use-streak";
+import { TargetPicker } from "@/components/streak/habit-card";
+import { isWeeklyTarget, restDaysAllowed, suggestedWeeklyTarget } from "@/lib/habit";
 import { useSession } from "next-auth/react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -11,6 +14,8 @@ import { LogOut, Pencil } from "lucide-react";
 export default function ProfilePage() {
   const { data: session } = useSession();
   const { data: profile, isLoading } = useProfile();
+  const updateProfile = useUpdateProfile();
+  const { data: momentum } = useMomentum();
 
   if (isLoading) {
     return (
@@ -71,6 +76,33 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+
+      {/* Settings */}
+      {(() => {
+        const saved = profile?.settings?.weeklyTarget;
+        const hasTarget = isWeeklyTarget(saved);
+        const target = hasTarget ? saved : suggestedWeeklyTarget(momentum?.typicalGapDays ?? null);
+        const rest = restDaysAllowed(target);
+        return (
+          <div className="glass rounded-xl p-5 space-y-3">
+            <h3 className="font-semibold text-sm">Settings</h3>
+            <div>
+              <div className="text-sm">Weekly goal</div>
+              <div className="text-xs text-muted-foreground">
+                {hasTarget ? "" : "Suggested from your history. "}
+                {target} {target === 1 ? "workout" : "workouts"} a week
+                {rest > 0 ? `, up to ${rest} rest ${rest === 1 ? "day" : "days"} in a row` : ", every day"}
+              </div>
+            </div>
+            <TargetPicker
+              value={target}
+              onPick={(n) =>
+                updateProfile.mutate({ settings: { ...profile?.settings, weeklyTarget: n } })
+              }
+            />
+          </div>
+        );
+      })()}
 
       {/* Sign Out */}
       <Button
