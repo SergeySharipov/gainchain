@@ -214,9 +214,13 @@ export function HabitCard({
             <>
               {/* The server knows the goal history; until it answers, today's goal is close. */}
               <StreakLine streak={streak?.currentStreak ?? weekStreak(gymDayDates, today, target)} />
-              <Link href="/profile" className="flex shrink-0 items-center gap-1 hover:text-cyan" aria-label={`Weekly goal: ${target} days. Change in Profile`}>
-                {target}×/week
-                <ChevronRight className="h-3 w-3" />
+              <Link
+                href="/profile"
+                className="flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-cyan/30 bg-cyan/10 py-1 pr-2 pl-3 font-medium text-cyan transition-colors hover:bg-cyan/20 active:bg-cyan/20"
+                aria-label={`Weekly goal: ${target} days. Change in Profile`}
+              >
+                Goal {target}×/week
+                <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </>
           ) : (
