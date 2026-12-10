@@ -62,8 +62,8 @@ const exercises: {
     muscleGroup: "CHEST",
     ...yt("haI_xGe92U0"),
   },
-  { name: "Pec Dec", muscleGroup: "CHEST", ...yt("z9GlJby0WOI") },
-  { name: "Cable Crossover", muscleGroup: "CHEST", ...yt("9GBk0xZA8Mo") },
+  { name: "Pec Dec", muscleGroup: "CHEST", ...yt("qsXy_jEFjFw") },
+  { name: "Cable Crossover", muscleGroup: "CHEST", ...yt("z9GlJby0WOI") },
   {
     name: "Incline Machine Chest Press",
     muscleGroup: "CHEST",
