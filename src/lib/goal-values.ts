@@ -1,9 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { utcDateString } from "@/lib/date";
+import { firstReachedDate, goalDirection } from "@/lib/goal-progress";
 
 /**
  * The user's goals with their progress: an exercise goal's best reps or weight
- * since it began, a measurement goal's latest reading and where it started.
+ * since it began, a measurement goal's latest reading and where it started,
+ * and the day each was first reached.
  */
 export async function loadGoals(userId: string) {
   const goals = await prisma.goal.findMany({
@@ -32,6 +34,7 @@ export async function loadGoals(userId: string) {
     goals.map(async (goal) => {
       let currentValue: number | null = null;
       let startValue: number | null = null;
+      let reachedAt: string | null = null;
       let unit: string | undefined;
       if (goal.type === "EXERCISE" && goal.exerciseId) {
         const sets = await prisma.exerciseSet.findMany({
@@ -45,27 +48,29 @@ export async function loadGoals(userId: string) {
               },
             },
           },
-          select: { reps: true, weight: true },
+          select: { reps: true, weight: true, exerciseLog: { select: { session: { select: { date: true } } } } },
+          orderBy: { exerciseLog: { session: { date: "asc" } } },
         });
 
-        if (sets.length > 0) {
-          if (goal.metric === "REPS") {
-            const maxReps = Math.max(...sets.map((s) => s.reps ?? 0));
-            currentValue = maxReps > 0 ? maxReps : null;
-          } else if (goal.metric === "WEIGHT") {
-            const maxWeight = Math.max(...sets.map((s) => s.weight ?? 0));
-            currentValue = maxWeight > 0 ? maxWeight : null;
-          }
+        if (sets.length > 0 && (goal.metric === "REPS" || goal.metric === "WEIGHT")) {
+          const results = sets.map((s) => ({
+            date: utcDateString(s.exerciseLog.session.date),
+            value: (goal.metric === "REPS" ? s.reps : s.weight) ?? 0,
+          }));
+          const best = Math.max(...results.map((r) => r.value));
+          currentValue = best > 0 ? best : null;
+          reachedAt = firstReachedDate(results, goal.targetValue, "up");
         }
       } else if (goal.type === "MEASUREMENT" && goal.measurementKey) {
-        const entry = await prisma.bodyMeasurement.findFirst({
+        const entries = await prisma.bodyMeasurement.findMany({
           where: {
             userId,
             type: goal.measurementKey,
             date: { gte: goal.startDate },
           },
-          orderBy: { date: "desc" },
+          orderBy: { date: "asc" },
         });
+        const entry = entries.at(-1);
         if (entry) {
           currentValue = entry.value;
           unit = entry.unit;
@@ -84,6 +89,11 @@ export async function loadGoals(userId: string) {
               orderBy: { date: "asc" },
             }));
           startValue = baseline?.value ?? null;
+          reachedAt = firstReachedDate(
+            entries.map((e) => ({ date: utcDateString(e.date), value: e.value })),
+            goal.targetValue,
+            goalDirection({ type: goal.type, targetValue: goal.targetValue, startValue }),
+          );
         }
         const cat = categoryMap[goal.measurementKey];
         if (cat) unit = cat.unit;
@@ -109,6 +119,7 @@ export async function loadGoals(userId: string) {
         createdAt: goal.createdAt.toISOString(),
         currentValue,
         startValue,
+        reachedAt,
         unit: unit ?? (goal.metric === "WEIGHT" ? "lb" : goal.metric === "REPS" ? "reps" : undefined),
       };
     }),

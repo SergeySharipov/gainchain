@@ -39,6 +39,7 @@ describe("closestGoal", () => {
     createdAt: "2026-11-01",
     currentValue: 100,
     startValue: null,
+    reachedAt: null,
     unit: "lb",
     ...over,
   });

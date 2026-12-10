@@ -1,5 +1,5 @@
 import type { Goal } from "@/hooks/use-goals";
-import { diffDateOnlyDays, localDateString, parseDateOnlyUTC, utcDateString } from "@/lib/date";
+import { diffDateOnlyDays, formatDateOnly, localDateString, parseDateOnlyUTC, utcDateString } from "@/lib/date";
 
 export type GoalStatus = "achieved" | "overdue" | "warning" | "active";
 export type GoalDirection = "up" | "down";
@@ -10,7 +10,7 @@ export const DUE_SOON_DAYS = 7;
 type ProgressGoal = Pick<
   Goal,
   "type" | "metric" | "targetValue" | "currentValue" | "startValue" | "deadline"
->;
+> & { reachedAt?: string | null };
 
 /**
  * "down" for a measurement goal whose target sits below where the user
@@ -38,6 +38,11 @@ export type GoalProgress = {
   direction: GoalDirection;
   /** Distance still to cover; 0 once achieved, null with no result yet. */
   remaining: number | null;
+  /**
+   * For a goal reached earlier whose latest result no longer meets the target
+   * (a measurement that drifted back): how far off it is now. Null otherwise.
+   */
+  slippedBy: number | null;
   /** Days until the deadline (negative = overdue); null without a deadline. */
   daysLeft: number | null;
 };
@@ -47,8 +52,10 @@ export function goalProgress(goal: ProgressGoal, today: string = localDateString
   const { currentValue: current, targetValue: target } = goal;
   const daysLeft = goal.deadline ? daysUntil(goal.deadline, today) : null;
 
-  const achieved =
+  const meetsTarget =
     current != null && (direction === "down" ? current <= target : current >= target);
+  const achieved = meetsTarget || goal.reachedAt != null;
+  const slippedBy = achieved && !meetsTarget && current != null ? round2(Math.abs(target - current)) : null;
 
   let status: GoalStatus = "active";
   if (achieved) status = "achieved";
@@ -72,7 +79,28 @@ export function goalProgress(goal: ProgressGoal, today: string = localDateString
 
   const remaining = current == null ? null : achieved ? 0 : round2(Math.abs(target - current));
 
-  return { pct, achieved, status, direction, remaining, daysLeft };
+  return { pct, achieved, status, direction, remaining, slippedBy, daysLeft };
+}
+
+/**
+ * The day of the first result that met the target, oldest first in `results`;
+ * null if none did. A "down" goal is met at or below the target.
+ */
+export function firstReachedDate(
+  results: { date: string; value: number }[],
+  targetValue: number,
+  direction: GoalDirection,
+): string | null {
+  for (const { date, value } of results) {
+    if (direction === "down" ? value <= targetValue : value >= targetValue) return date;
+  }
+  return null;
+}
+
+/** "Reached Dec 8", with the year when it isn't this year's. */
+export function reachedLabel(reachedAt: string, today: string = localDateString()): string {
+  const sameYear = reachedAt.slice(0, 4) === today.slice(0, 4);
+  return `Reached ${formatDateOnly(reachedAt, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) })}`;
 }
 
 // ── labels ───────────────────────────────────────────────────

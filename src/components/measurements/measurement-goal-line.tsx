@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ChevronRight, Trophy } from "lucide-react";
 import type { Goal } from "@/hooks/use-goals";
-import { deadlineLabel, goalProgress, withUnit } from "@/lib/goal-progress";
+import { deadlineLabel, goalProgress, reachedLabel, withUnit } from "@/lib/goal-progress";
 import { cn } from "@/lib/utils";
 
 /**
@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
  * and how long is left. Tapping it opens Goals, where it can be edited.
  */
 export function MeasurementGoalLine({ goal }: { goal: Goal }) {
-  const { pct, achieved, status, direction, remaining, daysLeft } = goalProgress(goal);
+  const { pct, achieved, status, direction, remaining, slippedBy, daysLeft } = goalProgress(goal);
   const Arrow = direction === "down" ? ArrowDown : ArrowUp;
   const tone =
     status === "achieved"
@@ -45,7 +45,9 @@ export function MeasurementGoalLine({ goal }: { goal: Goal }) {
         </span>
         <span className={cn("ml-auto", tone)}>
           {achieved
-            ? "Goal reached!"
+            ? goal.reachedAt
+              ? reachedLabel(goal.reachedAt)
+              : "Goal reached!"
             : goal.currentValue == null
               ? "Log an entry to start"
               : daysLeft != null
@@ -67,6 +69,9 @@ export function MeasurementGoalLine({ goal }: { goal: Goal }) {
       </div>
       {!achieved && daysLeft != null && remaining != null && (
         <p className="text-[11px] text-muted-foreground">{withUnit(remaining, goal)} to go</p>
+      )}
+      {slippedBy != null && (
+        <p className="text-[11px] text-muted-foreground">Now {withUnit(slippedBy, goal)} off target</p>
       )}
     </Link>
   );

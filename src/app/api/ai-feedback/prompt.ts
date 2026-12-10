@@ -13,7 +13,7 @@ const GOAL_WORDS = 20;
 const SECTIONS = {
   consistency: `**Consistency**: 2-3 plain sentences, not a list of numbers: whether this week's goal is met, still within reach (and what it takes) or out of reach (then the next step is just to train), and how the last weeks went ("Training frequency"). Mention the streak only when the data gives one.`,
   overload: `**Overload**: From "Exercise progression" and "Recent PRs". In one sentence, name up to 3 lifts marked "up" with their newest top set. Then pick the 2-3 lifts marked "same top set" or "down" that matter most (stuck longest, or tied to a goal), one bullet each with a clear target: one more rep or a small weight increase for a stuck lift, getting back to its earlier top set for one that went down. Today's sets are in there, marked (today).`,
-  goals: `**Goals**: One bullet per goal, nearest deadline first: where it stands, what is left and the time left. Only a goal whose line ends in "on pace" or "behind pace" gets that verdict; say nothing about pace for any other. A REACHED goal is simply reached. With no goals, suggest one goal tied to a lift they train.`,
+  goals: `**Goals**: One bullet per goal, nearest deadline first: where it stands, what is left and the time left. Only a goal whose line ends in "on pace" or "behind pace" gets that verdict; say nothing about pace for any other. A REACHED goal is simply reached; if its line says it is now off target, say so in a few words. With no goals, suggest one goal tied to a lift they train.`,
   nextSteps: `**Next steps**: The plan for the next 1-2 sessions, one bullet each: the day ("tomorrow" or a weekday) and 1-2 lifts with a target each. Reusing a target from above is fine; repeating anything else is not.`,
 };
 
@@ -81,6 +81,9 @@ Rules:
 - Total response: ${min}-${max + extra} words. Use markdown: bold headers, bullet points.`;
 }
 
+/** A goal reached longer ago than this is old news and left out of the feedback. */
+export const REACHED_RECENT_DAYS = 7;
+
 /** Measurements older than this are flagged as stale. */
 export const STALE_MEASUREMENT_DAYS = 14;
 /** Top sets listed per exercise in "Exercise progression". */
@@ -136,6 +139,7 @@ export type FeedbackGoal = Pick<
   | "exerciseName"
   | "measurementLabel"
   | "measurementKey"
+  | "reachedAt"
 > & {
   /**
    * Where the goal started from, for its pace: the starting reading for a
@@ -304,8 +308,11 @@ function goalsBlock(input: FeedbackInput): string {
         ? "no result yet"
         : `now ${withUnit(goal.currentValue, goal)}`;
     const target = `${progress.direction === "down" ? "down to" : "target"} ${withUnit(goal.targetValue, goal)}`;
+    const reached = goal.reachedAt ? `REACHED on ${goal.reachedAt}` : "REACHED";
     const state = progress.achieved
-      ? "REACHED"
+      ? progress.slippedBy != null
+        ? `${reached}, now ${withUnit(progress.slippedBy, goal)} off target`
+        : reached
       : `${Math.floor(progress.pct)}% there${progress.remaining != null ? `, ${withUnit(progress.remaining, goal)} to go` : ""}`;
     const time = progress.daysLeft == null ? "no deadline" : deadlineLabel(progress.daysLeft);
     const pace = progress.achieved ? null : goalPace(goal, input.today);

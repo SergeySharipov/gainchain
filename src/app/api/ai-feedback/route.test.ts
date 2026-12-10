@@ -188,6 +188,32 @@ describe("POST /api/ai-feedback", () => {
     expect(m.createFeedback).toHaveBeenCalledWith({ data: { userId: TEST_USER_ID, message: "feedback" } });
   });
 
+  it("leaves out goals reached more than a week ago", async () => {
+    const goal = (name: string, reachedAt: string | null) => ({
+      type: "EXERCISE",
+      exerciseId: name,
+      metric: "REPS",
+      targetValue: 10,
+      currentValue: reachedAt ? 10 : 5,
+      startValue: null,
+      startDate: "2026-10-01",
+      deadline: null,
+      unit: "reps",
+      exerciseName: name,
+      measurementLabel: null,
+      measurementKey: null,
+      reachedAt,
+    });
+    m.loadGoals.mockResolvedValue([goal("Dips", "2026-12-02"), goal("Curl", "2026-12-03"), goal("Row", null)]);
+
+    await POST(getRequest());
+
+    const prompt: string = m.generate.mock.calls[0][1];
+    expect(prompt).not.toContain("Dips reps");
+    expect(prompt).toContain("Curl reps: now 10 reps, target 10 reps (REACHED on 2026-12-03)");
+    expect(prompt).toContain("Row reps");
+  });
+
   it("sends the user's focus and every measurement, since the focus may be about any", async () => {
     m.findUser.mockResolvedValue({ focus: "Bring my waist down, keep muscle." });
     m.findManyCategories.mockResolvedValue([{ key: "waist", label: "Waist" }]);

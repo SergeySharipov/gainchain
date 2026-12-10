@@ -6,10 +6,12 @@ import {
   buildGoalCards,
   deadlineLabel,
   exerciseGoalLine,
+  firstReachedDate,
   formatSpan,
   goalDirection,
   goalProgress,
   groupGoals,
+  reachedLabel,
   withUnit,
 } from "./goal-progress";
 
@@ -30,6 +32,7 @@ const exerciseGoal = (over: Partial<Goal> = {}): Goal => ({
   createdAt: "2026-11-01T15:00:00.000Z",
   currentValue: null,
   startValue: null,
+  reachedAt: null,
   unit: "lb",
   ...over,
 });
@@ -124,6 +127,43 @@ describe("goalProgress", () => {
   it("never marks an achieved goal overdue", () => {
     const p = goalProgress(exerciseGoal({ currentValue: 200, deadline: "2026-01-01" }), TODAY);
     expect(p.status).toBe("achieved");
+  });
+});
+
+describe("reached goals", () => {
+  // Waist 87.5 → 84: reached at 83.8, then drifted back to 84.6.
+  const waist = (over: Partial<Goal> = {}) =>
+    measurementGoal({ targetValue: 84, startValue: 87.5, currentValue: 84.6, unit: "cm", ...over });
+
+  it("stay reached once reached, noting how far a measurement slipped back", () => {
+    const progress = goalProgress(waist({ reachedAt: "2026-12-08" }), TODAY);
+    expect(progress).toMatchObject({ achieved: true, status: "achieved", pct: 100, remaining: 0, slippedBy: 0.6 });
+  });
+
+  it("have no slip while the latest result still meets the target", () => {
+    expect(goalProgress(waist({ reachedAt: "2026-12-08", currentValue: 83.9 }), TODAY).slippedBy).toBeNull();
+  });
+
+  it("are not reached without a reached day or a result meeting the target", () => {
+    expect(goalProgress(waist(), TODAY)).toMatchObject({ achieved: false, slippedBy: null, remaining: 0.6 });
+  });
+
+  it("date from the first result to meet the target", () => {
+    const results = [
+      { date: "2026-12-01", value: 86 },
+      { date: "2026-12-05", value: 83.8 },
+      { date: "2026-12-09", value: 84.6 },
+      { date: "2026-12-10", value: 83.5 },
+    ];
+    expect(firstReachedDate(results, 84, "down")).toBe("2026-12-05");
+    expect(firstReachedDate(results, 86, "up")).toBe("2026-12-01");
+    expect(firstReachedDate(results, 90, "up")).toBeNull();
+    expect(firstReachedDate([], 84, "down")).toBeNull();
+  });
+
+  it("are labelled with the day, and the year only when it isn't this year's", () => {
+    expect(reachedLabel("2026-12-08", TODAY)).toBe("Reached Dec 8");
+    expect(reachedLabel("2025-11-30", TODAY)).toBe("Reached Nov 30, 2025");
   });
 });
 

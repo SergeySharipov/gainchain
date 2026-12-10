@@ -34,6 +34,7 @@ import {
   goalProgress,
   goalUnit,
   groupGoals,
+  reachedLabel,
   withUnit,
   type GoalCard,
   type GoalSection,
@@ -84,7 +85,7 @@ function GoalRow({
   onDelete: (id: string) => void;
   onSetDeadline: (id: string, deadline: string | null) => void;
 }) {
-  const { pct, achieved, status, direction, remaining, daysLeft } = goalProgress(goal);
+  const { pct, achieved, status, direction, remaining, slippedBy, daysLeft } = goalProgress(goal);
   const isMeasurement = goal.type === "MEASUREMENT";
   const DirectionIcon = direction === "down" ? ArrowDown : ArrowUp;
 
@@ -134,10 +135,11 @@ function GoalRow({
         {goal.currentValue != null ? (
           <span className="text-muted-foreground">
             {currentValueLabel(goal.metric)}{" "}
-            <span className={cn("font-medium", statusTextColors[status])}>
+            <span className={cn("font-medium", slippedBy == null ? statusTextColors[status] : "text-foreground")}>
               <span className="font-mono">{goal.currentValue}</span> {goalUnit(goal)}
             </span>
             {!achieved && remaining != null && <> · {withUnit(remaining, goal)} to go</>}
+            {slippedBy != null && <> · {withUnit(slippedBy, goal)} off target</>}
           </span>
         ) : (
           <span className="text-muted-foreground italic">
@@ -145,7 +147,9 @@ function GoalRow({
           </span>
         )}
         {achieved ? (
-          <span className={cn("font-medium", statusTextColors.achieved)}>Goal reached!</span>
+          <span className={cn("font-medium", statusTextColors.achieved)}>
+            {goal.reachedAt ? reachedLabel(goal.reachedAt) : "Goal reached!"}
+          </span>
         ) : (
           daysLeft != null && (
             <span className={cn("font-medium", status === "active" ? "text-muted-foreground" : statusTextColors[status])}>

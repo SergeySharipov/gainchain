@@ -164,6 +164,7 @@ const exerciseGoal = (overrides: Partial<FeedbackGoal> = {}): FeedbackGoal => ({
   exerciseName: "Pull Up",
   measurementLabel: null,
   measurementKey: null,
+  reachedAt: null,
   baseline: null,
   ...overrides,
 });
@@ -231,6 +232,7 @@ describe("goals", () => {
             exerciseName: null,
             measurementLabel: "Weight",
             measurementKey: "weight",
+            reachedAt: null,
             baseline: 186,
           },
         ],
@@ -239,6 +241,31 @@ describe("goals", () => {
     const goals = section(prompt, "Goals (nearest deadline first)");
     expect(goals).toContain("(REACHED)");
     expect(goals).toContain("Weight: now 180 lb, down to 175 lb");
+  });
+
+  it("dates a reached goal and says when a measurement slipped back", () => {
+    const prompt = buildFeedbackPrompt(
+      input({
+        goals: [
+          exerciseGoal({ currentValue: 18, reachedAt: "2026-12-08" }),
+          exerciseGoal({
+            type: "MEASUREMENT",
+            metric: "VALUE",
+            targetValue: 84,
+            currentValue: 84.6,
+            startValue: 87.5,
+            unit: "cm",
+            exerciseName: null,
+            measurementLabel: "Waist",
+            measurementKey: "waist",
+            reachedAt: "2026-12-05",
+          }),
+        ],
+      }),
+    );
+    const goals = section(prompt, "Goals (nearest deadline first)");
+    expect(goals).toContain("Pull Up reps: now 18 reps, target 18 reps (REACHED on 2026-12-08)");
+    expect(goals).toContain("Waist: now 84.6 cm, down to 84 cm (REACHED on 2026-12-05, now 0.6 cm off target)");
   });
 
   it("adds the pace to a goal with a deadline and a baseline", () => {

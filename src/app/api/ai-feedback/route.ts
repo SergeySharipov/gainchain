@@ -4,14 +4,14 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { generateTextWithFallback } from "@/lib/ai-generate";
 import { AI_COACH_MODEL_CHAIN } from "@/constants";
-import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
+import { diffDateOnlyDays, parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
 import { loadGoals } from "@/lib/goal-values";
 import { gymDayWhere } from "@/lib/gym-day";
 import { weekProgress, weekStartOf, weekStreak } from "@/lib/habit";
 import { findPRs } from "@/lib/strength";
 import { weekGymDays } from "@/lib/today";
 import { findGoalForWeek } from "@/lib/weekly-goal";
-import { buildFeedbackPrompt, feedbackSystemPrompt, type FeedbackInput } from "./prompt";
+import { buildFeedbackPrompt, feedbackSystemPrompt, REACHED_RECENT_DAYS, type FeedbackInput } from "./prompt";
 
 // A Flash model with thinking can take half a minute; leave it room.
 export const maxDuration = 60;
@@ -165,7 +165,12 @@ export async function POST(req: NextRequest) {
 
   // Where each goal started from, for its pace: an exercise goal from the best
   // result before its start day, 0 for a lift never done before.
-  const feedbackGoals = goals.map((goal) => {
+  // A goal reached over a week ago is old news; leaving it out keeps the
+  // feedback on what is still open.
+  const openGoals = goals.filter(
+    (goal) => goal.reachedAt == null || diffDateOnlyDays(goal.reachedAt, today) <= REACHED_RECENT_DAYS,
+  );
+  const feedbackGoals = openGoals.map((goal) => {
     if (goal.type !== "EXERCISE") return { ...goal, baseline: goal.startValue };
     let best = 0;
     for (const set of setRows) {
@@ -178,7 +183,7 @@ export async function POST(req: NextRequest) {
   // Body measurements matter here for the ones a goal is about, or all of
   // them once the user wrote a focus: it may be about any of them.
   const focus = user?.focus ?? null;
-  const goalKeys = new Set(goals.flatMap((g) => (g.measurementKey ? [g.measurementKey] : [])));
+  const goalKeys = new Set(openGoals.flatMap((g) => (g.measurementKey ? [g.measurementKey] : [])));
 
   const input: FeedbackInput = {
     today,

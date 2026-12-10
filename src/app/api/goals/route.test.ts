@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   goalCreate: vi.fn(),
   categoryFindMany: vi.fn(),
   setFindMany: vi.fn(),
+  measurementFindMany: vi.fn(),
   measurementFindFirst: vi.fn(),
   exerciseFindUnique: vi.fn(),
   categoryFindUnique: vi.fn(),
@@ -18,7 +19,7 @@ vi.mock("@/lib/prisma", () => ({
     measurementCategory: { findMany: m.categoryFindMany, findUnique: m.categoryFindUnique },
     exercise: { findUnique: m.exerciseFindUnique },
     exerciseSet: { findMany: m.setFindMany },
-    bodyMeasurement: { findFirst: m.measurementFindFirst },
+    bodyMeasurement: { findMany: m.measurementFindMany, findFirst: m.measurementFindFirst },
   },
 }));
 
@@ -38,10 +39,19 @@ const goal = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+/** A completed set as the goal query returns it, with its session's day. */
+const set = (weight: number | null, reps: number | null, date = "2026-11-05") => ({
+  weight,
+  reps,
+  exerciseLog: { session: { date: day(date) } },
+});
+const entry = (value: number, date: string, unit = "cm") => ({ value, unit, date: day(date) });
+
 beforeEach(() => {
   m.requireAuth.mockResolvedValue(signedIn());
   m.categoryFindMany.mockResolvedValue([]);
   m.setFindMany.mockResolvedValue([]);
+  m.measurementFindMany.mockResolvedValue([]);
   m.measurementFindFirst.mockResolvedValue(null);
 });
 
@@ -60,7 +70,7 @@ describe("GET /api/goals", () => {
 
   it("uses the best weight since the goal started as progress", async () => {
     m.goalFindMany.mockResolvedValue([goal()]);
-    m.setFindMany.mockResolvedValue([{ weight: 135, reps: 8 }, { weight: 155, reps: 3 }, { weight: null, reps: 10 }]);
+    m.setFindMany.mockResolvedValue([set(135, 8), set(155, 3), set(null, 10)]);
     const [result] = await (await GET()).json();
 
     expect(result).toMatchObject({
@@ -81,7 +91,7 @@ describe("GET /api/goals", () => {
 
   it("uses the best reps for a REPS goal", async () => {
     m.goalFindMany.mockResolvedValue([goal({ metric: "REPS", targetValue: 20 })]);
-    m.setFindMany.mockResolvedValue([{ weight: 50, reps: 12 }, { weight: 40, reps: 15 }]);
+    m.setFindMany.mockResolvedValue([set(50, 12), set(40, 15)]);
     const [result] = await (await GET()).json();
     expect(result).toMatchObject({ currentValue: 15, unit: "reps" });
   });
@@ -90,7 +100,7 @@ describe("GET /api/goals", () => {
     m.goalFindMany.mockResolvedValue([goal()]);
     expect((await (await GET()).json())[0].currentValue).toBeNull();
 
-    m.setFindMany.mockResolvedValue([{ weight: 0, reps: 5 }, { weight: null, reps: 5 }]);
+    m.setFindMany.mockResolvedValue([set(0, 5), set(null, 5)]);
     expect((await (await GET()).json())[0].currentValue).toBeNull();
   });
 
@@ -104,7 +114,7 @@ describe("GET /api/goals", () => {
       goal({ type: "MEASUREMENT", exerciseId: null, exercise: null, measurementKey: "waist", metric: "VALUE", targetValue: 80 }),
     ]);
     m.categoryFindMany.mockResolvedValue([{ key: "waist", label: "Waist", unit: "cm" }]);
-    m.measurementFindFirst.mockResolvedValue({ value: 85.5, unit: "in" });
+    m.measurementFindMany.mockResolvedValue([entry(86, "2026-11-02", "in"), entry(85.5, "2026-11-09", "in")]);
 
     const [result] = await (await GET()).json();
     expect(result).toMatchObject({
@@ -116,8 +126,10 @@ describe("GET /api/goals", () => {
       muscleGroup: null,
     });
     expect(m.categoryFindMany.mock.calls[0][0].where).toEqual({ userId: TEST_USER_ID, key: { in: ["waist"] } });
-    const where = m.measurementFindFirst.mock.calls[0][0].where;
-    expect(where).toEqual({ userId: TEST_USER_ID, type: "waist", date: { gte: day("2026-11-01") } });
+    expect(m.measurementFindMany.mock.calls[0][0]).toEqual({
+      where: { userId: TEST_USER_ID, type: "waist", date: { gte: day("2026-11-01") } },
+      orderBy: { date: "asc" },
+    });
   });
 
   describe("measurement start value", () => {
@@ -126,14 +138,13 @@ describe("GET /api/goals", () => {
 
     it("starts from the latest entry on or before the day the goal began", async () => {
       m.goalFindMany.mockResolvedValue([waistGoal()]);
-      m.measurementFindFirst
-        .mockResolvedValueOnce({ value: 85, unit: "cm" }) // current
-        .mockResolvedValueOnce({ value: 90, unit: "cm" }); // baseline
+      m.measurementFindMany.mockResolvedValue([entry(85, "2026-11-09")]);
+      m.measurementFindFirst.mockResolvedValueOnce(entry(90, "2026-10-30")); // baseline
 
       const [result] = await (await GET()).json();
       expect(result).toMatchObject({ currentValue: 85, startValue: 90 });
-      expect(m.measurementFindFirst).toHaveBeenCalledTimes(2);
-      expect(m.measurementFindFirst.mock.calls[1][0]).toEqual({
+      expect(m.measurementFindFirst).toHaveBeenCalledTimes(1);
+      expect(m.measurementFindFirst.mock.calls[0][0]).toEqual({
         where: { userId: TEST_USER_ID, type: "waist", date: { lte: day("2026-11-01") } },
         orderBy: { date: "desc" },
       });
@@ -141,14 +152,12 @@ describe("GET /api/goals", () => {
 
     it("falls back to the first entry after the goal began when there is none before", async () => {
       m.goalFindMany.mockResolvedValue([waistGoal()]);
-      m.measurementFindFirst
-        .mockResolvedValueOnce({ value: 85, unit: "cm" })
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({ value: 88, unit: "cm" });
+      m.measurementFindMany.mockResolvedValue([entry(88, "2026-11-03"), entry(85, "2026-11-09")]);
+      m.measurementFindFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(entry(88, "2026-11-03"));
 
       const [result] = await (await GET()).json();
       expect(result.startValue).toBe(88);
-      expect(m.measurementFindFirst.mock.calls[2][0]).toEqual({
+      expect(m.measurementFindFirst.mock.calls[1][0]).toEqual({
         where: { userId: TEST_USER_ID, type: "waist", date: { gt: day("2026-11-01") } },
         orderBy: { date: "asc" },
       });
@@ -158,7 +167,39 @@ describe("GET /api/goals", () => {
       m.goalFindMany.mockResolvedValue([waistGoal(), goal()]);
       const results = await (await GET()).json();
       expect(results.map((r: { startValue: unknown }) => r.startValue)).toEqual([null, null]);
-      expect(m.measurementFindFirst).toHaveBeenCalledTimes(1);
+      expect(m.measurementFindFirst).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("reached day", () => {
+    it("is the first session with a set meeting an exercise goal", async () => {
+      m.goalFindMany.mockResolvedValue([goal({ metric: "REPS", targetValue: 10 })]);
+      m.setFindMany.mockResolvedValue([set(0, 8, "2026-11-05"), set(0, 10, "2026-11-12"), set(0, 11, "2026-11-20")]);
+
+      const [result] = await (await GET()).json();
+      expect(result).toMatchObject({ currentValue: 11, reachedAt: "2026-11-12" });
+      expect(m.setFindMany.mock.calls[0][0].orderBy).toEqual({ exerciseLog: { session: { date: "asc" } } });
+    });
+
+    it("keeps a measurement goal reached after the latest reading slips back", async () => {
+      m.goalFindMany.mockResolvedValue([
+        goal({ type: "MEASUREMENT", exerciseId: null, exercise: null, measurementKey: "waist", metric: "VALUE", targetValue: 84 }),
+      ]);
+      m.measurementFindMany.mockResolvedValue([entry(87.5, "2026-11-01"), entry(83.8, "2026-11-20"), entry(84.6, "2026-12-01")]);
+      m.measurementFindFirst.mockResolvedValue(entry(87.5, "2026-11-01"));
+
+      const [result] = await (await GET()).json();
+      expect(result).toMatchObject({ startValue: 87.5, currentValue: 84.6, reachedAt: "2026-11-20" });
+    });
+
+    it("is null until a result meets the target", async () => {
+      m.goalFindMany.mockResolvedValue([goal(), goal({ type: "MEASUREMENT", exerciseId: null, exercise: null, measurementKey: "waist", metric: "VALUE", targetValue: 84 })]);
+      m.setFindMany.mockResolvedValue([set(155, 3)]);
+      m.measurementFindMany.mockResolvedValue([entry(87.5, "2026-11-01")]);
+      m.measurementFindFirst.mockResolvedValue(entry(87.5, "2026-11-01"));
+
+      const results = await (await GET()).json();
+      expect(results.map((r: { reachedAt: unknown }) => r.reachedAt)).toEqual([null, null]);
     });
   });
 

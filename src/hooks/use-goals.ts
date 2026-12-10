@@ -28,6 +28,12 @@ export type Goal = {
   currentValue: number | null;
   /** Measurement goals only: the reading the user started from, if any. */
   startValue: number | null;
+  /**
+   * YYYY-MM-DD of the first result since the start that met the target; null
+   * if none has. A goal once reached stays reached, even if a later
+   * measurement slips back.
+   */
+  reachedAt: string | null;
   unit: string | undefined;
 };
 
