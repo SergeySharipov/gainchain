@@ -17,7 +17,6 @@ export async function GET() {
       heightCm: true,
       settings: true,
       createdAt: true,
-      achievements: true,
     },
   });
 

@@ -18,11 +18,6 @@ export type UserProfile = {
   heightCm: number | null;
   settings: { showAICoach?: boolean };
   createdAt: string;
-  achievements: {
-    id: string;
-    type: string;
-    unlockedAt: string;
-  }[];
 };
 
 export function useProfile() {

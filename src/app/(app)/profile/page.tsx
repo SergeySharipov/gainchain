@@ -7,45 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
-import { LogOut, Trophy, Pencil } from "lucide-react";
-const ACHIEVEMENTS = [
-  {
-    type: "first_set",
-    label: "First Set",
-    icon: "🎯",
-    desc: "Complete your first set",
-  },
-  {
-    type: "week_warrior",
-    label: "Week Warrior",
-    icon: "🔥",
-    desc: "Train 7 days in a row",
-  },
-  {
-    type: "consistent_loader",
-    label: "Consistent Loader",
-    icon: "🏅",
-    desc: "3x/week for 4 weeks",
-  },
-  {
-    type: "hypertrophy_god",
-    label: "Hypertrophy God",
-    icon: "💎",
-    desc: "Complete 500 total sets",
-  },
-  {
-    type: "century_sets",
-    label: "Century Club",
-    icon: "💯",
-    desc: "Complete 100 total sets",
-  },
-  {
-    type: "volume_king",
-    label: "Volume King",
-    icon: "👑",
-    desc: "Lift 100,000 LB total",
-  },
-];
+import { LogOut, Pencil } from "lucide-react";
 
 export default function ProfilePage() {
   const { data: session } = useSession();
@@ -61,11 +23,6 @@ export default function ProfilePage() {
       </div>
     );
   }
-
-  const userAchievements = profile?.achievements ?? [];
-  const unlockedTypes = new Set(
-    userAchievements.map((a: { type: string }) => a.type),
-  );
 
   const settings =
     typeof profile?.settings === "string"
@@ -119,32 +76,6 @@ export default function ProfilePage() {
               <Pencil className="h-5 w-5" />
             </Link>
           </div>
-        </div>
-      </div>
-
-      {/* Achievements */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Trophy className="h-4 w-4 text-amber" />
-          <h3 className="font-semibold text-sm">Achievements</h3>
-        </div>
-        <div className="grid grid-cols-3 gap-3">
-          {ACHIEVEMENTS.map((badge) => {
-            const unlocked = unlockedTypes.has(badge.type);
-            return (
-              <div
-                key={badge.type}
-                className={`glass rounded-xl p-3 text-center space-y-1 ${
-                  unlocked ? "" : "opacity-40 grayscale"
-                }`}
-              >
-                <div className="text-2xl">{badge.icon}</div>
-                <div className="text-[10px] font-semibold leading-tight">
-                  {badge.label}
-                </div>
-              </div>
-            );
-          })}
         </div>
       </div>
 

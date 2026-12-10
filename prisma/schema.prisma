@@ -13,13 +13,12 @@ model User {
   emailVerified         DateTime?
   image                 String?
   password              String?
-  dateOfBirth           DateTime? @db.Date
+  dateOfBirth           DateTime?             @db.Date
   heightCm              Float?
   settings              Json                  @default("{\"weightUnit\": \"lb\", \"showAICoach\": true}")
   createdAt             DateTime              @default(now())
   updatedAt             DateTime              @updatedAt
   accounts              Account[]
-  achievements          Achievement[]
   aiFeedbacks           AiFeedback[]
   bodyMeasurements      BodyMeasurement[]
   goals                 Goal[]
@@ -129,16 +128,6 @@ model ExerciseSet {
 
   @@unique([exerciseLogId, setNumber])
   @@index([exerciseLogId])
-}
-
-model Achievement {
-  id         String   @id @default(cuid())
-  userId     String
-  type       String
-  unlockedAt DateTime @default(now())
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, type])
 }
 
 model BodyMeasurement {
