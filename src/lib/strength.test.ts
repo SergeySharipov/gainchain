@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { estimateOneRepMax, findWeightPRs, type WeightedSet } from "./strength";
+import {
+  estimateOneRepMax,
+  findWeightPRs,
+  liftTrend,
+  type DayBest,
+  type WeightedSet,
+} from "./strength";
 
 describe("estimateOneRepMax (Epley)", () => {
   it("returns the weight itself for a single", () => {
@@ -112,5 +118,102 @@ describe("findWeightPRs", () => {
       [102.5, 100],
       [105, 102.5],
     ]);
+  });
+});
+
+const dayBest = (date: string, oneRepMax: number): DayBest => ({ date, oneRepMax });
+
+describe("liftTrend", () => {
+  const periodStart = "2026-11-12";
+
+  it("is null when the lift wasn't done in the period", () => {
+    expect(liftTrend([], periodStart)).toBeNull();
+    expect(liftTrend([dayBest("2026-10-01", 100)], periodStart)).toBeNull();
+  });
+
+  it("is null for a first-ever day in the period, with nothing to compare", () => {
+    expect(liftTrend([dayBest("2026-11-20", 100)], periodStart)).toBeNull();
+  });
+
+  describe("one day in the period", () => {
+    it("compares with the last time before the period, however long ago", () => {
+      const trend = liftTrend(
+        [dayBest("2023-09-25", 84), dayBest("2026-12-09", 77)],
+        periodStart,
+      );
+      expect(trend).toEqual({
+        start: dayBest("2023-09-25", 84),
+        end: dayBest("2026-12-09", 77),
+        points: [dayBest("2023-09-25", 84), dayBest("2026-12-09", 77)],
+        daysInPeriod: 1,
+      });
+    });
+
+    it("uses the most recent earlier day, not the best one", () => {
+      const trend = liftTrend(
+        [dayBest("2026-03-01", 150), dayBest("2026-04-29", 133), dayBest("2026-11-24", 140)],
+        periodStart,
+      );
+      expect(trend?.start).toEqual(dayBest("2026-04-29", 133));
+    });
+
+    it("keeps the sparkline short: two earlier days plus this one", () => {
+      const trend = liftTrend(
+        [
+          dayBest("2026-01-01", 90),
+          dayBest("2026-02-01", 95),
+          dayBest("2026-03-01", 99),
+          dayBest("2026-11-20", 105),
+        ],
+        periodStart,
+      );
+      expect(trend?.points.map((p) => p.date)).toEqual(["2026-02-01", "2026-03-01", "2026-11-20"]);
+    });
+
+    it("counts a day on the period's first date as inside it", () => {
+      const trend = liftTrend([dayBest("2026-11-11", 100), dayBest("2026-11-12", 110)], periodStart);
+      expect(trend).toMatchObject({ daysInPeriod: 1, start: { date: "2026-11-11" } });
+    });
+  });
+
+  describe("two or more days in the period", () => {
+    it("compares the first and last day, ignoring earlier history", () => {
+      const trend = liftTrend(
+        [dayBest("2026-01-01", 200), dayBest("2026-11-15", 100), dayBest("2026-12-01", 110)],
+        periodStart,
+      );
+      expect(trend).toEqual({
+        start: dayBest("2026-11-15", 100),
+        end: dayBest("2026-12-01", 110),
+        points: [dayBest("2026-11-15", 100), dayBest("2026-12-01", 110)],
+        daysInPeriod: 2,
+      });
+    });
+
+    it("takes the best of the first and last few days, so one light day doesn't decide it", () => {
+      // 9 days: edges of 3. The last day is a deload at 50.
+      const values = [100, 104, 102, 103, 105, 106, 107, 108, 50];
+      const days = values.map((v, i) => dayBest(`2026-11-${String(13 + i)}`, v));
+      const trend = liftTrend(days, periodStart);
+      expect(trend?.start).toEqual(dayBest("2026-11-14", 104));
+      expect(trend?.end).toEqual(dayBest("2026-11-20", 108));
+      expect(trend?.daysInPeriod).toBe(9);
+    });
+
+    it("uses at most 3 days at each edge", () => {
+      const days = Array.from({ length: 12 }, (_, i) =>
+        dayBest(`2026-11-${String(13 + i)}`, i === 3 ? 999 : 100 + i),
+      );
+      // Day 4 (index 3) is a spike just outside the first 3 days.
+      expect(liftTrend(days, periodStart)?.start.oneRepMax).toBe(102);
+    });
+
+    it("plots only the days in the period", () => {
+      const trend = liftTrend(
+        [dayBest("2026-10-01", 90), dayBest("2026-11-15", 100), dayBest("2026-12-01", 110)],
+        periodStart,
+      );
+      expect(trend?.points.map((p) => p.date)).toEqual(["2026-11-15", "2026-12-01"]);
+    });
   });
 });

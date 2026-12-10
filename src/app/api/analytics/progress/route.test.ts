@@ -19,8 +19,8 @@ import { GET } from "./route";
 //   previous period 2026-10-15 .. 2026-11-11
 type SetRow = { weight: number | null; reps: number | null };
 const s = (weight: number | null, reps: number | null): SetRow => ({ weight, reps });
-const log = (id: string, sets: SetRow[], isTimeBased = false) => ({
-  exercise: { id, name: `Exercise ${id}`, isTimeBased },
+const log = (id: string, sets: SetRow[], isTimeBased = false, muscleGroup = "CHEST") => ({
+  exercise: { id, name: `Exercise ${id}`, isTimeBased, muscleGroup },
   sets,
 });
 const session = (date: string, logs: ReturnType<typeof log>[] = [], attended = false) => ({
@@ -31,6 +31,15 @@ const session = (date: string, logs: ReturnType<typeof log>[] = [], attended = f
 const prRow = (id: string, weight: number, date: string) => ({
   weight,
   exerciseLog: { exercise: { id, name: `Exercise ${id}` }, session: { date: day(date) } },
+});
+// A completed weighted set from the all-time history query.
+const liftRow = (id: string, weight: number, reps: number | null, date: string, isTimeBased = false) => ({
+  weight,
+  reps,
+  exerciseLog: {
+    exercise: { id, name: `Exercise ${id}`, isTimeBased },
+    session: { date: day(date) },
+  },
 });
 
 const get = (period?: string) =>
@@ -170,5 +179,141 @@ describe("GET /api/analytics/progress PRs", () => {
   it("does not count a first-ever session as a PR", async () => {
     findSets.mockResolvedValue([prRow("squat", 100, "2026-11-20")]);
     expect((await body()).current.prs).toBe(0);
+  });
+});
+
+describe("GET /api/analytics/progress strength trends", () => {
+  const lifts = async (period = "1m") => (await body(period)).lifts;
+
+  it("compares a lift done once this period with the last time before it", async () => {
+    findSets.mockResolvedValue([
+      liftRow("bench", 100, 1, "2026-04-29"),
+      liftRow("bench", 90, 1, "2026-12-01"),
+    ]);
+    expect(await lifts()).toEqual([
+      {
+        exerciseId: "bench",
+        exerciseName: "Exercise bench",
+        start: { date: "2026-04-29", oneRepMax: 100 },
+        end: { date: "2026-12-01", oneRepMax: 90 },
+        points: [
+          { date: "2026-04-29", oneRepMax: 100 },
+          { date: "2026-12-01", oneRepMax: 90 },
+        ],
+        daysInPeriod: 1,
+      },
+    ]);
+  });
+
+  it("compares within the period once a lift is done on 2+ days", async () => {
+    findSets.mockResolvedValue([
+      liftRow("squat", 200, 1, "2026-04-01"),
+      liftRow("squat", 100, 1, "2026-11-13"),
+      liftRow("squat", 110, 1, "2026-12-08"),
+    ]);
+    const [trend] = await lifts();
+    expect(trend.start).toEqual({ date: "2026-11-13", oneRepMax: 100 });
+    expect(trend.end).toEqual({ date: "2026-12-08", oneRepMax: 110 });
+    expect(trend.daysInPeriod).toBe(2);
+  });
+
+  it("uses each day's best estimated 1RM, rounded to one decimal", async () => {
+    findSets.mockResolvedValue([
+      liftRow("row", 100, 5, "2026-10-01"), // 116.67
+      liftRow("row", 100, 8, "2026-12-01"), // 126.67
+      liftRow("row", 120, 1, "2026-12-01"), // 120, lower than the 8-rep set
+    ]);
+    const [trend] = await lifts();
+    expect(trend.start.oneRepMax).toBe(116.7);
+    expect(trend.end.oneRepMax).toBe(126.7);
+  });
+
+  it("leaves out lifts with nothing to compare with", async () => {
+    findSets.mockResolvedValue([
+      liftRow("old", 100, 5, "2026-09-01"), // nothing in the period
+      liftRow("new", 100, 5, "2026-12-01"), // first time ever
+    ]);
+    expect(await lifts()).toEqual([]);
+  });
+
+  it("leaves out time-based exercises and sets without reps", async () => {
+    findSets.mockResolvedValue([
+      liftRow("plank", 20, 60, "2026-10-01", true),
+      liftRow("plank", 25, 60, "2026-12-01", true),
+      liftRow("carry", 50, null, "2026-10-01"),
+      liftRow("carry", 60, null, "2026-12-01"),
+    ]);
+    expect(await lifts()).toEqual([]);
+  });
+
+  it("ranks by days this period, then sets this period, and keeps the top 5", async () => {
+    const rows = [];
+    // "twice": 2 days in the period, 2 sets.
+    rows.push(liftRow("twice", 100, 1, "2026-11-20"), liftRow("twice", 100, 1, "2026-12-01"));
+    // "once-a".."once-e": 1 day in the period, with 1..5 sets that day.
+    ["a", "b", "c", "d", "e"].forEach((id, i) => {
+      rows.push(liftRow(`once-${id}`, 100, 1, "2026-06-01"));
+      for (let n = 0; n <= i; n++) rows.push(liftRow(`once-${id}`, 100, 1, "2026-12-02"));
+    });
+    // Older sets don't count towards the ranking.
+    for (let n = 0; n < 20; n++) rows.push(liftRow("once-a", 100, 1, "2026-06-01"));
+    findSets.mockResolvedValue(rows);
+
+    expect((await lifts()).map((l: { exerciseId: string }) => l.exerciseId)).toEqual([
+      "twice",
+      "once-e",
+      "once-d",
+      "once-c",
+      "once-b",
+    ]);
+  });
+
+  it("measures the period by the selected length", async () => {
+    findSets.mockResolvedValue([
+      liftRow("bench", 100, 1, "2026-06-01"),
+      liftRow("bench", 110, 1, "2026-10-01"), // in 3m, before 1m
+      liftRow("bench", 120, 1, "2026-12-01"),
+    ]);
+    expect((await lifts("1m"))[0]).toMatchObject({ daysInPeriod: 1, start: { date: "2026-10-01" } });
+    expect((await lifts("3m"))[0]).toMatchObject({ daysInPeriod: 2, start: { date: "2026-10-01" } });
+  });
+});
+
+describe("GET /api/analytics/progress muscle focus", () => {
+  it("counts this period's sets per muscle group, most first", async () => {
+    findSessions.mockResolvedValue([
+      session("2026-11-20", [
+        log("squat", [s(100, 5), s(100, 5), s(100, 5)], false, "LEGS"),
+        log("row", [s(50, 10)], false, "BACK"),
+      ]),
+      session("2026-12-01", [
+        log("pulldown", [s(60, 10), s(60, 10)], false, "BACK"),
+        log("lunge", [s(20, 10)], false, "LEGS"),
+      ]),
+    ]);
+    expect((await body()).muscleSets).toEqual([
+      { muscleGroup: "LEGS", sets: 4 },
+      { muscleGroup: "BACK", sets: 3 },
+    ]);
+  });
+
+  it("includes time-based exercises", async () => {
+    findSessions.mockResolvedValue([
+      session("2026-12-01", [log("plank", [s(null, 60), s(null, 45)], true, "ABS")]),
+    ]);
+    expect((await body()).muscleSets).toEqual([{ muscleGroup: "ABS", sets: 2 }]);
+  });
+
+  it("ignores the previous period", async () => {
+    findSessions.mockResolvedValue([
+      session("2026-10-20", [log("bench", [s(80, 5)], false, "CHEST")]),
+      session("2026-12-01", [log("curl", [s(20, 10)], false, "BICEPS")]),
+    ]);
+    expect((await body()).muscleSets).toEqual([{ muscleGroup: "BICEPS", sets: 1 }]);
+  });
+
+  it("is empty when gym days have no logged sets", async () => {
+    findSessions.mockResolvedValue([session("2026-12-01", [], true), session("2026-12-03", [log("bench", [])])]);
+    expect((await body()).muscleSets).toEqual([]);
   });
 });
