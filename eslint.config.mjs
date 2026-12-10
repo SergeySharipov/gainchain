@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Ignore worktree build artifacts
     ".claude/**",
+    // Vitest coverage report
+    "coverage/**",
   ]),
 ]);
 

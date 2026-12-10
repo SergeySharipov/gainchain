@@ -1,0 +1,78 @@
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { findUnique, create } = vi.hoisted(() => ({ findUnique: vi.fn(), create: vi.fn() }));
+vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique, create } } }));
+
+import { POST } from "./route";
+
+const post = (body: unknown) =>
+  POST(
+    new NextRequest("http://localhost/api/auth/sign-up", {
+      method: "POST",
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    }),
+  );
+
+const valid = { name: "Sam", email: "Sam@Example.com", password: "correct horse" };
+
+beforeEach(() => {
+  findUnique.mockResolvedValue(null);
+  create.mockResolvedValue({});
+});
+
+describe("POST /api/auth/sign-up validation", () => {
+  it.each([
+    ["missing email", { password: "longenough" }, "Email and password are required."],
+    ["missing password", { email: "a@b.co" }, "Email and password are required."],
+    ["malformed email", { email: "nope", password: "longenough" }, "Please provide a valid email address."],
+    ["non-string email", { email: 5, password: "longenough" }, "Please provide a valid email address."],
+    ["email over 255 chars", { email: `${"a".repeat(251)}@b.co`, password: "longenough" }, "Email must be 255 characters or fewer."],
+    ["short password", { email: "a@b.co", password: "short" }, "Password must be at least 8 characters."],
+    ["password over 128 chars", { email: "a@b.co", password: "x".repeat(129) }, "Password must be 128 characters or fewer."],
+    ["name over 100 chars", { email: "a@b.co", password: "longenough", name: "n".repeat(101) }, "Name must be 100 characters or fewer."],
+  ])("rejects %s with 400", async (_label, body, message) => {
+    const res = await post(body);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: message });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("accepts boundary lengths (8 and 128 char passwords)", async () => {
+    expect((await post({ email: "a@b.co", password: "12345678" })).status).toBe(200);
+    expect((await post({ email: "a@b.co", password: "x".repeat(128) })).status).toBe(200);
+  });
+});
+
+describe("POST /api/auth/sign-up", () => {
+  it("creates the user with a normalized email and a hashed password", async () => {
+    const res = await post(valid);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ success: true });
+
+    expect(findUnique).toHaveBeenCalledWith({ where: { email: "sam@example.com" } });
+    const { data } = create.mock.calls[0][0];
+    expect(data.email).toBe("sam@example.com");
+    expect(data.name).toBe("Sam");
+    expect(data.password).not.toBe(valid.password);
+    expect(data.password).toMatch(/^\$2[aby]\$12\$/);
+  });
+
+  it("stores a missing name as null", async () => {
+    await post({ email: "a@b.co", password: "longenough" });
+    expect(create.mock.calls[0][0].data.name).toBeNull();
+  });
+
+  it("returns 409 when the email is already registered", async () => {
+    findUnique.mockResolvedValue({ id: "u1" });
+    const res = await post(valid);
+    expect(res.status).toBe(409);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("returns 500 for malformed JSON or a DB failure", async () => {
+    expect((await post("{not json")).status).toBe(500);
+    create.mockRejectedValue(new Error("db down"));
+    expect((await post(valid)).status).toBe(500);
+  });
+});
