@@ -17,15 +17,34 @@ function average(values: number[]) {
     : null;
 }
 
-/** Pacing derived from completed-set timestamps; null when too little data. */
+/**
+ * A gap between completed sets longer than this isn't rest: it's a set logged
+ * or added later (from home, the next day), so it doesn't count as workout time.
+ */
+export const MAX_SET_GAP_MS = 45 * 60 * 1000;
+
+/**
+ * Pacing derived from completed-set timestamps; null when too little data.
+ * Sets are split wherever a gap exceeds MAX_SET_GAP_MS, and only the run with
+ * the most sets (the actual gym visit) is timed.
+ */
 export function computePacing(session: WorkoutSessionWithDetails) {
-  const sets = session.exerciseLogs
+  const all = session.exerciseLogs
     .flatMap((log) =>
       log.sets
         .filter((s) => s.completed)
         .map((s) => ({ logId: log.id, t: new Date(s.timestamp).getTime() })),
     )
     .sort((a, b) => a.t - b.t);
+
+  const runs: (typeof all)[] = [];
+  for (const s of all) {
+    const run = runs[runs.length - 1];
+    if (run && s.t - run[run.length - 1].t <= MAX_SET_GAP_MS) run.push(s);
+    else runs.push([s]);
+  }
+  // Most sets wins; on a tie, the earlier run (logging later is the stray part).
+  const sets = runs.reduce<typeof all>((best, run) => (run.length > best.length ? run : best), []);
   if (sets.length < 2) return null;
 
   const setGaps = sets.slice(1).map((s, i) => s.t - sets[i].t);

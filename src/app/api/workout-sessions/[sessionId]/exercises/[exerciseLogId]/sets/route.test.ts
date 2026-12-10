@@ -147,6 +147,19 @@ describe("PATCH", () => {
     await patch({ setId: "set1", weight: 100, reps: 5, difficulty: null });
     expect(m.setUpdate.mock.calls[0][0].data).toMatchObject({ difficulty: null, completed: false });
   });
+
+  it("stamps the time when a planned set becomes completed", async () => {
+    m.setFindFirst.mockResolvedValue({ id: "set1", completed: false });
+    const before = Date.now();
+    await patch({ setId: "set1", weight: 100, reps: 5, difficulty: "NORMAL" });
+    expect(m.setUpdate.mock.calls[0][0].data.timestamp.getTime()).toBeGreaterThanOrEqual(before);
+  });
+
+  it("keeps the original time when editing a completed set", async () => {
+    m.setFindFirst.mockResolvedValue({ id: "set1", completed: true });
+    await patch({ setId: "set1", weight: 105, reps: 5, difficulty: "HARD" });
+    expect(m.setUpdate.mock.calls[0][0].data).not.toHaveProperty("timestamp");
+  });
 });
 
 describe("DELETE", () => {

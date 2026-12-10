@@ -136,7 +136,10 @@ export async function PATCH(
       reps,
       difficulty: isCompleted ? difficulty : null,
       completed: isCompleted,
-      timestamp: new Date(),
+      // The timestamp is when the set was done: set it when the set becomes
+      // completed, and leave it alone on later edits (a fix-up from home
+      // hours later mustn't stretch the workout's duration).
+      ...(isCompleted && !existingSet.completed ? { timestamp: new Date() } : {}),
     },
   });
   return NextResponse.json(set);
