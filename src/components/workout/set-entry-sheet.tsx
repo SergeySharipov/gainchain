@@ -9,7 +9,8 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ChevronDown, Delete, Minus, Plus, Trash2 } from "lucide-react";
+import { NumberPad, applyPadKey } from "@/components/ui/number-pad";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import type { Difficulty, ExerciseLogWithDetails, ExerciseSet } from "@/types";
 import { usePreviousSets } from "@/hooks/use-workout-session";
 import { localDateString } from "@/lib/date";
@@ -21,90 +22,8 @@ type Field = "weight" | "reps";
 type Entry = { field: Field; text: string; fresh: boolean };
 
 const MAX_DIGITS: Record<Field, number> = { weight: 4, reps: 3 };
-const MAX_DECIMALS = 2;
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
-
-function applyKey(entry: Entry, key: string): string | null {
-  if (key === "back") return entry.text.slice(0, -1);
-
-  const text = entry.fresh ? "" : entry.text;
-  const [whole, fraction] = text.split(".");
-
-  if (key === ".") {
-    if (entry.field !== "weight") return null;
-    // On a fresh field "." extends the current whole number (135 -> 135.)
-    // rather than replacing it with "0.".
-    if (entry.fresh) return (entry.text.split(".")[0] || "0") + ".";
-    if (fraction !== undefined) return null;
-    return (text || "0") + ".";
-  }
-  if (fraction !== undefined) {
-    return fraction.length < MAX_DECIMALS ? text + key : null;
-  }
-  if (whole === "0") return key;
-  return whole.length < MAX_DIGITS[entry.field] ? text + key : null;
-}
-
-const KEY_CLASS =
-  "flex h-12 items-center justify-center rounded-xl bg-white/[0.05] font-mono text-xl font-bold text-foreground transition-colors active:bg-white/[0.12] disabled:opacity-30";
-
-function NumberPad({
-  allowDecimal,
-  onKey,
-  onDone,
-}: {
-  allowDecimal: boolean;
-  onKey: (key: string) => void;
-  onDone: () => void;
-}) {
-  return (
-    <div className="grid grid-cols-4 gap-2">
-      {["1", "2", "3"].map((k) => (
-        <button key={k} type="button" className={KEY_CLASS} onClick={() => onKey(k)}>
-          {k}
-        </button>
-      ))}
-      <button
-        type="button"
-        aria-label="Backspace"
-        className={cn(KEY_CLASS, "row-span-2 h-auto")}
-        onClick={() => onKey("back")}
-      >
-        <Delete className="h-5 w-5" />
-      </button>
-      {["4", "5", "6", "7", "8", "9"].map((k) => (
-        <button key={k} type="button" className={KEY_CLASS} onClick={() => onKey(k)}>
-          {k}
-        </button>
-      ))}
-      <button
-        type="button"
-        aria-label="Hide number pad"
-        className={cn(KEY_CLASS, "row-span-2 h-auto text-cyan")}
-        onClick={onDone}
-      >
-        <ChevronDown className="h-5 w-5" />
-      </button>
-      <button
-        type="button"
-        aria-label="Decimal point"
-        className={KEY_CLASS}
-        disabled={!allowDecimal}
-        onClick={() => onKey(".")}
-      >
-        .
-      </button>
-      <button
-        type="button"
-        className={cn(KEY_CLASS, "col-span-2")}
-        onClick={() => onKey("0")}
-      >
-        0
-      </button>
-    </div>
-  );
-}
 
 function ValueButton({
   label,
@@ -218,7 +137,10 @@ function SetEntryBody({
 
   const pressKey = (key: string) => {
     if (!entry) return;
-    const text = applyKey(entry, key);
+    const text = applyPadKey(entry.text, entry.fresh, key, {
+      allowDecimal: entry.field === "weight",
+      maxDigits: MAX_DIGITS[entry.field],
+    });
     if (text === null) return;
     setEntry({ ...entry, text, fresh: false });
     setValueOf(entry.field, Number(text) || 0);
