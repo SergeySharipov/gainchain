@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { MuscleGroup } from "@prisma/client";
 import {
   buildFeedbackPrompt,
+  feedbackSystemPrompt,
   goalPace,
   liftTrend,
   topSet,
@@ -187,6 +188,7 @@ describe("weekly goal and streak", () => {
   it("notes when no weekly goal is set", () => {
     const block = section(buildFeedbackPrompt(input({ week: week({ target: null, done: 2 }) })), "Weekly Goal and Streak");
     expect(block).toContain("No weekly goal set. Gym days so far this week: 2.");
+    expect(block).not.toContain("Weeks in a row");
   });
 });
 
@@ -305,5 +307,52 @@ describe("goalPace", () => {
     expect(goalPace(paced({ currentValue: null }), "2026-11-25")).toBeNull();
     expect(goalPace(paced(), "2026-11-10")).toBeNull();
     expect(goalPace(paced(), "2026-12-11")).toBeNull();
+  });
+});
+
+describe("feedbackSystemPrompt", () => {
+  const sessions = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      date: `2026-11-${String(20 - i).padStart(2, "0")}`,
+      logs: [log("row", "Row", "BACK", [set(100, 10)])],
+    }));
+
+  it("is sent apart from the facts", () => {
+    expect(buildFeedbackPrompt(input())).not.toContain("GainChain AI Coach");
+    expect(buildFeedbackPrompt(input()).startsWith("Today is 2026-12-10.")).toBe(true);
+  });
+
+  it("asks for all four sections once there is history to compare", () => {
+    const system = feedbackSystemPrompt(input({ history: sessions(3) }));
+    expect(system).toContain("in these four sections");
+    expect(system).toContain("**Overload**");
+    expect(system).toContain("Total response: 150-230 words.");
+    expect(system).not.toContain("so far:");
+  });
+
+  it("drops Overload and shortens the reply for a new user, counting today", () => {
+    const system = feedbackSystemPrompt(
+      input({ history: sessions(1), todayLogs: [log("row", "Row", "BACK", [set(100, 10)])] }),
+    );
+    expect(system).toContain("This user has logged 2 sessions so far");
+    expect(system).toContain("in these three sections");
+    expect(system).not.toContain("**Overload**");
+    expect(system).toContain("Total response: 100-160 words.");
+  });
+
+  it("doesn't count a today of only planned sets", () => {
+    const system = feedbackSystemPrompt(
+      input({ history: sessions(2), todayLogs: [log("row", "Row", "BACK", [set(100, 10, { completed: false })])] }),
+    );
+    expect(system).toContain("This user has logged 2 sessions so far");
+  });
+
+  it("lets Next steps reuse a target from above", () => {
+    expect(feedbackSystemPrompt(input({ history: sessions(3) }))).toContain("Reusing a target from above is fine");
+  });
+
+  it("adds 20 words for each goal past the second", () => {
+    const goals = [exerciseGoal(), exerciseGoal(), exerciseGoal(), exerciseGoal()];
+    expect(feedbackSystemPrompt(input({ history: sessions(3), goals }))).toContain("Total response: 150-270 words.");
   });
 });

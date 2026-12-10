@@ -48,6 +48,16 @@ describe("generateTextWithFallback", () => {
     });
   });
 
+  it("sends a system instruction apart from the prompt when given one", async () => {
+    generateContent.mockResolvedValueOnce(reply("x"));
+    await generateTextWithFallback("key", "facts", 256, "be a coach");
+    expect(generateContent).toHaveBeenCalledWith({
+      contents: [{ role: "user", parts: [{ text: "facts" }] }],
+      generationConfig: { maxOutputTokens: 256 },
+      systemInstruction: "be a coach",
+    });
+  });
+
   it("falls through to the next model on a non-quota error", async () => {
     generateContent.mockRejectedValueOnce({ status: 503 }).mockResolvedValueOnce(reply("second"));
     expect(await generateTextWithFallback("key", "p")).toEqual({ ok: true, data: "second" });

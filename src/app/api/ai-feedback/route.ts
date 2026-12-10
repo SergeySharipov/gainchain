@@ -10,7 +10,7 @@ import { weekProgress, weekStartOf, weekStreak } from "@/lib/habit";
 import { findPRs } from "@/lib/strength";
 import { weekGymDays } from "@/lib/today";
 import { findGoalForWeek } from "@/lib/weekly-goal";
-import { buildFeedbackPrompt } from "./prompt";
+import { buildFeedbackPrompt, feedbackSystemPrompt, type FeedbackInput } from "./prompt";
 
 // Sessions fed to the recency and progression summaries; the newest few are also shown set by set.
 const HISTORY_SESSIONS = 12;
@@ -173,7 +173,7 @@ export async function POST(req: NextRequest) {
   // Body measurements only matter here for the ones a goal is about.
   const goalKeys = new Set(goals.flatMap((g) => (g.measurementKey ? [g.measurementKey] : [])));
 
-  const prompt = buildFeedbackPrompt({
+  const input: FeedbackInput = {
     today,
     todayLogs: todaySession?.exerciseLogs ?? [],
     history: history.map((s) => ({ date: utcDateString(s.date), logs: s.exerciseLogs })),
@@ -191,9 +191,14 @@ export async function POST(req: NextRequest) {
           .slice(0, 5)
           .map((m) => ({ date: utcDateString(m.date), value: m.value, unit: m.unit })),
       })),
-  });
+  };
 
-  const result = await generateTextWithFallback(apiKey, prompt, 1024);
+  const result = await generateTextWithFallback(
+    apiKey,
+    buildFeedbackPrompt(input),
+    1024,
+    feedbackSystemPrompt(input),
+  );
 
   if (!result.ok) return result.response;
 

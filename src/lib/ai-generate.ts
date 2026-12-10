@@ -34,12 +34,14 @@ function quotaResponse(geminiErr: GeminiError): NextResponse {
  * success. Any error other than 429 (quota) is treated as "try the next model"
  * — this covers 503 (unavailable), 404/400 (retired or invalid model id), and
  * transient 500s. A 429 bails immediately with a retry hint for the client.
+ * `system`, when given, goes as the system instruction rather than in the prompt.
  */
 async function runWithFallback<T>(
   apiKey: string,
   prompt: string,
   generationConfig: GenerationConfig,
   parse: (raw: string) => Result<T>,
+  system?: string,
 ): Promise<Result<T>> {
   const genAI = new GoogleGenerativeAI(apiKey);
   let lastErr: unknown;
@@ -50,6 +52,7 @@ async function runWithFallback<T>(
       const result = await model.generateContent({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig,
+        ...(system ? { systemInstruction: system } : {}),
       });
       return parse(result.response.text());
     } catch (e: unknown) {
@@ -93,11 +96,15 @@ export function generateTextWithFallback(
   apiKey: string,
   prompt: string,
   maxOutputTokens = 1024,
+  system?: string,
 ): Promise<Result<string>> {
-  return runWithFallback(apiKey, prompt, { maxOutputTokens }, (raw) => ({
-    ok: true,
-    data: raw,
-  }));
+  return runWithFallback(
+    apiKey,
+    prompt,
+    { maxOutputTokens },
+    (raw) => ({ ok: true, data: raw }),
+    system,
+  );
 }
 
 const FAILED_TO_GENERATE = "Failed to generate. Please try again.";

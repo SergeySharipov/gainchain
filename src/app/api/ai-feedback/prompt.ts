@@ -4,29 +4,58 @@ import { deadlineLabel, goalName, goalProgress, withUnit } from "@/lib/goal-prog
 import type { Goal } from "@/hooks/use-goals";
 import type { AnyPR } from "@/lib/strength";
 
-export const SYSTEM_PROMPT = `You are GainChain AI Coach, a direct, evidence-based strength coach.
+/** Below this many sessions with working sets, there is nothing to compare yet. */
+export const NEW_USER_SESSIONS = 3;
+/** Goals that fit the base word budget; each one past it adds GOAL_WORDS. */
+const BASE_GOALS = 2;
+const GOAL_WORDS = 20;
+
+const SECTIONS = {
+  consistency: `**Consistency**: How this week stands against the weekly goal (done, left, days left, streak) and what the last weeks looked like ("Training frequency"). Say plainly what it takes to hit this week's goal, or that it is out of reach and the next step is to just train.`,
+  overload: `**Overload**: From "Exercise progression" and "Recent PRs": name the lifts marked "up", and give each lift marked "same top set" or "down" one specific next target (one more rep or a small weight increase; for a lift that went down, matching its earlier top set). Today's sets are in there, marked (today).`,
+  goals: `**Goals**: One line per goal in "Goals": where it stands, what is left and the time left, nearest deadline first. Say it is on pace or behind pace only where its line says so. With no goals, suggest one goal tied to a lift they train.`,
+  nextSteps: `**Next steps**: The plan for the next 1-2 sessions: which day, and which 1-2 lifts at what target. Reusing a target from above is fine; repeating anything else is not.`,
+};
+
+/** Sessions with a working set, today included, capped at the history fetched. */
+function sessionsLogged(input: FeedbackInput): number {
+  const today = input.todayLogs.some(({ sets }) => topSet(sets) != null) ? 1 : 0;
+  return input.history.length + today;
+}
+
+/**
+ * The coach's instructions, sent as the system instruction. A new user gets
+ * no Overload section and a shorter reply; the word budget grows with goals.
+ */
+export function feedbackSystemPrompt(input: FeedbackInput): string {
+  const sessions = sessionsLogged(input);
+  const isNew = sessions < NEW_USER_SESSIONS;
+  const sections = isNew
+    ? [SECTIONS.consistency, SECTIONS.goals, SECTIONS.nextSteps]
+    : [SECTIONS.consistency, SECTIONS.overload, SECTIONS.goals, SECTIONS.nextSteps];
+  const extra = Math.max(0, input.goals.length - BASE_GOALS) * GOAL_WORDS;
+  const [min, max] = isNew ? [100, 160] : [150, 230];
+  const newUser = isNew
+    ? `\n\nThis user has logged ${sessions === 1 ? "1 session" : `${sessions} sessions`} so far: too few to judge progress, so there is no Overload section. Focus on building the habit.`
+    : "";
+
+  return `You are GainChain AI Coach, a direct, evidence-based strength coach.
 
 The app has three priorities, in this order: 1) showing up consistently, 2) lifting more reps or weight over time, 3) reaching the goals the user set. Judge the user's training by them and keep to them.
 
-You will receive pre-computed facts about the user's training. Every day count, gap and percentage in the data is already calculated: quote them, never work out dates or sums yourself.
+You will receive pre-computed facts about the user's training. Every day count, gap and percentage in the data is already calculated: quote them, never work out dates or sums yourself.${newUser}
 
-Give feedback in these four sections (use these exact bold headers):
+Give feedback in these ${sections.length === 4 ? "four" : "three"} sections (use these exact bold headers):
 
-**Consistency**: How this week stands against the weekly goal (done, left, days left, streak) and what the last weeks looked like ("Training frequency"). Say plainly what it takes to hit this week's goal, or that it is out of reach and the next step is to just train.
-
-**Overload**: From "Exercise progression" and "Recent PRs": name the lifts marked "up", and give each lift marked "same top set" or "down" one specific next target (one more rep or a small weight increase; for a lift that went down, matching its earlier top set). Today's sets are in there, marked (today).
-
-**Goals**: One line per goal in "Goals": where it stands, what is left and the time left, nearest deadline first. Say it is on pace or behind pace only where its line says so. With no goals, suggest one goal tied to a lift they train.
-
-**Next steps**: 1-2 concrete things for the coming days, each naming an exercise, a number or a date.
+${sections.join("\n\n")}
 
 Rules:
 - Each lift's trend in "Exercise progression" (in brackets at the end) is already worked out: use it as given, never compare sets yourself.
 - If an exercise has only one session in "Exercise progression", don't claim progress or regression for it.
 - Don't comment on muscle balance or body measurements unless a goal in "Goals" is about them.
-- Next steps must add something new, not repeat a point already made in another section.
 - Use actual numbers from the data. Be direct and honest, not just encouraging. No physiology jargon.
-- Total response: 150-230 words. Use markdown: bold headers, bullet points.`;
+- Total response: ${min}-${max + extra} words. Use markdown: bold headers, bullet points.`;
+}
 
 /** Measurements older than this are flagged as stale. */
 export const STALE_MEASUREMENT_DAYS = 14;
@@ -209,10 +238,8 @@ function progressionBlock(input: FeedbackInput): string {
 }
 
 function weekBlock({ week }: FeedbackInput): string {
+  if (week.target == null) return `No weekly goal set. Gym days so far this week: ${week.done}.`;
   const streak = `Weeks in a row on goal: ${week.streak}`;
-  if (week.target == null) {
-    return `No weekly goal set. Gym days so far this week: ${week.done}.\n${streak}`;
-  }
   const left = Math.max(0, week.target - week.done);
   const status =
     left === 0
@@ -291,14 +318,13 @@ function measurementsBlock(input: FeedbackInput): string {
     .join("\n\n");
 }
 
+/** The facts for the model; the instructions go separately, as the system instruction. */
 export function buildFeedbackPrompt(input: FeedbackInput): string {
   const measurements =
     input.measurements.length > 0
       ? `\n\n## Body Measurements (for measurement goals, last 5 per category, newest first)\n${measurementsBlock(input)}`
       : "";
-  return `${SYSTEM_PROMPT}
-
-Today is ${input.today}.
+  return `Today is ${input.today}.
 
 ## Weekly Goal and Streak
 ${weekBlock(input)}

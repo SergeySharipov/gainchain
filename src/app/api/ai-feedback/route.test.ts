@@ -174,8 +174,10 @@ describe("POST /api/ai-feedback", () => {
     const res = await POST(getRequest());
 
     expect(await res.json()).toEqual({ message: "feedback", createdAt: "2026-12-10T09:00:00.000Z" });
-    const prompt: string = m.generate.mock.calls[0][1];
+    const [, prompt, , system] = m.generate.mock.calls[0] as [string, string, number, string];
     expect(prompt).toContain("Today is 2026-12-10.");
+    expect(prompt).not.toContain("GainChain AI Coach");
+    expect(system).toContain("GainChain AI Coach");
     expect(prompt).toContain("Weight (last logged 5 days ago):\n  2026-12-05: 71.1 kg");
     // Chest has no goal, so its readings stay out.
     expect(prompt).not.toContain("84.5");
