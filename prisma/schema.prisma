@@ -17,6 +17,8 @@ model User {
   passwordChangedAt     DateTime?
   dateOfBirth           DateTime?             @db.Date
   heightCm              Float?
+  /// What the user is training for, in their own words; the AI coach weighs its feedback by it.
+  focus                 String?
   settings              Json                  @default("{\"weightUnit\": \"lb\", \"showAICoach\": true}")
   createdAt             DateTime              @default(now())
   updatedAt             DateTime              @updatedAt

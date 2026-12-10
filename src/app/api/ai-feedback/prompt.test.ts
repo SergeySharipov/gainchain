@@ -35,6 +35,7 @@ const input = (overrides: Partial<FeedbackInput> = {}): FeedbackInput => ({
   goals: [],
   prs: [],
   measurements: [],
+  focus: null,
   ...overrides,
 });
 
@@ -92,7 +93,7 @@ describe("buildFeedbackPrompt", () => {
         ],
       }),
     );
-    const block = section(prompt, "Body Measurements (for measurement goals, last 5 per category, newest first)");
+    const block = section(prompt, "Body Measurements (last 5 per category, newest first)");
     expect(block).toContain("Weight (last logged 5 days ago)");
     expect(block).toContain("Biceps (STALE: last logged 141 days ago)");
     expect(block).not.toContain("Neck");
@@ -271,6 +272,17 @@ describe("recent PRs", () => {
   });
 });
 
+describe("user's focus", () => {
+  it("comes right after today, in the user's own words", () => {
+    const prompt = buildFeedbackPrompt(input({ focus: "Lose waist, keep muscle." }));
+    expect(prompt.startsWith("Today is 2026-12-10, Thursday.\n\n## User's Focus (their own words)\nLose waist, keep muscle.\n\n## Weekly Goal")).toBe(true);
+  });
+
+  it("is left out when not written", () => {
+    expect(buildFeedbackPrompt(input())).not.toContain("User's Focus");
+  });
+});
+
 describe("body measurements", () => {
   it("are left out when no measurement goal supplies any", () => {
     expect(buildFeedbackPrompt(input())).not.toContain("## Body Measurements");
@@ -370,6 +382,15 @@ describe("feedbackSystemPrompt", () => {
 
   it("lets Next steps reuse a target from above", () => {
     expect(feedbackSystemPrompt(input({ history: sessions(3) }))).toContain("Reusing a target from above is fine");
+  });
+
+  it("weighs the sections by the user's focus only when one is written", () => {
+    const withFocus = feedbackSystemPrompt(input({ history: sessions(3), focus: "Lose waist, keep muscle." }));
+    expect(withFocus).toContain(`what they are training for ("User's Focus")`);
+    expect(withFocus).toContain(`unless a goal in "Goals" or the user's focus is about them`);
+    const without = feedbackSystemPrompt(input({ history: sessions(3) }));
+    expect(without).not.toContain("User's Focus");
+    expect(without).toContain(`unless a goal in "Goals" is about them`);
   });
 
   it("adds 20 words for each goal past the second", () => {

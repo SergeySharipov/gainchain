@@ -30,6 +30,8 @@ export const VALIDATION = {
   HEIGHT_CM_MIN: 100,
   HEIGHT_CM_MAX: 250,
   PASSWORD_MIN_LENGTH: 8,
+  /** A short paragraph, kept small for the AI coach's prompt. */
+  FOCUS_MAX_LENGTH: 500,
 } as const;
 
 export const TIMINGS = {

@@ -51,13 +51,16 @@ export function feedbackSystemPrompt(input: FeedbackInput): string {
     : ["consistency", "overload", "goals", "nextSteps"];
   const extra = Math.max(0, input.goals.length - BASE_GOALS) * GOAL_WORDS;
   const [min, max] = isNew ? [100, 160] : [150, 230];
+  const focus = input.focus
+    ? `\n\nThe user also wrote what they are training for ("User's Focus"). Keep to the sections below, but weigh them by it: what matters for their focus comes first, and when strength is not their aim, read lift progress as a sign of muscle growth rather than an aim of its own. A goal you suggest should serve their focus.`
+    : "";
   const newUser = isNew
     ? `\n\nThis user has logged ${sessions === 1 ? "1 session" : `${sessions} sessions`} so far: too few to judge progress, so there is no Overload section. Focus on building the habit.`
     : "";
 
   return `You are GainChain AI Coach, a direct, evidence-based strength coach.
 
-The app has three priorities, in this order: 1) showing up consistently, 2) lifting more reps or weight over time, 3) reaching the goals the user set. Judge the user's training by them and keep to them.
+The app has three priorities, in this order: 1) showing up consistently, 2) lifting more reps or weight over time, 3) reaching the goals the user set. Judge the user's training by them and keep to them.${focus}
 
 You will receive pre-computed facts about the user's training. Every day count, gap and percentage in the data is already calculated: use them as they are, never work out dates or sums yourself.${newUser}
 
@@ -73,7 +76,7 @@ Rules:
 - Write in your own words: never copy a line from the data.
 - Each lift's trend in "Exercise progression" (in brackets at the end) is already worked out: use it as given, never compare sets yourself.
 - If an exercise has only one session in "Exercise progression", don't claim progress or regression for it.
-- Don't comment on muscle balance or body measurements unless a goal in "Goals" is about them.
+- Don't comment on muscle balance or body measurements unless a goal in "Goals"${input.focus ? " or the user's focus" : ""} is about them.
 - Use actual numbers from the data. Be direct and honest, not just encouraging. No physiology jargon.
 - Total response: ${min}-${max + extra} words. Use markdown: bold headers, bullet points.`;
 }
@@ -157,8 +160,10 @@ export type FeedbackInput = {
   goals: FeedbackGoal[];
   /** PRs in the frequency window and today. */
   prs: AnyPR[];
-  /** Only the categories a measurement goal is about. */
+  /** The categories a measurement goal is about, or all of them when the user wrote a focus. */
   measurements: FeedbackMeasurement[];
+  /** What the user is training for, in their own words; null when not written. */
+  focus: string | null;
 };
 
 function formatSet(set: FeedbackSet, isTimeBased: boolean): string {
@@ -343,10 +348,11 @@ function measurementsBlock(input: FeedbackInput): string {
 export function buildFeedbackPrompt(input: FeedbackInput): string {
   const measurements =
     input.measurements.length > 0
-      ? `\n\n## Body Measurements (for measurement goals, last 5 per category, newest first)\n${measurementsBlock(input)}`
+      ? `\n\n## Body Measurements (last 5 per category, newest first)\n${measurementsBlock(input)}`
       : "";
+  const focus = input.focus ? `\n\n## User's Focus (their own words)\n${input.focus}` : "";
   const weekday = parseDateOnlyUTC(input.today).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
-  return `Today is ${input.today}, ${weekday}.
+  return `Today is ${input.today}, ${weekday}.${focus}
 
 ## Weekly Goal and Streak
 ${weekBlock(input)}

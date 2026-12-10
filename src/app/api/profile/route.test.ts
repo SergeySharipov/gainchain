@@ -84,3 +84,23 @@ describe("PATCH /api/profile weekly goal", () => {
     expect(createMany).not.toHaveBeenCalled();
   });
 });
+
+describe("PATCH /api/profile focus", () => {
+  it("saves the focus trimmed", async () => {
+    const res = await patch({ focus: "  Lose waist, keep muscle.  " });
+    expect(res.status).toBe(200);
+    expect(update.mock.calls[0][0].data).toEqual({ focus: "Lose waist, keep muscle." });
+  });
+
+  it("clears the focus when it is blank or null", async () => {
+    await patch({ focus: "   " });
+    await patch({ focus: null });
+    expect(update.mock.calls.map(([q]) => q.data)).toEqual([{ focus: null }, { focus: null }]);
+  });
+
+  it("rejects a focus that is not text or is over 500 characters", async () => {
+    expect((await patch({ focus: 42 })).status).toBe(400);
+    expect((await patch({ focus: "x".repeat(501) })).status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+  });
+});

@@ -4,6 +4,7 @@ import { day, fromLocalDate, getRequest, signedIn, signedOut, TEST_USER_ID } fro
 const m = vi.hoisted(() => ({
   requireAuth: vi.fn(),
   generate: vi.fn(),
+  findUser: vi.fn(),
   findFirstSession: vi.fn(),
   findManySessions: vi.fn(),
   findManyCategories: vi.fn(),
@@ -19,6 +20,7 @@ vi.mock("@/lib/goal-values", () => ({ loadGoals: m.loadGoals }));
 vi.mock("@/lib/weekly-goal", () => ({ findGoalForWeek: m.findGoalForWeek }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    user: { findUnique: m.findUser },
     workoutSession: { findFirst: m.findFirstSession, findMany: m.findManySessions },
     measurementCategory: { findMany: m.findManyCategories },
     bodyMeasurement: { findMany: m.findManyMeasurements },
@@ -33,6 +35,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 11, 10, 9) });
   vi.stubEnv("GEMINI_API_KEY", "test-key");
   m.requireAuth.mockResolvedValue(signedIn());
+  m.findUser.mockResolvedValue({ focus: null });
   m.findFirstSession.mockResolvedValue(null);
   m.findManySessions.mockResolvedValue([]);
   m.findManyCategories.mockResolvedValue([]);
@@ -182,6 +185,19 @@ describe("POST /api/ai-feedback", () => {
     // Chest has no goal, so its readings stay out.
     expect(prompt).not.toContain("84.5");
     expect(m.createFeedback).toHaveBeenCalledWith({ data: { userId: TEST_USER_ID, message: "feedback" } });
+  });
+
+  it("sends the user's focus and every measurement, since the focus may be about any", async () => {
+    m.findUser.mockResolvedValue({ focus: "Bring my waist down, keep muscle." });
+    m.findManyCategories.mockResolvedValue([{ key: "waist", label: "Waist" }]);
+    m.findManyMeasurements.mockResolvedValue([{ type: "waist", date: day("2026-12-05"), value: 87.5, unit: "cm" }]);
+
+    await POST(getRequest());
+
+    const [, prompt, , system] = m.generate.mock.calls[0] as [string, string, number, string];
+    expect(prompt).toContain("## User's Focus (their own words)\nBring my waist down, keep muscle.");
+    expect(prompt).toContain("Waist (last logged 5 days ago):\n  2026-12-05: 87.5 cm");
+    expect(system).toContain("User's Focus");
   });
 
   it("takes today from the browser's date", async () => {

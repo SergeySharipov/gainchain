@@ -83,8 +83,9 @@ export async function POST(req: NextRequest) {
   const windowStart = new Date(todayDate);
   windowStart.setUTCDate(windowStart.getUTCDate() - FREQUENCY_WINDOW_DAYS);
 
-  const [todaySession, history, gymDaySessions, goals, goalForWeek, categories, measurements, doneSets] =
+  const [user, todaySession, history, gymDaySessions, goals, goalForWeek, categories, measurements, doneSets] =
     await Promise.all([
+      prisma.user.findUnique({ where: { id: userId! }, select: { focus: true } }),
       prisma.workoutSession.findFirst({
         where: { userId: userId!, date: todayDate },
         include: { exerciseLogs: logInclude(false) },
@@ -170,7 +171,9 @@ export async function POST(req: NextRequest) {
     return { ...goal, baseline: best };
   });
 
-  // Body measurements only matter here for the ones a goal is about.
+  // Body measurements matter here for the ones a goal is about, or all of
+  // them once the user wrote a focus: it may be about any of them.
+  const focus = user?.focus ?? null;
   const goalKeys = new Set(goals.flatMap((g) => (g.measurementKey ? [g.measurementKey] : [])));
 
   const input: FeedbackInput = {
@@ -183,7 +186,7 @@ export async function POST(req: NextRequest) {
     goals: feedbackGoals,
     prs,
     measurements: categories
-      .filter((cat) => goalKeys.has(cat.key))
+      .filter((cat) => focus != null || goalKeys.has(cat.key))
       .map((cat) => ({
         label: cat.label,
         entries: measurements
@@ -191,6 +194,7 @@ export async function POST(req: NextRequest) {
           .slice(0, 5)
           .map((m) => ({ date: utcDateString(m.date), value: m.value, unit: m.unit })),
       })),
+    focus,
   };
 
   const result = await generateTextWithFallback(

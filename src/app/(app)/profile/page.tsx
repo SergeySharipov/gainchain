@@ -3,6 +3,7 @@
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { useMomentum, useStreak } from "@/hooks/use-streak";
 import { StreakLine, TargetPicker, WeekProgressBlock } from "@/components/streak/habit-card";
+import { FocusCard } from "@/components/profile/focus-card";
 import { localDateString } from "@/lib/date";
 import { isWeeklyTarget, restDaysAllowed, suggestedWeeklyTarget, weekStreak } from "@/lib/habit";
 import { useSession } from "next-auth/react";
@@ -47,6 +48,8 @@ export default function ProfilePage() {
           </p>
         </div>
       </div>
+
+      <FocusCard focus={profile?.focus ?? null} />
 
       {/* Weekly goal */}
       {(() => {

@@ -16,6 +16,8 @@ export type UserProfile = {
   image: string | null;
   dateOfBirth: string | null;
   heightCm: number | null;
+  /** What the user is training for, in their own words. */
+  focus: string | null;
   settings: { weeklyTarget?: number };
   createdAt: string;
 };

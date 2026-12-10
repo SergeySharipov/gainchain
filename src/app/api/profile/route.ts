@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { isWeeklyTarget, nextWeekStart, weekStartOf, type GoalChange } from "@/lib/habit";
 import { requireAuth } from "@/lib/auth-utils";
 import { parseDateOnlyUTC, requestToday } from "@/lib/date";
+import { VALIDATION } from "@/constants";
 
 const PROFILE_SELECT = {
   id: true,
@@ -11,6 +12,7 @@ const PROFILE_SELECT = {
   image: true,
   dateOfBirth: true,
   heightCm: true,
+  focus: true,
   settings: true,
   createdAt: true,
 } as const;
@@ -92,6 +94,23 @@ export async function PATCH(req: NextRequest) {
     } else {
       data.heightCm = null;
     }
+  }
+
+  if ("focus" in body) {
+    if (body.focus !== null && typeof body.focus !== "string") {
+      return NextResponse.json(
+        { error: "focus must be a string" },
+        { status: 400 }
+      );
+    }
+    const focus = typeof body.focus === "string" ? body.focus.trim() : "";
+    if (focus.length > VALIDATION.FOCUS_MAX_LENGTH) {
+      return NextResponse.json(
+        { error: `focus must be ${VALIDATION.FOCUS_MAX_LENGTH} characters or fewer` },
+        { status: 400 }
+      );
+    }
+    data.focus = focus || null;
   }
 
   if ("settings" in body) {
