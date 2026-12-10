@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { generateTextWithFallback } from "@/lib/ai-generate";
+import { AI_COACH_MODEL_CHAIN } from "@/constants";
 import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
 import { loadGoals } from "@/lib/goal-values";
 import { gymDayWhere } from "@/lib/gym-day";
@@ -11,6 +12,9 @@ import { findPRs } from "@/lib/strength";
 import { weekGymDays } from "@/lib/today";
 import { findGoalForWeek } from "@/lib/weekly-goal";
 import { buildFeedbackPrompt, feedbackSystemPrompt, type FeedbackInput } from "./prompt";
+
+// A Flash model with thinking can take half a minute; leave it room.
+export const maxDuration = 60;
 
 // Sessions fed to the recency and progression summaries; the newest few are also shown set by set.
 const HISTORY_SESSIONS = 12;
@@ -202,6 +206,7 @@ export async function POST(req: NextRequest) {
     buildFeedbackPrompt(input),
     1024,
     feedbackSystemPrompt(input),
+    AI_COACH_MODEL_CHAIN,
   );
 
   if (!result.ok) return result.response;

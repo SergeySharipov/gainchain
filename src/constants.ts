@@ -53,3 +53,19 @@ export const AI_MODEL_FALLBACK_CHAIN = [
   "gemini-3.1-flash-lite",
   "gemini-2.5-flash-lite",
 ] as const;
+
+/**
+ * The AI coach tries a full Flash model first: better feedback, but slower
+ * and only about 20 free requests a day, so the Lite chain takes over once
+ * it runs out.
+ */
+export const AI_COACH_MODEL_CHAIN = ["gemini-3.8-flash", ...AI_MODEL_FALLBACK_CHAIN] as const;
+
+/**
+ * Models that think before answering. Thinking counts toward the output
+ * limit, so they get this many tokens on top of the answer's, at a low
+ * thinking level; without it the answer is cut off.
+ */
+export const AI_THINKING_MODELS: Record<string, { extraTokens: number }> = {
+  "gemini-3.8-flash": { extraTokens: 3072 },
+};

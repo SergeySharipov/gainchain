@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AI_MODEL_FALLBACK_CHAIN } from "@/constants";
+import { AI_COACH_MODEL_CHAIN, AI_MODEL_FALLBACK_CHAIN } from "@/constants";
 
 const { generateContent, getGenerativeModel } = vi.hoisted(() => {
   const generateContent = vi.fn();
@@ -72,8 +72,30 @@ describe("generateTextWithFallback", () => {
     expect(generateContent).toHaveBeenCalledTimes(AI_MODEL_FALLBACK_CHAIN.length);
   });
 
+  it("tries the chain it is given", async () => {
+    generateContent.mockResolvedValueOnce(reply("x"));
+    await generateTextWithFallback("key", "p", 256, undefined, AI_COACH_MODEL_CHAIN);
+    expect(getGenerativeModel).toHaveBeenCalledWith({ model: "gemini-3.8-flash" });
+  });
+
+  it("gives a thinking model room to think on top of the answer, at a low level", async () => {
+    generateContent.mockRejectedValueOnce({ status: 503 }).mockResolvedValueOnce(reply("x"));
+    await generateTextWithFallback("key", "p", 1024, undefined, AI_COACH_MODEL_CHAIN);
+    expect(generateContent.mock.calls[0][0].generationConfig).toEqual({
+      maxOutputTokens: 1024 + 3072,
+      thinkingConfig: { thinkingLevel: "low" },
+    });
+    // The Lite model after it gets the plain limit.
+    expect(generateContent.mock.calls[1][0].generationConfig).toEqual({ maxOutputTokens: 1024 });
+  });
+
   describe("quota (429)", () => {
-    it("stops immediately and passes on the retry delay", async () => {
+    it("moves on to the next model, since each has its own quota", async () => {
+      generateContent.mockRejectedValueOnce({ status: 429 }).mockResolvedValueOnce(reply("second"));
+      expect(await generateTextWithFallback("key", "p")).toEqual({ ok: true, data: "second" });
+    });
+
+    it("passes on the retry delay once every model is out of quota", async () => {
       generateContent.mockRejectedValue({
         status: 429,
         errorDetails: [{ "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "17s" }],
@@ -81,7 +103,14 @@ describe("generateTextWithFallback", () => {
       const { status, body } = await failure(generateTextWithFallback("key", "p"));
       expect(status).toBe(429);
       expect(body).toEqual({ error: "quota_exceeded", retrySeconds: 17 });
-      expect(generateContent).toHaveBeenCalledTimes(1);
+      expect(generateContent).toHaveBeenCalledTimes(AI_MODEL_FALLBACK_CHAIN.length);
+    });
+
+    it("reports unavailable when only some models are out of quota", async () => {
+      generateContent.mockRejectedValueOnce({ status: 429 }).mockRejectedValue({ status: 503 });
+      const { status, body } = await failure(generateTextWithFallback("key", "p"));
+      expect(status).toBe(503);
+      expect(body).toEqual({ error: "all_models_unavailable" });
     });
 
     it("defaults to 60 seconds without retry info", async () => {

@@ -177,7 +177,8 @@ describe("POST /api/ai-feedback", () => {
     const res = await POST(getRequest());
 
     expect(await res.json()).toEqual({ message: "feedback", createdAt: "2026-12-10T09:00:00.000Z" });
-    const [, prompt, , system] = m.generate.mock.calls[0] as [string, string, number, string];
+    const [, prompt, , system, models] = m.generate.mock.calls[0] as [string, string, number, string, string[]];
+    expect(models[0]).toBe("gemini-3.8-flash");
     expect(prompt).toContain("Today is 2026-12-10, Thursday.");
     expect(prompt).not.toContain("GainChain AI Coach");
     expect(system).toContain("GainChain AI Coach");

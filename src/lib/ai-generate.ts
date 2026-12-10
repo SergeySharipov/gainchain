@@ -3,7 +3,7 @@ import {
   type GenerationConfig,
 } from "@google/generative-ai";
 import { NextResponse } from "next/server";
-import { AI_MODEL_FALLBACK_CHAIN } from "@/constants";
+import { AI_MODEL_FALLBACK_CHAIN, AI_THINKING_MODELS } from "@/constants";
 
 type GeminiError = {
   status?: number;
@@ -30,11 +30,26 @@ function quotaResponse(geminiErr: GeminiError): NextResponse {
 }
 
 /**
- * Runs `prompt` against each model in the fallback chain, returning the first
- * success. Any error other than 429 (quota) is treated as "try the next model"
- * — this covers 503 (unavailable), 404/400 (retired or invalid model id), and
- * transient 500s. A 429 bails immediately with a retry hint for the client.
- * `system`, when given, goes as the system instruction rather than in the prompt.
+ * A thinking model's settings: room for its thinking on top of the answer's
+ * limit, at a low level. The SDK has no type for `thinkingConfig` but sends it as given.
+ */
+function configFor(modelId: string, generationConfig: GenerationConfig): GenerationConfig {
+  const thinking = AI_THINKING_MODELS[modelId];
+  if (!thinking) return generationConfig;
+  return {
+    ...generationConfig,
+    maxOutputTokens: (generationConfig.maxOutputTokens ?? 0) + thinking.extraTokens,
+    thinkingConfig: { thinkingLevel: "low" },
+  } as GenerationConfig;
+}
+
+/**
+ * Runs `prompt` against each model in `models`, returning the first success.
+ * Any failure is treated as "try the next model": 503 (unavailable), 404/400
+ * (retired or invalid model id), transient 500s, and 429 too, since each model
+ * has its own quota. Only when every model is out of quota does the client get
+ * the 429 with a retry hint. `system`, when given, goes as the system
+ * instruction rather than in the prompt.
  */
 async function runWithFallback<T>(
   apiKey: string,
@@ -42,24 +57,29 @@ async function runWithFallback<T>(
   generationConfig: GenerationConfig,
   parse: (raw: string) => Result<T>,
   system?: string,
+  models: readonly string[] = AI_MODEL_FALLBACK_CHAIN,
 ): Promise<Result<T>> {
   const genAI = new GoogleGenerativeAI(apiKey);
   let lastErr: unknown;
+  let allQuota = true;
 
-  for (const modelId of AI_MODEL_FALLBACK_CHAIN) {
+  for (const modelId of models) {
     try {
       const model = genAI.getGenerativeModel({ model: modelId });
       const result = await model.generateContent({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig,
+        generationConfig: configFor(modelId, generationConfig),
         ...(system ? { systemInstruction: system } : {}),
       });
       return parse(result.response.text());
     } catch (e: unknown) {
       const geminiErr = e as GeminiError;
       if (geminiErr?.status === 429) {
-        return err(quotaResponse(geminiErr));
+        console.warn(`[ai] ${modelId} is out of quota, trying next model`);
+        lastErr = e;
+        continue;
       }
+      allQuota = false;
       // A bad/missing key fails identically on every model: stop and say so
       // instead of reporting it as "overloaded".
       const keyInvalid = geminiErr?.errorDetails?.some(
@@ -85,18 +105,23 @@ async function runWithFallback<T>(
     }
   }
 
+  if (allQuota) return err(quotaResponse(lastErr as GeminiError));
   console.error("[ai] all models unavailable:", lastErr);
   return err(
     NextResponse.json({ error: "all_models_unavailable" }, { status: 503 }),
   );
 }
 
-/** Generate text with model fallback + quota handling. Returns raw text. */
+/**
+ * Generate text with model fallback + quota handling. Returns raw text.
+ * `models` is the chain to try, the Lite models by default.
+ */
 export function generateTextWithFallback(
   apiKey: string,
   prompt: string,
   maxOutputTokens = 1024,
   system?: string,
+  models?: readonly string[],
 ): Promise<Result<string>> {
   return runWithFallback(
     apiKey,
@@ -104,6 +129,7 @@ export function generateTextWithFallback(
     { maxOutputTokens },
     (raw) => ({ ok: true, data: raw }),
     system,
+    models,
   );
 }
 
