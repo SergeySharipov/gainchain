@@ -1,66 +1,63 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { STREAK } from "@/constants";
 import { gymDayWhere } from "@/lib/gym-day";
-import { parseDateOnlyUTC, requestToday, utcDateString, utcWeekRange } from "@/lib/date";
+import { requestToday, utcDateString } from "@/lib/date";
+import {
+  finishedWeeks,
+  goalForWeekFrom,
+  isWeeklyTarget,
+  pauseStatus,
+  weeksOnGoal,
+  weekStartOf,
+  weekStreak,
+} from "@/lib/habit";
+import { levelFromXp, totalXp } from "@/lib/level";
+import { weekGymDays } from "@/lib/today";
 
 export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const { start: startOfWeek } = utcWeekRange(requestToday(req));
-  const sixtyDaysAgo = new Date(startOfWeek);
-  sixtyDaysAgo.setUTCDate(sixtyDaysAgo.getUTCDate() - STREAK.LOOKBACK_DAYS);
+  const today = requestToday(req);
+  // All history: levels count every gym day (about 150 a year, so cheap to redo).
+  const [sessions, user, goalChanges] = await Promise.all([
+    prisma.workoutSession.findMany({
+      where: { userId: userId!, ...gymDayWhere },
+      select: { date: true },
+      orderBy: { date: "asc" },
+    }),
+    prisma.user.findUnique({ where: { id: userId! }, select: { settings: true } }),
+    prisma.weeklyGoalChange.findMany({
+      where: { userId: userId! },
+      select: { effectiveWeek: true, target: true },
+      orderBy: { createdAt: "asc" },
+    }),
+  ]);
 
-  const sessions = await prisma.workoutSession.findMany({
-    where: {
-      userId: userId!,
-      date: { gte: sixtyDaysAgo },
-      ...gymDayWhere,
-    },
-    select: { date: true },
-    orderBy: { date: "desc" },
-  });
+  const gymDayDates = sessions.map((s) => utcDateString(s.date));
+  const saved = (user?.settings as { weeklyTarget?: unknown } | null)?.weeklyTarget;
+  const goalForWeek = goalForWeekFrom(
+    goalChanges.map((c) => ({ effectiveWeek: utcDateString(c.effectiveWeek), target: c.target })),
+    isWeeklyTarget(saved) ? saved : null,
+  );
 
-  const weekDays: boolean[] = Array(7).fill(false);
-  sessions.forEach((s) => {
-    const d = parseDateOnlyUTC(utcDateString(s.date));
-    const diff = Math.floor(
-      (d.getTime() - startOfWeek.getTime()) / (1000 * 60 * 60 * 24)
-    );
-    if (diff >= 0 && diff < 7) {
-      weekDays[diff] = true;
-    }
-  });
-
+  const weekDays = weekGymDays(gymDayDates, today);
   const daysThisWeek = weekDays.filter(Boolean).length;
-
-  let currentStreak = 0;
-  const sessionDates = sessions.map((s) => parseDateOnlyUTC(utcDateString(s.date)));
-
-  for (let weekOffset = 0; weekOffset < STREAK.MAX_WEEKS; weekOffset++) {
-    const weekStart = new Date(startOfWeek);
-    weekStart.setUTCDate(weekStart.getUTCDate() - weekOffset * 7);
-    const weekEnd = new Date(weekStart);
-    weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
-
-    const daysInWeek = sessionDates.filter(
-      (d) => d >= weekStart && d <= weekEnd
-    ).length;
-
-    if (daysInWeek >= STREAK.WEEKLY_GOAL) {
-      currentStreak++;
-    } else if (weekOffset > 0) {
-      break;
-    }
-  }
+  // A goal changed this week only counts from next Sunday.
+  const weeklyGoal = goalForWeek(weekStartOf(today));
+  const xp = totalXp(gymDayDates, goalForWeek, today);
 
   return NextResponse.json({
     weekDays,
     daysThisWeek,
-    currentStreak,
-    meetsWeeklyGoal: daysThisWeek >= STREAK.WEEKLY_GOAL,
-    gymDaysCount: sessions.length,
+    weeklyGoal,
+    currentStreak: weekStreak(gymDayDates, today, goalForWeek),
+    meetsWeeklyGoal: weeklyGoal != null && daysThisWeek >= weeklyGoal,
+    gymDaysCount: gymDayDates.length,
+    weeksOnGoal: weeksOnGoal(gymDayDates, today, goalForWeek),
+    xp,
+    ...levelFromXp(xp),
+    ...pauseStatus(finishedWeeks(gymDayDates, today, goalForWeek), today),
   });
 }

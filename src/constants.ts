@@ -24,12 +24,6 @@ export const QUERY_CONFIG = {
   PERSIST_MAX_AGE: 24 * 60 * 60 * 1000, // evict persisted cache after 24 hours
 } as const;
 
-export const STREAK = {
-  WEEKLY_GOAL: 3, // sessions per week needed for streak
-  LOOKBACK_DAYS: 60,
-  MAX_WEEKS: 8,
-} as const;
-
 export const VALIDATION = {
   AGE_MIN: 10,
   AGE_MAX: 100,
