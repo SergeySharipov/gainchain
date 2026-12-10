@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -41,11 +41,6 @@ function MeasurementSheetBody({
 }: BodyProps) {
   const [value, setValue] = useState(editEntry ? String(editEntry.value) : "");
   const [date, setDate] = useState(editEntry ? editEntry.date : today);
-
-  useEffect(() => {
-    setValue(editEntry ? String(editEntry.value) : "");
-    setDate(editEntry ? editEntry.date : today);
-  }, [editEntry, today]);
 
   const create = useCreateMeasurement();
   const update = useUpdateMeasurement();
@@ -138,6 +133,8 @@ export function MeasurementEntrySheet({
         </SheetHeader>
 
         <MeasurementSheetBody
+          // Remount for each entry, so the form starts from that entry's values.
+          key={`${categoryKey}:${editEntry?.id ?? "new"}`}
           categoryKey={categoryKey}
           unit={unit}
           editEntry={editEntry}
