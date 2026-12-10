@@ -9,6 +9,8 @@ import {
   GripVertical,
   CheckCheck,
   StickyNote,
+  Target,
+  Trophy,
 } from "lucide-react";
 import { SetChip, AddSetChip } from "./set-chip";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
@@ -17,6 +19,8 @@ import { YoutubeThumbnail, extractVideoId } from "./youtube-thumbnail";
 import { VideoSheet } from "./video-sheet";
 import { ExerciseStatsSheet } from "./exercise-stats-sheet";
 import { usePreviousSets, useUpdateExerciseNotes } from "@/hooks/use-workout-session";
+import { useGoals } from "@/hooks/use-goals";
+import { exerciseGoalLine, withUnit } from "@/lib/goal-progress";
 import { useWorkout } from "@/context/workout-context";
 import {
   DropdownMenu,
@@ -76,8 +80,10 @@ export function ExerciseCard({
     if (noteDraft.trim() === (exerciseLog.notes ?? "").trim()) return;
     updateNotes.mutate({ exerciseLogId: exerciseLog.id, notes: noteDraft });
   };
-  const { data: previous } = usePreviousSets(exercise.id, viewDate ?? localDateString());
-
+  const date = viewDate ?? localDateString();
+  const { data: previous } = usePreviousSets(exercise.id, date);
+  const { data: goals } = useGoals();
+  const goalLine = goals ? exerciseGoalLine(goals, exercise.id, sets, date) : null;
 
   return (
     <>
@@ -187,6 +193,26 @@ export function ExerciseCard({
               : previous.daysAgo === 1
               ? "yesterday"
               : `${previous.daysAgo}d ago`}
+          </div>
+        )}
+        {goalLine && (
+          <div
+            className={cn(
+              "flex items-center gap-1 px-1 text-[11px]",
+              goalLine.reached ? "text-amber-400" : "text-muted-foreground/70",
+            )}
+          >
+            {goalLine.reached ? (
+              <Trophy className="h-3 w-3 flex-shrink-0" aria-hidden />
+            ) : (
+              <Target className="h-3 w-3 flex-shrink-0" aria-hidden />
+            )}
+            <span>
+              {goalLine.reached ? "Goal reached" : "Goal"}:{" "}
+              {withUnit(goalLine.goal.targetValue, goalLine.goal)}
+              {/* Floor, so it never reads 100% short of the target. */}
+              {!goalLine.reached && goalLine.pct > 0 && ` · ${Math.floor(goalLine.pct)}% there`}
+            </span>
           </div>
         )}
         {editingNote ? (
