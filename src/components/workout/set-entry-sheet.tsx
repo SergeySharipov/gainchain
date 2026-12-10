@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type MouseEvent, type RefObject } from "react";
+import { useState } from "react";
 import { YoutubeThumbnail } from "./youtube-thumbnail";
 import {
   Sheet,
@@ -10,9 +10,127 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Delete, Minus, Plus, Trash2 } from "lucide-react";
 import type { Difficulty, ExerciseLogWithDetails, ExerciseSet } from "@/types";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
+
+type Field = "weight" | "reps";
+
+// Text being typed into the active field. `fresh` means the next digit
+// replaces the value instead of appending, like a selected input.
+type Entry = { field: Field; text: string; fresh: boolean };
+
+const MAX_DIGITS: Record<Field, number> = { weight: 4, reps: 3 };
+const MAX_DECIMALS = 2;
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+function applyKey(entry: Entry, key: string): string | null {
+  if (key === "back") return entry.text.slice(0, -1);
+
+  const text = entry.fresh ? "" : entry.text;
+  const [whole, fraction] = text.split(".");
+
+  if (key === ".") {
+    if (entry.field !== "weight" || fraction !== undefined) return null;
+    return (text || "0") + ".";
+  }
+  if (fraction !== undefined) {
+    return fraction.length < MAX_DECIMALS ? text + key : null;
+  }
+  if (whole === "0") return key;
+  return whole.length < MAX_DIGITS[entry.field] ? text + key : null;
+}
+
+const KEY_CLASS =
+  "flex h-12 items-center justify-center rounded-xl bg-white/[0.05] font-mono text-xl font-bold text-foreground transition-colors active:bg-white/[0.12] disabled:opacity-30";
+
+function NumberPad({
+  allowDecimal,
+  onKey,
+  onDone,
+}: {
+  allowDecimal: boolean;
+  onKey: (key: string) => void;
+  onDone: () => void;
+}) {
+  return (
+    <div className="grid grid-cols-4 gap-2">
+      {["1", "2", "3"].map((k) => (
+        <button key={k} type="button" className={KEY_CLASS} onClick={() => onKey(k)}>
+          {k}
+        </button>
+      ))}
+      <button
+        type="button"
+        aria-label="Backspace"
+        className={cn(KEY_CLASS, "row-span-2 h-auto")}
+        onClick={() => onKey("back")}
+      >
+        <Delete className="h-5 w-5" />
+      </button>
+      {["4", "5", "6", "7", "8", "9"].map((k) => (
+        <button key={k} type="button" className={KEY_CLASS} onClick={() => onKey(k)}>
+          {k}
+        </button>
+      ))}
+      <button
+        type="button"
+        aria-label="Hide number pad"
+        className={cn(KEY_CLASS, "row-span-2 h-auto text-cyan")}
+        onClick={onDone}
+      >
+        <ChevronDown className="h-5 w-5" />
+      </button>
+      <button
+        type="button"
+        aria-label="Decimal point"
+        className={KEY_CLASS}
+        disabled={!allowDecimal}
+        onClick={() => onKey(".")}
+      >
+        .
+      </button>
+      <button
+        type="button"
+        className={cn(KEY_CLASS, "col-span-2")}
+        onClick={() => onKey("0")}
+      >
+        0
+      </button>
+    </div>
+  );
+}
+
+function ValueButton({
+  label,
+  display,
+  active,
+  onClick,
+}: {
+  label: string;
+  display: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={`${label}: ${display || "0"}`}
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "flex w-20 items-center justify-center border-b font-mono text-2xl font-bold outline-none transition-colors",
+        active ? "border-cyan text-cyan" : "border-cyan/30 text-foreground",
+      )}
+    >
+      {display || <span className="text-muted-foreground">0</span>}
+      {active && (
+        <span aria-hidden className="ml-0.5 h-6 w-0.5 animate-pulse bg-cyan" />
+      )}
+    </button>
+  );
+}
 
 const DIFFICULTIES: { value: Difficulty; label: string; color: string }[] = [
   { value: "WARMUP", label: "WARMUP", color: "bg-blue-500" },
@@ -21,13 +139,7 @@ const DIFFICULTIES: { value: Difficulty; label: string; color: string }[] = [
   { value: "HARD", label: "HARD", color: "bg-red-500" },
 ];
 
-// Tapping a button normally moves focus off the input, which dismisses the
-// on-screen keyboard. Cancelling mousedown keeps focus (and the keyboard)
-// on the field while the click still fires.
-const keepInputFocus = (e: MouseEvent) => e.preventDefault();
-
 type BodyProps = {
-  weightInputRef: RefObject<HTMLInputElement | null>;
   exerciseLog: ExerciseLogWithDetails;
   targetSet: ExerciseSet | null;
   onSave: (data: {
@@ -44,7 +156,6 @@ type BodyProps = {
 };
 
 function SetEntryBody({
-  weightInputRef,
   exerciseLog,
   targetSet,
   onSave,
@@ -64,12 +175,6 @@ function SetEntryBody({
   const [weight, setWeight] = useState(() =>
     targetSet ? (targetSet.weight ?? 0) : (lastSet?.weight ?? 0)
   );
-  // Raw text so partial input like "12." or "0.5" isn't clobbered while typing.
-  const [weightText, setWeightText] = useState<string | null>(null);
-  const changeWeight = (n: number) => {
-    setWeightText(null);
-    setWeight(n);
-  };
   const [reps, setReps] = useState(() =>
     targetSet ? (targetSet.reps ?? 10) : (lastSet?.reps ?? 10)
   );
@@ -77,7 +182,37 @@ function SetEntryBody({
     targetSet ? (targetSet.difficulty ?? null) : null
   );
 
-  const repsInputRef = useRef<HTMLInputElement>(null);
+  const [entry, setEntry] = useState<Entry | null>(null);
+
+  const valueOf = (field: Field) => (field === "weight" ? weight : reps);
+  const setValueOf = (field: Field, n: number) =>
+    (field === "weight" ? setWeight : setReps)(n);
+
+  // −/+ while the pad is open restart typing from the stepped value.
+  const step = (field: Field, n: number) => {
+    setValueOf(field, n);
+    setEntry((e) =>
+      e?.field === field ? { field, text: String(n), fresh: true } : e,
+    );
+  };
+
+  const toggleField = (field: Field) =>
+    setEntry((e) =>
+      e?.field === field
+        ? null
+        : { field, text: String(valueOf(field)), fresh: true },
+    );
+
+  const pressKey = (key: string) => {
+    if (!entry) return;
+    const text = applyKey(entry, key);
+    if (text === null) return;
+    setEntry({ ...entry, text, fresh: false });
+    setValueOf(entry.field, Number(text) || 0);
+  };
+
+  const display = (field: Field) =>
+    entry?.field === field ? entry.text : String(valueOf(field));
 
   const handleSave = (planned?: boolean) => {
     if (!planned && !difficulty) return;
@@ -94,33 +229,18 @@ function SetEntryBody({
       <div className="flex items-center justify-between">
         <span className="text-sm text-muted-foreground w-12">LB</span>
         <div className="flex items-center gap-3">
-          <input
-            ref={weightInputRef}
-            value={weightText ?? weight}
-            inputMode="decimal"
-            enterKeyHint="next"
-            aria-label="Weight in pounds"
-            onFocus={(e) => e.currentTarget.select()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") repsInputRef.current?.focus();
-            }}
-            onChange={(e) => {
-              const text = e.target.value.replace(",", ".");
-              if (text !== "" && !/^\d*\.?\d*$/.test(text)) return;
-              setWeightText(text);
-              const n = Number(text);
-              setWeight(Number.isNaN(n) ? 0 : n);
-            }}
-            onBlur={() => setWeightText(null)}
-            className="w-20 text-center font-mono text-2xl font-bold bg-transparent border-b border-cyan/30 focus:border-cyan outline-none"
+          <ValueButton
+            label="Weight in pounds"
+            display={display("weight")}
+            active={entry?.field === "weight"}
+            onClick={() => toggleField("weight")}
           />
           <Button
             variant="outline"
             size="icon"
             className="h-10 w-10 rounded-full border-glass-border"
-            onMouseDown={keepInputFocus}
             aria-label="Decrease weight"
-            onClick={() => changeWeight(Math.max(0, weight - 1))}
+            onClick={() => step("weight", Math.max(0, round2(weight - 1)))}
           >
             <Minus className="h-4 w-4" />
           </Button>
@@ -128,9 +248,8 @@ function SetEntryBody({
             variant="outline"
             size="icon"
             className="h-10 w-10 rounded-full border-glass-border"
-            onMouseDown={keepInputFocus}
             aria-label="Increase weight"
-            onClick={() => changeWeight(weight + 1)}
+            onClick={() => step("weight", round2(weight + 1))}
           >
             <Plus className="h-4 w-4" />
           </Button>
@@ -142,30 +261,22 @@ function SetEntryBody({
           {timeBased ? "SEC" : "REP"}
         </span>
         <div className="flex items-center gap-3">
-          <input
-            ref={repsInputRef}
-            value={reps}
-            inputMode="numeric"
-            enterKeyHint="done"
-            aria-label={timeBased ? "Seconds" : "Reps"}
-            onFocus={(e) => e.currentTarget.select()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
-            }}
-            onChange={(e) => {
-              const n = Number(e.target.value);
-              if (!Number.isNaN(n)) setReps(n);
-            }}
-            className="w-20 text-center font-mono text-2xl font-bold bg-transparent border-b border-cyan/30 focus:border-cyan outline-none"
+          <ValueButton
+            label={timeBased ? "Seconds" : "Reps"}
+            display={display("reps")}
+            active={entry?.field === "reps"}
+            onClick={() => toggleField("reps")}
           />
           <Button
             variant="outline"
             size="icon"
             className="h-10 w-10 rounded-full border-glass-border"
-            onMouseDown={keepInputFocus}
             aria-label={timeBased ? "Decrease seconds" : "Decrease reps"}
             onClick={() =>
-              setReps(Math.max(timeBased ? 5 : 1, reps - (timeBased ? 5 : 1)))
+              step(
+                "reps",
+                Math.max(timeBased ? 5 : 1, reps - (timeBased ? 5 : 1)),
+              )
             }
           >
             <Minus className="h-4 w-4" />
@@ -174,14 +285,21 @@ function SetEntryBody({
             variant="outline"
             size="icon"
             className="h-10 w-10 rounded-full border-glass-border"
-            onMouseDown={keepInputFocus}
             aria-label={timeBased ? "Increase seconds" : "Increase reps"}
-            onClick={() => setReps(reps + (timeBased ? 5 : 1))}
+            onClick={() => step("reps", reps + (timeBased ? 5 : 1))}
           >
             <Plus className="h-4 w-4" />
           </Button>
         </div>
       </div>
+
+      {entry && (
+        <NumberPad
+          allowDecimal={entry.field === "weight"}
+          onKey={pressKey}
+          onDone={() => setEntry(null)}
+        />
+      )}
 
       {!isFutureDay && (
         <div className="flex gap-2 justify-center">
@@ -189,7 +307,6 @@ function SetEntryBody({
             <button
               key={d.value}
               type="button"
-              onMouseDown={keepInputFocus}
               onClick={() =>
                 setDifficulty(difficulty === d.value ? null : d.value)
               }
@@ -278,14 +395,13 @@ export function SetEntrySheet({
   viewDate?: string;
 }) {
   const isEditMode = targetSet != null;
-  const weightInputRef = useRef<HTMLInputElement>(null);
   const nextSetNumber = exerciseLog
     ? exerciseLog.sets.filter((s) => s.completed).length + 1
     : 1;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" initialFocus={weightInputRef}>
+      <SheetContent side="bottom">
         <SheetHeader className="pb-4">
           <SheetTitle className="text-foreground flex items-center gap-2">
             <YoutubeThumbnail
@@ -308,7 +424,6 @@ export function SetEntrySheet({
         {exerciseLog && (
           <SetEntryBody
             key={open ? (targetSet?.id ?? "new") : "closed"}
-            weightInputRef={weightInputRef}
             exerciseLog={exerciseLog}
             targetSet={targetSet}
             onSave={onSave}
