@@ -8,15 +8,21 @@ const m = vi.hoisted(() => ({
   findManySessions: vi.fn(),
   findManyCategories: vi.fn(),
   findManyMeasurements: vi.fn(),
+  findManySets: vi.fn(),
+  loadGoals: vi.fn(),
+  findGoalForWeek: vi.fn(),
   createFeedback: vi.fn(),
 }));
 vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
 vi.mock("@/lib/ai-generate", () => ({ generateTextWithFallback: m.generate }));
+vi.mock("@/lib/goal-values", () => ({ loadGoals: m.loadGoals }));
+vi.mock("@/lib/weekly-goal", () => ({ findGoalForWeek: m.findGoalForWeek }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     workoutSession: { findFirst: m.findFirstSession, findMany: m.findManySessions },
     measurementCategory: { findMany: m.findManyCategories },
     bodyMeasurement: { findMany: m.findManyMeasurements },
+    exerciseSet: { findMany: m.findManySets },
     aiFeedback: { create: m.createFeedback },
   },
 }));
@@ -31,6 +37,9 @@ beforeEach(() => {
   m.findManySessions.mockResolvedValue([]);
   m.findManyCategories.mockResolvedValue([]);
   m.findManyMeasurements.mockResolvedValue([]);
+  m.findManySets.mockResolvedValue([]);
+  m.loadGoals.mockResolvedValue([]);
+  m.findGoalForWeek.mockResolvedValue(() => null);
   m.generate.mockResolvedValue({ ok: true, data: "feedback" });
   m.createFeedback.mockResolvedValue({ createdAt: new Date("2026-12-10T09:00:00Z") });
 });
@@ -58,17 +67,74 @@ describe("POST /api/ai-feedback", () => {
     expect(historyQuery.include.exerciseLogs.include.sets.where).toEqual({ completed: true });
   });
 
-  it("counts gym days over the 28 days before today", async () => {
+  it("reads every gym day up to today, for the weekly goal and the streak", async () => {
     await POST(getRequest());
-    const freqQuery = m.findManySessions.mock.calls.find(([q]) => q.select)![0];
-    expect(freqQuery.where.date).toEqual({ gte: day("2026-11-12"), lt: day("2026-12-10") });
+    const gymDayQuery = m.findManySessions.mock.calls.find(([q]) => q.select)![0];
+    expect(gymDayQuery.where.date).toEqual({ lte: day("2026-12-10") });
+  });
+
+  it("counts gym days over the 28 days before today", async () => {
+    m.findManySessions.mockImplementation(async (q) =>
+      q.select
+        ? [
+            { date: day("2026-11-05") }, // before the window
+            { date: day("2026-11-20") },
+            { date: day("2026-12-09") },
+            { date: day("2026-12-10") }, // today is not "before today"
+          ]
+        : [],
+    );
+    await POST(getRequest());
+    expect(m.generate.mock.calls[0][1]).toContain("Gym days in the last 28 days (before today): 2");
+  });
+
+  it("tells the coach where the week and streak stand", async () => {
+    // Thursday Dec 10: this week is Sunday Dec 6 on. 2 gym days in it, goal 4.
+    m.findGoalForWeek.mockResolvedValue(() => 4);
+    m.findManySessions.mockImplementation(async (q) =>
+      q.select ? [{ date: day("2026-12-07") }, { date: day("2026-12-09") }] : [],
+    );
+    await POST(getRequest());
+    const prompt: string = m.generate.mock.calls[0][1];
+    expect(prompt).toContain("Weekly goal: 4 workouts a week. Done this week: 2. 2 more needed, 3 days left this week.");
+  });
+
+  it("includes PRs from the window with the all-time best as the baseline", async () => {
+    const row = (weight: number, reps: number, date: string) => ({
+      weight,
+      reps,
+      exerciseLog: { exercise: { id: "bench", name: "Bench" }, session: { date: day(date) } },
+    });
+    m.findManySets.mockResolvedValue([
+      row(130, 5, "2026-09-01"), // baseline long before the window
+      row(135, 5, "2026-12-08"), // PR in the window
+    ]);
+    await POST(getRequest());
+    expect(m.generate.mock.calls[0][1]).toContain("- 2026-12-08 Bench: 135lb, up from 130lb");
   });
 
   it("sends the built prompt and saves the reply", async () => {
-    m.findManyCategories.mockResolvedValue([{ key: "weight", label: "Weight" }]);
+    m.findManyCategories.mockResolvedValue([
+      { key: "weight", label: "Weight" },
+      { key: "chest", label: "Chest" },
+    ]);
+    m.loadGoals.mockResolvedValue([
+      {
+        type: "MEASUREMENT",
+        metric: "VALUE",
+        targetValue: 70,
+        currentValue: 71.1,
+        startValue: 75,
+        deadline: null,
+        unit: "kg",
+        exerciseName: null,
+        measurementLabel: "Weight",
+        measurementKey: "weight",
+      },
+    ]);
     m.findManyMeasurements.mockResolvedValue([
       { type: "weight", date: day("2026-12-05"), value: 71.1, unit: "kg" },
-      { type: "waist", date: day("2026-04-27"), value: 84.5, unit: "cm" },
+      { type: "chest", date: day("2026-04-27"), value: 84.5, unit: "cm" },
     ]);
 
     const res = await POST(getRequest());
@@ -77,6 +143,7 @@ describe("POST /api/ai-feedback", () => {
     const prompt: string = m.generate.mock.calls[0][1];
     expect(prompt).toContain("Today is 2026-12-10.");
     expect(prompt).toContain("Weight (last logged 5 days ago):\n  2026-12-05: 71.1 kg");
+    // Chest has no goal, so its readings stay out.
     expect(prompt).not.toContain("84.5");
     expect(m.createFeedback).toHaveBeenCalledWith({ data: { userId: TEST_USER_ID, message: "feedback" } });
   });

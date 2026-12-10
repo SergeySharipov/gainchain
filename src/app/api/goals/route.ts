@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
+import { loadGoals } from "@/lib/goal-values";
+import { parseDateOnlyUTC, requestToday } from "@/lib/date";
 import { goalDeadline, goalTarget, measurementKey, parseBody, recordId } from "@/lib/request-body";
 
 // An exercise goal tracks its best reps or weight; a measurement goal tracks
@@ -28,115 +29,7 @@ export async function GET() {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const goals = await prisma.goal.findMany({
-    where: { userId: userId! },
-    include: { exercise: { select: { id: true, name: true, muscleGroup: true } } },
-    orderBy: { createdAt: "asc" },
-  });
-
-  // Fetch measurement category labels for measurement goals
-  const measurementKeys = goals
-    .filter((g) => g.type === "MEASUREMENT" && g.measurementKey)
-    .map((g) => g.measurementKey!);
-
-  const categories =
-    measurementKeys.length > 0
-      ? await prisma.measurementCategory.findMany({
-          where: { userId: userId!, key: { in: measurementKeys } },
-          select: { key: true, label: true, unit: true },
-        })
-      : [];
-
-  const categoryMap = Object.fromEntries(categories.map((c) => [c.key, c]));
-
-  // Calculate current progress for each goal (only count results after goal.startDate)
-  const results = await Promise.all(
-    goals.map(async (goal) => {
-      let currentValue: number | null = null;
-      let startValue: number | null = null;
-      let unit: string | undefined;
-      if (goal.type === "EXERCISE" && goal.exerciseId) {
-        const sets = await prisma.exerciseSet.findMany({
-          where: {
-            completed: true,
-            exerciseLog: {
-              exerciseId: goal.exerciseId,
-              session: {
-                userId: userId!,
-                date: { gte: goal.startDate },
-              },
-            },
-          },
-          select: { reps: true, weight: true },
-        });
-
-        if (sets.length > 0) {
-          if (goal.metric === "REPS") {
-            const maxReps = Math.max(...sets.map((s) => s.reps ?? 0));
-            currentValue = maxReps > 0 ? maxReps : null;
-          } else if (goal.metric === "WEIGHT") {
-            const maxWeight = Math.max(...sets.map((s) => s.weight ?? 0));
-            currentValue = maxWeight > 0 ? maxWeight : null;
-          }
-        }
-      } else if (goal.type === "MEASUREMENT" && goal.measurementKey) {
-        const entry = await prisma.bodyMeasurement.findFirst({
-          where: {
-            userId: userId!,
-            type: goal.measurementKey,
-            date: { gte: goal.startDate },
-          },
-          orderBy: { date: "desc" },
-        });
-        if (entry) {
-          currentValue = entry.value;
-          unit = entry.unit;
-          // Where the user stood when the goal began: it tells a "get down to 80"
-          // goal from a "get up to 80" one, and is the start of the progress bar.
-          // Prefer the latest entry on or before the start day; for someone who
-          // had never logged this measurement, fall back to their first entry after.
-          const before = await prisma.bodyMeasurement.findFirst({
-            where: { userId: userId!, type: goal.measurementKey, date: { lte: goal.startDate } },
-            orderBy: { date: "desc" },
-          });
-          const baseline =
-            before ??
-            (await prisma.bodyMeasurement.findFirst({
-              where: { userId: userId!, type: goal.measurementKey, date: { gt: goal.startDate } },
-              orderBy: { date: "asc" },
-            }));
-          startValue = baseline?.value ?? null;
-        }
-        const cat = categoryMap[goal.measurementKey];
-        if (cat) unit = cat.unit;
-      }
-
-      const cat =
-        goal.type === "MEASUREMENT" && goal.measurementKey
-          ? categoryMap[goal.measurementKey]
-          : undefined;
-
-      return {
-        id: goal.id,
-        type: goal.type,
-        exerciseId: goal.exerciseId,
-        exerciseName: goal.exercise?.name ?? null,
-        muscleGroup: goal.exercise?.muscleGroup ?? null,
-        measurementKey: goal.measurementKey,
-        measurementLabel: cat?.label ?? goal.measurementKey,
-        metric: goal.metric,
-        targetValue: goal.targetValue,
-        startDate: utcDateString(goal.startDate),
-        deadline: goal.deadline ? utcDateString(goal.deadline) : null,
-        createdAt: goal.createdAt.toISOString(),
-        currentValue,
-        startValue,
-        unit: unit ?? (goal.metric === "WEIGHT" ? "lb" : goal.metric === "REPS" ? "reps" : undefined),
-      };
-    }),
-  );
-
-  return NextResponse.json(results);
+  return NextResponse.json(await loadGoals(userId!));
 }
 
 export async function POST(request: NextRequest) {

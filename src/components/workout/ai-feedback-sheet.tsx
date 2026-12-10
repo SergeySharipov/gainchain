@@ -146,7 +146,7 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
               <div>
                 <p className="text-sm font-medium">No feedback yet</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Analyse your workouts and body measurements
+                  Review your week, your lifts and your goals
                 </p>
               </div>
               <Button onClick={generate} disabled={isBusy} className="gap-2">
@@ -161,7 +161,7 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
             <div className="flex flex-col items-center justify-center py-12 gap-3">
               <div className="h-8 w-8 border-2 border-cyan/30 border-t-cyan rounded-full animate-spin" />
               <p className="text-sm text-muted-foreground">
-                Analysing workouts &amp; measurements...
+                Reviewing your week, lifts &amp; goals...
               </p>
               <p className="text-xs text-muted-foreground/60">
                 Trying available AI models

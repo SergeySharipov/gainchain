@@ -4,7 +4,12 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { generateTextWithFallback } from "@/lib/ai-generate";
 import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
+import { loadGoals } from "@/lib/goal-values";
 import { gymDayWhere } from "@/lib/gym-day";
+import { weekProgress, weekStartOf, weekStreak } from "@/lib/habit";
+import { findPRs } from "@/lib/strength";
+import { weekGymDays } from "@/lib/today";
+import { findGoalForWeek } from "@/lib/weekly-goal";
 import { buildFeedbackPrompt } from "./prompt";
 
 // Sessions fed to the recency and progression summaries; the newest few are also shown set by set.
@@ -78,51 +83,103 @@ export async function POST(req: NextRequest) {
   const windowStart = new Date(todayDate);
   windowStart.setUTCDate(windowStart.getUTCDate() - FREQUENCY_WINDOW_DAYS);
 
-  const [todaySession, history, gymDays, categories, measurements] = await Promise.all([
-    prisma.workoutSession.findFirst({
-      where: { userId: userId!, date: todayDate },
-      include: { exerciseLogs: logInclude(false) },
-    }),
-    // Sessions opened but never trained would read as missed days, so only
-    // sessions with a completed set count as history.
-    prisma.workoutSession.findMany({
-      where: {
-        userId: userId!,
-        date: { lt: todayDate },
-        exerciseLogs: { some: { sets: { some: { completed: true } } } },
-      },
-      orderBy: { date: "desc" },
-      take: HISTORY_SESSIONS,
-      include: { exerciseLogs: logInclude(true) },
-    }),
-    prisma.workoutSession.findMany({
-      where: { userId: userId!, date: { gte: windowStart, lt: todayDate }, ...gymDayWhere },
-      select: { date: true },
-      orderBy: { date: "asc" },
-    }),
-    prisma.measurementCategory.findMany({
-      where: { userId: userId! },
-      orderBy: { sortOrder: "asc" },
-    }),
-    prisma.bodyMeasurement.findMany({
-      where: { userId: userId! },
-      orderBy: { date: "desc" },
-    }),
-  ]);
+  const [todaySession, history, gymDaySessions, goals, goalForWeek, categories, measurements, doneSets] =
+    await Promise.all([
+      prisma.workoutSession.findFirst({
+        where: { userId: userId!, date: todayDate },
+        include: { exerciseLogs: logInclude(false) },
+      }),
+      // Sessions opened but never trained would read as missed days, so only
+      // sessions with a completed set count as history.
+      prisma.workoutSession.findMany({
+        where: {
+          userId: userId!,
+          date: { lt: todayDate },
+          exerciseLogs: { some: { sets: { some: { completed: true } } } },
+        },
+        orderBy: { date: "desc" },
+        take: HISTORY_SESSIONS,
+        include: { exerciseLogs: logInclude(true) },
+      }),
+      // All gym days up to today: the weekly goal and the streak depend on every earlier week.
+      prisma.workoutSession.findMany({
+        where: { userId: userId!, date: { lte: todayDate }, ...gymDayWhere },
+        select: { date: true },
+        orderBy: { date: "asc" },
+      }),
+      loadGoals(userId!),
+      findGoalForWeek(userId!),
+      prisma.measurementCategory.findMany({
+        where: { userId: userId! },
+        orderBy: { sortOrder: "asc" },
+      }),
+      prisma.bodyMeasurement.findMany({
+        where: { userId: userId! },
+        orderBy: { date: "desc" },
+      }),
+      // All completed sets: a PR needs the best before it.
+      prisma.exerciseSet.findMany({
+        where: {
+          completed: true,
+          exerciseLog: { session: { userId: userId!, date: { lte: todayDate } } },
+        },
+        select: {
+          weight: true,
+          reps: true,
+          exerciseLog: {
+            select: {
+              exercise: { select: { id: true, name: true } },
+              session: { select: { date: true } },
+            },
+          },
+        },
+        orderBy: { exerciseLog: { session: { date: "asc" } } },
+      }),
+    ]);
+
+  const allGymDays = [...new Set(gymDaySessions.map((s) => utcDateString(s.date)))];
+  const windowStartKey = utcDateString(windowStart);
+  const target = goalForWeek(weekStartOf(today));
+  const progress = target != null ? weekProgress(allGymDays, today, target) : null;
+  const week = {
+    target,
+    done: progress?.done ?? weekGymDays(allGymDays, today).filter(Boolean).length,
+    daysLeft: progress?.daysLeft ?? 0,
+    reachable: progress?.reachable ?? true,
+    streak: target != null ? weekStreak(allGymDays, today, goalForWeek) : 0,
+  };
+
+  const prs = findPRs(
+    doneSets.map((set) => ({
+      exerciseId: set.exerciseLog.exercise.id,
+      exerciseName: set.exerciseLog.exercise.name,
+      weight: set.weight ?? 0,
+      reps: set.reps ?? 0,
+      dateKey: utcDateString(set.exerciseLog.session.date),
+    })),
+  ).filter((pr) => pr.dateKey >= windowStartKey);
+
+  // Body measurements only matter here for the ones a goal is about.
+  const goalKeys = new Set(goals.flatMap((g) => (g.measurementKey ? [g.measurementKey] : [])));
 
   const prompt = buildFeedbackPrompt({
     today,
     todayLogs: todaySession?.exerciseLogs ?? [],
     history: history.map((s) => ({ date: utcDateString(s.date), logs: s.exerciseLogs })),
-    gymDays: [...new Set(gymDays.map((s) => utcDateString(s.date)))],
+    gymDays: allGymDays.filter((d) => d >= windowStartKey && d < today),
     frequencyWindowDays: FREQUENCY_WINDOW_DAYS,
-    measurements: categories.map((cat) => ({
-      label: cat.label,
-      entries: measurements
-        .filter((m) => m.type === cat.key)
-        .slice(0, 5)
-        .map((m) => ({ date: utcDateString(m.date), value: m.value, unit: m.unit })),
-    })),
+    week,
+    goals,
+    prs,
+    measurements: categories
+      .filter((cat) => goalKeys.has(cat.key))
+      .map((cat) => ({
+        label: cat.label,
+        entries: measurements
+          .filter((m) => m.type === cat.key)
+          .slice(0, 5)
+          .map((m) => ({ date: utcDateString(m.date), value: m.value, unit: m.unit })),
+      })),
   });
 
   const result = await generateTextWithFallback(apiKey, prompt, 1024);

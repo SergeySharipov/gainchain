@@ -1,32 +1,36 @@
 import type { Difficulty, MuscleGroup } from "@prisma/client";
 import { diffDateOnlyDays } from "@/lib/date";
+import { deadlineLabel, goalName, goalProgress, withUnit } from "@/lib/goal-progress";
+import type { Goal } from "@/hooks/use-goals";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
+import type { AnyPR } from "@/lib/strength";
 
 export const SYSTEM_PROMPT = `You are GainChain AI Coach, a direct, evidence-based strength coach.
 
-You will receive pre-computed facts about the user's training. Every day count and gap in the data is already calculated: quote them, never work out dates yourself.
+The app has three priorities, in this order: 1) showing up consistently, 2) lifting more reps or weight over time, 3) reaching the goals the user set. Judge the user's training by them and keep to them.
+
+You will receive pre-computed facts about the user's training. Every day count, gap and percentage in the data is already calculated: quote them, never work out dates or sums yourself.
 
 Give feedback in these four sections (use these exact bold headers):
 
-**Today's Plan**: If today's workout is empty, recommend muscle groups and 2-3 exercises using "Muscle group recency" (longest-untrained first, ignoring groups the user never trains). If today already has exercises, briefly comment on the selection.
+**Consistency**: How this week stands against the weekly goal (done, left, days left, streak) and what the last weeks looked like ("Training frequency"). Say plainly what it takes to hit this week's goal, or that it is out of reach and the next step is to just train.
 
-**Progress Check**: Analyse body measurements: trends, and any category marked stale (quote its day count).
+**Overload**: From "Exercise progression" and "Recent PRs": name the lifts that moved up and the ones stuck at the same top set for 2+ sessions, and give each stuck lift one specific next target (one more rep, or a small weight increase).
 
-**Training Patterns**: Assess frequency from "Training frequency" only, muscle group balance, and progressive overload from "Exercise progression" only.
+**Goals**: One line per goal in "Goals": where it stands, what is left and the time left, nearest deadline first. Say it is on track or behind only when the numbers clearly show it. With no goals, suggest one goal tied to a lift they train.
 
-**Actionable Tips**: 2-3 concrete things to do in the next 1-2 weeks, each naming an exercise, a number or a date.
+**Next steps**: 1-2 concrete things for the coming days, each naming an exercise, a number or a date.
 
 Rules:
 - Progressive overload means a heavier or higher-rep top set than an EARLIER session of the same exercise. Weight rising across sets within one session is a warm-up ramp, not overload.
 - If an exercise has only one session in "Exercise progression", don't claim progress or regression for it.
-- Tips must add something new, not repeat a point already made in another section.
+- Don't comment on muscle balance or body measurements unless a goal in "Goals" is about them.
+- Next steps must add something new, not repeat a point already made in another section.
 - Use actual numbers from the data. Be direct and honest, not just encouraging. No physiology jargon.
-- Total response: 180-260 words. Use markdown: bold headers, bullet points for tips.`;
+- Total response: 150-230 words. Use markdown: bold headers, bullet points.`;
 
 /** Measurements older than this are flagged as stale. */
 export const STALE_MEASUREMENT_DAYS = 14;
-/** Sessions shown set-by-set; older sessions only feed the summaries. */
-export const DETAILED_SESSIONS = 6;
 /** Top sets listed per exercise in "Exercise progression". */
 const PROGRESSION_ENTRIES = 3;
 
@@ -54,6 +58,33 @@ export type FeedbackMeasurement = {
   entries: { date: string; value: number; unit: string }[];
 };
 
+/** Where the user stands on the weekly goal; null target means none is set. */
+export type FeedbackWeek = {
+  target: number | null;
+  /** Gym days this week, today included. */
+  done: number;
+  /** Days left this week, today included when not yet trained. */
+  daysLeft: number;
+  /** Whether the goal can still be met this week. */
+  reachable: boolean;
+  /** Weeks in a row on goal. */
+  streak: number;
+};
+
+export type FeedbackGoal = Pick<
+  Goal,
+  | "type"
+  | "metric"
+  | "targetValue"
+  | "currentValue"
+  | "startValue"
+  | "deadline"
+  | "unit"
+  | "exerciseName"
+  | "measurementLabel"
+  | "measurementKey"
+>;
+
 export type FeedbackInput = {
   /** YYYY-MM-DD. */
   today: string;
@@ -65,6 +96,11 @@ export type FeedbackInput = {
   gymDays: string[];
   /** Length of the frequency window ending yesterday. */
   frequencyWindowDays: number;
+  week: FeedbackWeek;
+  goals: FeedbackGoal[];
+  /** PRs in the frequency window and today. */
+  prs: AnyPR[];
+  /** Only the categories a measurement goal is about. */
   measurements: FeedbackMeasurement[];
 };
 
@@ -122,32 +158,6 @@ function frequencyBlock(input: FeedbackInput): string {
   return lines.join("\n");
 }
 
-function recencyBlock(input: FeedbackInput): string {
-  const lastTrained = new Map<MuscleGroup, string>();
-  for (const session of input.history) {
-    for (const log of session.logs) {
-      if (!lastTrained.has(log.exercise.muscleGroup)) {
-        lastTrained.set(log.exercise.muscleGroup, session.date);
-      }
-    }
-  }
-  if (lastTrained.size === 0) return "No training history.";
-
-  const oldest = input.history[input.history.length - 1].date;
-  const trained = [...lastTrained.entries()]
-    .sort(([, a], [, b]) => a.localeCompare(b))
-    .map(([group, date]) => `- ${MUSCLE_GROUP_CONFIG[group].label}: ${date} (${daysAgo(date, input.today)})`);
-  const untrained = (Object.keys(MUSCLE_GROUP_CONFIG) as MuscleGroup[])
-    .filter((g) => !lastTrained.has(g))
-    .map((g) => MUSCLE_GROUP_CONFIG[g].label);
-
-  const lines = [...trained];
-  if (untrained.length > 0) {
-    lines.push(`- Not trained since at least ${oldest}: ${untrained.join(", ")}`);
-  }
-  return lines.join("\n");
-}
-
 function progressionBlock(input: FeedbackInput): string {
   const byExercise = new Map<string, { name: string; isTimeBased: boolean; tops: string[] }>();
   for (const session of input.history) {
@@ -174,20 +184,51 @@ function progressionBlock(input: FeedbackInput): string {
     .join("\n");
 }
 
-function sessionsBlock(input: FeedbackInput): string {
-  const detailed = input.history.slice(0, DETAILED_SESSIONS);
-  if (detailed.length === 0) return "No prior workout history.";
-  return detailed
-    .map(({ date, logs }) => {
-      const exercises = logs
-        .map(({ exercise, sets }) => {
-          const done = sets.map((s) => formatSet(s, exercise.isTimeBased)).join(", ");
-          return `  - ${exercise.name} (${MUSCLE_GROUP_CONFIG[exercise.muscleGroup].label}): ${done}`;
-        })
-        .join("\n");
-      return `${date}:\n${exercises}`;
-    })
-    .join("\n\n");
+function weekBlock({ week }: FeedbackInput): string {
+  const streak = `Weeks in a row on goal: ${week.streak}`;
+  if (week.target == null) {
+    return `No weekly goal set. Gym days so far this week: ${week.done}.\n${streak}`;
+  }
+  const left = Math.max(0, week.target - week.done);
+  const status =
+    left === 0
+      ? "Goal met this week."
+      : week.reachable
+        ? `${left} more needed, ${week.daysLeft} ${week.daysLeft === 1 ? "day" : "days"} left this week.`
+        : `${left} more needed but only ${week.daysLeft} ${week.daysLeft === 1 ? "day" : "days"} left: out of reach this week.`;
+  return `Weekly goal: ${week.target} workouts a week. Done this week: ${week.done}. ${status}\n${streak}`;
+}
+
+function goalsBlock(input: FeedbackInput): string {
+  if (input.goals.length === 0) return "No goals set.";
+  const rows = input.goals.map((goal) => {
+    const progress = goalProgress(goal, input.today);
+    const label = goal.type === "EXERCISE" ? `${goalName(goal)} ${goal.metric === "REPS" ? "reps" : "weight"}` : goalName(goal);
+    const current =
+      goal.currentValue == null
+        ? "no result yet"
+        : `now ${withUnit(goal.currentValue, goal)}`;
+    const target = `${progress.direction === "down" ? "down to" : "target"} ${withUnit(goal.targetValue, goal)}`;
+    const state = progress.achieved
+      ? "REACHED"
+      : `${Math.floor(progress.pct)}% there${progress.remaining != null ? `, ${withUnit(progress.remaining, goal)} to go` : ""}`;
+    const time = progress.daysLeft == null ? "no deadline" : deadlineLabel(progress.daysLeft);
+    return { daysLeft: progress.daysLeft, text: `- ${label}: ${current}, ${target} (${state}); ${time}` };
+  });
+  // Nearest deadline first, open-ended goals last.
+  rows.sort((a, b) => (a.daysLeft ?? Infinity) - (b.daysLeft ?? Infinity));
+  return rows.map((r) => r.text).join("\n");
+}
+
+function prsBlock(input: FeedbackInput): string {
+  if (input.prs.length === 0) return "No PRs in this window.";
+  return input.prs
+    .map((pr) =>
+      pr.kind === "weight"
+        ? `- ${pr.dateKey} ${pr.exerciseName}: ${pr.weight}lb, up from ${pr.previousWeight}lb`
+        : `- ${pr.dateKey} ${pr.exerciseName}: ${pr.reps} reps${pr.weight > 0 ? ` at ${pr.weight}lb` : ""}, up from ${pr.previousReps}`,
+    )
+    .join("\n");
 }
 
 function measurementsBlock(input: FeedbackInput): string {
@@ -205,6 +246,10 @@ function measurementsBlock(input: FeedbackInput): string {
 }
 
 export function buildFeedbackPrompt(input: FeedbackInput): string {
+  const measurements =
+    input.measurements.length > 0
+      ? `\n\n## Body Measurements (for measurement goals, last 5 per category, newest first)\n${measurementsBlock(input)}`
+      : "";
   return `${SYSTEM_PROMPT}
 
 Today is ${input.today}.
@@ -212,18 +257,18 @@ Today is ${input.today}.
 ## Today's Workout
 ${todayBlock(input.todayLogs)}
 
+## Weekly Goal and Streak
+${weekBlock(input)}
+
 ## Training Frequency
 ${frequencyBlock(input)}
-
-## Muscle Group Recency (longest untrained first)
-${recencyBlock(input)}
 
 ## Exercise Progression (top working set per session, newest first)
 ${progressionBlock(input)}
 
-## Last ${DETAILED_SESSIONS} Sessions (completed sets only)
-${sessionsBlock(input)}
+## Recent PRs
+${prsBlock(input)}
 
-## Body Measurements (last 5 per category, newest first)
-${measurementsBlock(input)}`;
+## Goals (nearest deadline first)
+${goalsBlock(input)}${measurements}`;
 }
