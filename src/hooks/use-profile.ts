@@ -16,7 +16,7 @@ export type UserProfile = {
   image: string | null;
   dateOfBirth: string | null;
   heightCm: number | null;
-  settings: { showAICoach?: boolean; weeklyTarget?: number };
+  settings: { weeklyTarget?: number };
   createdAt: string;
 };
 
@@ -41,7 +41,7 @@ export function updateProfileMutationOptions(
       errorMessage: "Couldn't save your profile. Check your connection and try again.",
       silentError,
     },
-    // Optimistic so toggles like the AI Coach switch flip on tap.
+    // Optimistic so settings like the weekly goal change on tap.
     onMutate: async (data) => {
       await queryClient.cancelQueries({ queryKey: ["profile"] });
       const previous = queryClient.getQueryData<UserProfile>(["profile"]);

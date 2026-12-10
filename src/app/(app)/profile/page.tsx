@@ -1,9 +1,8 @@
 "use client";
 
-import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
+import { useProfile } from "@/hooks/use-profile";
 import { useSession } from "next-auth/react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
@@ -12,7 +11,6 @@ import { LogOut, Pencil } from "lucide-react";
 export default function ProfilePage() {
   const { data: session } = useSession();
   const { data: profile, isLoading } = useProfile();
-  const updateProfile = useUpdateProfile();
 
   if (isLoading) {
     return (
@@ -23,11 +21,6 @@ export default function ProfilePage() {
       </div>
     );
   }
-
-  const settings =
-    typeof profile?.settings === "string"
-      ? JSON.parse(profile.settings)
-      : (profile?.settings ?? { showAICoach: true });
 
   const age = profile?.dateOfBirth
     ? (() => {
@@ -77,29 +70,6 @@ export default function ProfilePage() {
             </Link>
           </div>
         </div>
-      </div>
-
-      {/* Settings */}
-      <div className="glass rounded-xl p-5 space-y-4">
-        <h3 className="font-semibold text-sm">Settings</h3>
-
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-sm">AI Coach</div>
-            <div className="text-xs text-muted-foreground">
-              Show tips after sets
-            </div>
-          </div>
-          <Switch
-            checked={settings.showAICoach}
-            onCheckedChange={(checked) =>
-              updateProfile.mutate({
-                settings: { ...settings, showAICoach: checked },
-              })
-            }
-          />
-        </div>
-
       </div>
 
       {/* Sign Out */}

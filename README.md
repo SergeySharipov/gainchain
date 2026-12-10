@@ -8,7 +8,6 @@ An AI-powered gym tracking PWA built with Next.js. Log workouts, track progress,
 
 - **Workout logging** — build a session by adding exercises, sets, reps, weight, and difficulty (warmup/normal/hard). Drag-and-drop to reorder exercises, jump between days with a calendar picker, and copy a previous day's session as a starting point.
 - **Exercise library** — exercises organized by muscle group (chest, back, legs, shoulders, arms, abs, calves, forearms, traps, cardio) with instructional video thumbnails.
-- **AI Coach** (Gemini) — short, science-backed coaching tips generated after each set, referencing progressive overload, recovery, and hypertrophy principles.
 - **AI workout generation** — describe a workout in plain text (or paste a table of sets) and have it converted into a structured session, or let auto-plan build one from your recent training history.
 - **Analytics** — a GitHub-style yearly training heatmap, monthly session summaries, muscle-group recency tracking, recent PRs, and training momentum.
 - **Goals** — set targets on exercises (weight/reps) or body measurements, with progress tracking and deadlines.
@@ -26,7 +25,7 @@ An AI-powered gym tracking PWA built with Next.js. Log workouts, track progress,
 - [Tailwind CSS v4](https://tailwindcss.com)
 - [dnd-kit](https://dndkit.com) for drag-and-drop reordering
 - [Recharts](https://recharts.org) for charts
-- [Google Gemini API](https://ai.google.dev) for AI coaching and workout generation
+- [Google Gemini API](https://ai.google.dev) for AI feedback and workout generation
 
 ## Getting started
 
