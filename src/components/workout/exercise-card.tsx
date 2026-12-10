@@ -83,7 +83,12 @@ export function ExerciseCard({
   const date = viewDate ?? localDateString();
   const { data: previous } = usePreviousSets(exercise.id, date);
   const { data: goals } = useGoals();
-  const goalLine = goals ? exerciseGoalLine(goals, exercise.id, sets, date) : null;
+  // Goals shown here as unfinished: reaching one of them earns "Goal reached".
+  const [chasing, setChasing] = useState<string[]>([]);
+  const goalLine = goals ? exerciseGoalLine(goals, exercise.id, sets, date, chasing) : null;
+  if (goalLine && !goalLine.reached && !chasing.includes(goalLine.goal.id)) {
+    setChasing([...chasing, goalLine.goal.id]);
+  }
 
   return (
     <>

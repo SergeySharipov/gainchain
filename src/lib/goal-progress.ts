@@ -241,14 +241,17 @@ type LoggedSet = { completed: boolean; weight: number | null; reps: number | nul
 /**
  * The goal to show under an exercise in the logger: one a set in this log
  * just reached, to acknowledge it, else the unfinished goal closest to done.
- * The log's completed sets count straight away, before the goals refetch;
- * sets logged on a day before the goal began don't count.
+ * `chasing` holds the goals already shown as unfinished on this card; only
+ * those earn the acknowledgement, so a goal reached on an earlier day stays
+ * hidden. The log's completed sets count straight away, before the goals
+ * refetch; sets logged on a day before the goal began don't count.
  */
 export function exerciseGoalLine(
   goals: Goal[],
   exerciseId: string,
   sets: LoggedSet[],
   date: string,
+  chasing: readonly string[] = [],
 ): ExerciseGoalLine | null {
   let reached: ExerciseGoalLine | null = null;
   let closest: ExerciseGoalLine | null = null;
@@ -267,7 +270,7 @@ export function exerciseGoalLine(
       logBest == null ? goal.currentValue : Math.max(goal.currentValue ?? 0, logBest);
     const { pct, achieved } = goalProgress({ ...goal, currentValue }, date);
 
-    if (logBest != null && logBest >= goal.targetValue) {
+    if (logBest != null && logBest >= goal.targetValue && chasing.includes(goal.id)) {
       reached ??= { goal, pct, reached: true };
     } else if (!achieved && (!closest || pct > closest.pct)) {
       closest = { goal, pct, reached: false };

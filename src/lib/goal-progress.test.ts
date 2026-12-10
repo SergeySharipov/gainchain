@@ -260,18 +260,34 @@ describe("exerciseGoalLine", () => {
     });
   });
 
-  it("marks a goal a set in this log reaches", () => {
+  it("marks a goal the user was chasing when a set in this log reaches it", () => {
     const goal = exerciseGoal({ currentValue: 180 });
-    expect(exerciseGoalLine([goal], "ex1", [set(205, 3)], TODAY)).toEqual({
+    expect(exerciseGoalLine([goal], "ex1", [set(205, 3)], TODAY, ["g1"])).toEqual({
       goal,
       pct: 100,
       reached: true,
     });
   });
 
-  it("hides a goal reached on an earlier day", () => {
-    const goal = exerciseGoal({ currentValue: 210 });
+  it("stays marked once the goals refetch with this log's best", () => {
+    const goal = exerciseGoal({ currentValue: 205 });
+    expect(exerciseGoalLine([goal], "ex1", [set(205, 3)], TODAY, ["g1"])?.reached).toBe(true);
+  });
+
+  it("hides a goal reached on an earlier day, even when this log beats it again", () => {
+    const goal = exerciseGoal({ targetValue: 150, currentValue: 170 });
     expect(exerciseGoalLine([goal], "ex1", [set(150, 5)], TODAY)).toBeNull();
+    expect(exerciseGoalLine([goal], "ex1", [set(180, 5)], TODAY)).toBeNull();
+  });
+
+  it("shows the goal still being chased over one reached on an earlier day", () => {
+    const old = exerciseGoal({ id: "old", targetValue: 150, currentValue: 170 });
+    const next = exerciseGoal({ id: "next", currentValue: 170 });
+    expect(exerciseGoalLine([old, next], "ex1", [set(180, 5)], TODAY)).toEqual({
+      goal: next,
+      pct: 90,
+      reached: false,
+    });
   });
 
   it("picks the unfinished goal closest to done", () => {
@@ -284,6 +300,6 @@ describe("exerciseGoalLine", () => {
   it("puts a goal reached in this log ahead of unfinished ones", () => {
     const near = exerciseGoal({ id: "near", targetValue: 300, currentValue: 290 });
     const hit = exerciseGoal({ id: "hit", metric: "REPS", targetValue: 5, currentValue: 4 });
-    expect(exerciseGoalLine([near, hit], "ex1", [set(100, 5)], TODAY)?.goal.id).toBe("hit");
+    expect(exerciseGoalLine([near, hit], "ex1", [set(100, 5)], TODAY, ["hit"])?.goal.id).toBe("hit");
   });
 });
