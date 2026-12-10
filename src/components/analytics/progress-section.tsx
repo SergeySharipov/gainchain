@@ -12,8 +12,9 @@ import {
   type ProgressPeriod,
   type ProgressTotals,
 } from "@/hooks/use-analytics";
-import { STREAK } from "@/constants";
+import { useProfile } from "@/hooks/use-profile";
 import { formatDateOnly } from "@/lib/date";
+import { isWeeklyTarget } from "@/lib/habit";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { MuscleGroup } from "@/types";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,11 @@ function trendClass(diff: number) {
 
 function signed(value: number) {
   return `${value > 0 ? "+" : ""}${value}`;
+}
+
+/** A change vs the previous period, in words a glance can read. */
+function versus(diff: number) {
+  return diff === 0 ? "same as before" : `${signed(diff)} vs before`;
 }
 
 function Tile({
@@ -69,45 +75,52 @@ function Totals({
   previous: ProgressTotals;
   weeks: number;
 }) {
-  const perWeek = (t: ProgressTotals) => Math.round((t.gymDays / weeks) * 10) / 10;
-  const weekDiff = Math.round((perWeek(current) - perWeek(previous)) * 10) / 10;
   const hasPrevious = previous.gymDays > 0;
+  const workoutDiff = current.gymDays - previous.gymDays;
+  const prDiff = current.prs - previous.prs;
 
   return (
-    <div className="grid grid-cols-2 gap-2">
-      <Tile
-        label="Sessions / week"
-        value={perWeek(current).toFixed(1)}
-        delta={hasPrevious ? signed(weekDiff) : null}
-        diff={weekDiff}
-      />
-      <Tile
-        label="PRs"
-        value={String(current.prs)}
-        delta={hasPrevious ? signed(current.prs - previous.prs) : null}
-        diff={current.prs - previous.prs}
-      />
+    <div className="space-y-1.5">
+      <div className="grid grid-cols-2 gap-2">
+        <Tile
+          label="Workouts"
+          value={String(current.gymDays)}
+          delta={hasPrevious ? versus(workoutDiff) : null}
+          diff={workoutDiff}
+        />
+        <Tile
+          label="PRs"
+          value={String(current.prs)}
+          delta={hasPrevious ? versus(prDiff) : null}
+          diff={prDiff}
+        />
+      </div>
+      <div className="text-[10px] text-muted-foreground text-right">
+        Last {weeks} weeks vs the {weeks} before
+      </div>
     </div>
   );
 }
 
-function WeeklyBars({ counts, start }: { counts: number[]; start: string }) {
-  const goal = STREAK.WEEKLY_GOAL;
-  const max = Math.max(goal + 1, ...counts);
+/**
+ * Workouts in each week of the period. With a weekly goal set in Profile, a
+ * dashed line marks it and the weeks that reached it are drawn solid.
+ */
+function WeeklyBars({ counts, start, goal }: { counts: number[]; start: string; goal: number | null }) {
+  const max = Math.max((goal ?? 0) + 1, 1, ...counts);
   const width = 300;
   const height = 64;
   const slot = width / counts.length;
   const gap = Math.min(4, slot * 0.25);
-  const goalY = height - (goal / max) * height;
-  const weeksAtGoal = counts.filter((c) => c >= goal).length;
+  const average = Math.round((counts.reduce((a, c) => a + c, 0) / counts.length) * 10) / 10;
+  const weeksAtGoal = goal == null ? 0 : counts.filter((c) => c >= goal).length;
 
   return (
     <div className="glass rounded-xl p-3 space-y-2">
       <div className="flex items-baseline justify-between text-xs">
-        <span className="text-muted-foreground">Sessions per week</span>
+        <span className="text-muted-foreground">Workouts per week</span>
         <span className="text-muted-foreground">
-          <span className="font-mono text-foreground">{weeksAtGoal}</span>/{counts.length} weeks
-          at {goal}+
+          avg <span className="font-mono text-foreground">{average}</span>
         </span>
       </div>
       <svg
@@ -115,7 +128,11 @@ function WeeklyBars({ counts, start }: { counts: number[]; start: string }) {
         preserveAspectRatio="none"
         className="block w-full h-16"
         role="img"
-        aria-label={`Sessions per week over the last ${counts.length} weeks: ${weeksAtGoal} weeks met the goal of ${goal}`}
+        aria-label={
+          goal == null
+            ? `Workouts per week over the last ${counts.length} weeks, ${average} on average`
+            : `Workouts per week over the last ${counts.length} weeks: ${weeksAtGoal} reached the goal of ${goal}`
+        }
       >
         {counts.map((count, i) => {
           const barHeight = (count / max) * height;
@@ -128,24 +145,32 @@ function WeeklyBars({ counts, start }: { counts: number[]; start: string }) {
               height={barHeight}
               rx={Math.min(2, (slot - gap) / 2)}
               fill="var(--color-cyan)"
-              fillOpacity={count >= goal ? 1 : 0.35}
+              fillOpacity={goal == null || count >= goal ? 1 : 0.35}
             />
           );
         })}
-        <line
-          x1={0}
-          x2={width}
-          y1={goalY}
-          y2={goalY}
-          stroke="var(--muted-foreground)"
-          strokeDasharray="4 4"
-          vectorEffect="non-scaling-stroke"
-        />
+        {goal != null && (
+          <line
+            x1={0}
+            x2={width}
+            y1={height - (goal / max) * height}
+            y2={height - (goal / max) * height}
+            stroke="var(--muted-foreground)"
+            strokeDasharray="4 4"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
       </svg>
       <div className="flex justify-between text-[10px] text-muted-foreground font-mono">
         <span>{formatDateOnly(start, { month: "short", day: "numeric" })}</span>
         <span>this week</span>
       </div>
+      {goal != null && (
+        <div className="text-xs text-muted-foreground">
+          Goal of {goal}×/week reached in{" "}
+          <span className="font-mono text-foreground">{weeksAtGoal}</span> of {counts.length} weeks
+        </div>
+      )}
     </div>
   );
 }
@@ -330,6 +355,9 @@ export function ProgressSection() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const { data, isLoading, isPlaceholderData } = useProgress(period);
   const { data: recency } = useMuscleRecency();
+  const { data: profile } = useProfile();
+  const savedGoal = profile?.settings?.weeklyTarget;
+  const weeklyGoal = isWeeklyTarget(savedGoal) ? savedGoal : null;
   // A "vs last time" trend reaches before the period, so show its whole history.
   const sheetPeriod: ExerciseStatsPeriod =
     selected && selected.daysInPeriod < 2
@@ -378,12 +406,8 @@ export function ProgressSection() {
         </div>
       ) : (
         <div className={cn("space-y-3 transition-opacity", isPlaceholderData && "opacity-60")}>
-          <div className="space-y-1.5">
-            <Totals current={data.current} previous={data.previous} weeks={data.weeks} />
-            <div className="text-[10px] text-muted-foreground text-right">
-              Last {data.weeks} weeks vs the {data.weeks} before
-            </div>
-          </div>
+          <Totals current={data.current} previous={data.previous} weeks={data.weeks} />
+          <WeeklyBars counts={data.weeklyGymDays} start={data.start} goal={weeklyGoal} />
 
           <div className="space-y-2">
             <div className="flex items-baseline justify-between">
@@ -399,8 +423,6 @@ export function ProgressSection() {
               onShowLonger={period === "1y" ? undefined : () => setPeriod("1y")}
             />
           </div>
-
-          <WeeklyBars counts={data.weeklyGymDays} start={data.start} />
 
           {(data.muscleSets.length > 0 || (recency?.length ?? 0) > 0) && (
             <div className="space-y-2">
