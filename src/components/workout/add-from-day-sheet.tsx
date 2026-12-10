@@ -160,9 +160,20 @@ export function AddFromDaySheet({
 }) {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
+  // Owned here (not inside CalendarGrid) because the grid unmounts while a day
+  // is being inspected; going back must land on the month that was being browsed.
+  const [month, setMonth] = useState(() => new Date().getMonth() + 1);
+  const [year, setYear] = useState(() => new Date().getFullYear());
+
+  const resetView = () => {
+    const now = new Date();
+    setSelectedDate(null);
+    setMonth(now.getMonth() + 1);
+    setYear(now.getFullYear());
+  };
 
   const handleOpenChange = (next: boolean) => {
-    if (!next) setSelectedDate(null);
+    if (!next) resetView();
     onOpenChange(next);
   };
 
@@ -171,7 +182,7 @@ export function AddFromDaySheet({
     try {
       await onAddExercises(exerciseIds);
       onOpenChange(false);
-      setSelectedDate(null);
+      resetView();
     } catch {
       // Keep the sheet open; the mutation cache shows the error toast.
     } finally {
@@ -193,7 +204,13 @@ export function AddFromDaySheet({
 
         <div className="px-2 pb-4 flex flex-col" style={{ height: "calc(100% - 4rem)" }}>
           {!selectedDate ? (
-            <CalendarGrid onSelectDate={setSelectedDate} />
+            <CalendarGrid
+              onSelectDate={setSelectedDate}
+              month={month}
+              year={year}
+              onMonthChange={setMonth}
+              onYearChange={setYear}
+            />
           ) : (
             <ExerciseSelector
               date={selectedDate}
