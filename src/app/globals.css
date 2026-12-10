@@ -117,6 +117,8 @@
   }
   html {
     @apply font-sans;
+    color-scheme: dark;
+    background-color: var(--background);
   }
 }
 
