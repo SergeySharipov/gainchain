@@ -3,34 +3,26 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { generateTextWithFallback } from "@/lib/ai-generate";
-import { localDateString, utcDateString } from "@/lib/date";
+import { localDateString, parseDateOnlyUTC, utcDateString } from "@/lib/date";
+import { gymDayWhere } from "@/lib/gym-day";
+import { buildFeedbackPrompt } from "./prompt";
 
-const SYSTEM_PROMPT = `You are GainChain AI Coach — a knowledgeable, neuroscience-informed fitness analyst.
+// Sessions fed to the recency and progression summaries; the newest few are also shown set by set.
+const HISTORY_SESSIONS = 12;
+const FREQUENCY_WINDOW_DAYS = 28;
 
-You will receive:
-- Today's workout (may be empty)
-- The user's last 6 recorded workouts with exercises, sets, weights, reps, and dates
-- The user's body measurements (last 5 entries per category) with dates
-
-Your job: give personalised, actionable feedback covering these four areas (use these exact bold headers):
-
-**Today's Plan** — If today's workout is empty, recommend what muscle groups / exercises to train based on recency in the workout history (what's been neglected, what might be overdue). If today already has exercises, briefly comment on the selection.
-
-**Progress Check** — Analyse body measurements. Note trends (what's growing, shrinking, stable). Flag any categories last recorded more than 2 weeks ago as stale — note the last date. Highlight positive changes with specifics.
-
-**Training Patterns** — Assess workout frequency, muscle group balance (any consistently skipped?), and progressive overload (are weights / reps increasing across sessions?). Call out what's going well and what to improve.
-
-**Actionable Tips** — 2-3 concrete, specific things to do differently in the next 1-2 weeks.
-
-Rules:
-- Use actual numbers from the data, don't be vague
-- Be direct and honest, not just encouraging
-- Total response: 180-260 words
-- Use markdown: bold headers, bullet points for tips`;
-
-function formatDate(d: Date): string {
-  return utcDateString(d);
-}
+const logInclude = (completedOnly: boolean) =>
+  ({
+    where: completedOnly ? { sets: { some: { completed: true } } } : undefined,
+    include: {
+      exercise: true,
+      sets: {
+        where: completedOnly ? { completed: true } : undefined,
+        orderBy: { setNumber: "asc" },
+      },
+    },
+    orderBy: { order: "asc" },
+  }) satisfies Prisma.WorkoutSession$exerciseLogsArgs;
 
 function isMissingTableError(err: unknown): boolean {
   return err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2021";
@@ -81,100 +73,59 @@ export async function POST() {
     );
   }
 
-  // Fetch last 7 sessions (may include today)
-  const recentSessions = await prisma.workoutSession.findMany({
-    where: { userId: userId! },
-    orderBy: { date: "desc" },
-    take: 7,
-    include: {
-      exerciseLogs: {
-        include: {
-          exercise: true,
-          sets: { orderBy: { setNumber: "asc" } },
-        },
-        orderBy: { order: "asc" },
+  const today = localDateString();
+  const todayDate = parseDateOnlyUTC(today);
+  const windowStart = new Date(todayDate);
+  windowStart.setUTCDate(windowStart.getUTCDate() - FREQUENCY_WINDOW_DAYS);
+
+  const [todaySession, history, gymDays, categories, measurements] = await Promise.all([
+    prisma.workoutSession.findFirst({
+      where: { userId: userId!, date: todayDate },
+      include: { exerciseLogs: logInclude(false) },
+    }),
+    // Sessions opened but never trained would read as missed days, so only
+    // sessions with a completed set count as history.
+    prisma.workoutSession.findMany({
+      where: {
+        userId: userId!,
+        date: { lt: todayDate },
+        exerciseLogs: { some: { sets: { some: { completed: true } } } },
       },
-    },
+      orderBy: { date: "desc" },
+      take: HISTORY_SESSIONS,
+      include: { exerciseLogs: logInclude(true) },
+    }),
+    prisma.workoutSession.findMany({
+      where: { userId: userId!, date: { gte: windowStart, lt: todayDate }, ...gymDayWhere },
+      select: { date: true },
+      orderBy: { date: "asc" },
+    }),
+    prisma.measurementCategory.findMany({
+      where: { userId: userId! },
+      orderBy: { sortOrder: "asc" },
+    }),
+    prisma.bodyMeasurement.findMany({
+      where: { userId: userId! },
+      orderBy: { date: "desc" },
+    }),
+  ]);
+
+  const prompt = buildFeedbackPrompt({
+    today,
+    todayLogs: todaySession?.exerciseLogs ?? [],
+    history: history.map((s) => ({ date: utcDateString(s.date), logs: s.exerciseLogs })),
+    gymDays: [...new Set(gymDays.map((s) => utcDateString(s.date)))],
+    frequencyWindowDays: FREQUENCY_WINDOW_DAYS,
+    measurements: categories.map((cat) => ({
+      label: cat.label,
+      entries: measurements
+        .filter((m) => m.type === cat.key)
+        .slice(0, 5)
+        .map((m) => ({ date: utcDateString(m.date), value: m.value, unit: m.unit })),
+    })),
   });
 
-  const todayStr = localDateString();
-  const todaySession = recentSessions.find((s) => formatDate(s.date) === todayStr);
-  const pastSessions = recentSessions
-    .filter((s) => formatDate(s.date) !== todayStr)
-    .slice(0, 6);
-
-  const todayBlock =
-    todaySession && todaySession.exerciseLogs.length > 0
-      ? todaySession.exerciseLogs
-          .map((log) => {
-            const sets = log.sets
-              .map((s) => `${s.weight}lb×${s.reps}`)
-              .join(", ");
-            return `- ${log.exercise.name} (${log.exercise.muscleGroup})${sets ? ": " + sets : " — no sets yet"}`;
-          })
-          .join("\n")
-      : "Empty — no exercises logged yet.";
-
-  const historyBlock =
-    pastSessions.length > 0
-      ? pastSessions
-          .map((s) => {
-            const date = formatDate(s.date);
-            if (s.exerciseLogs.length === 0) return `${date}: (no exercises)`;
-            const exercises = s.exerciseLogs
-              .map((log) => {
-                const sets = log.sets
-                  .map((st) => `${st.weight}lb×${st.reps}`)
-                  .join(", ");
-                return `  - ${log.exercise.name} (${log.exercise.muscleGroup})${sets ? ": " + sets : ""}`;
-              })
-              .join("\n");
-            return `${date}:\n${exercises}`;
-          })
-          .join("\n\n")
-      : "No prior workout history.";
-
-  // Measurements — last 5 per category
-  const categories = await prisma.measurementCategory.findMany({
-    where: { userId: userId! },
-    orderBy: { sortOrder: "asc" },
-  });
-
-  let measurementsBlock = "No body measurements recorded.";
-  if (categories.length > 0) {
-    const blocks: string[] = [];
-    for (const cat of categories) {
-      const entries = await prisma.bodyMeasurement.findMany({
-        where: { userId: userId!, type: cat.key },
-        orderBy: { date: "desc" },
-        take: 5,
-      });
-      if (entries.length > 0) {
-        const rows = entries
-          .map((e) => `  ${formatDate(e.date)}: ${e.value} ${e.unit}`)
-          .join("\n");
-        blocks.push(`${cat.label}:\n${rows}`);
-      }
-    }
-    if (blocks.length > 0) measurementsBlock = blocks.join("\n\n");
-  }
-
-  const userPrompt = `Today is ${todayStr}.
-
-## Today's Workout
-${todayBlock}
-
-## Last 6 Recorded Workouts
-${historyBlock}
-
-## Body Measurements (last 5 per category)
-${measurementsBlock}`;
-
-  const result = await generateTextWithFallback(
-    apiKey,
-    `${SYSTEM_PROMPT}\n\n${userPrompt}`,
-    1024,
-  );
+  const result = await generateTextWithFallback(apiKey, prompt, 1024);
 
   if (!result.ok) return result.response;
 
