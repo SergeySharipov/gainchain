@@ -1,17 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { utcDateString } from "@/lib/date";
+import { requestToday, utcDateString } from "@/lib/date";
 import { estimateOneRepMax } from "@/lib/strength";
 
 
 type Period = "all" | "year" | "6months" | "3months" | "30days";
 
-function getStartDate(period: Period): Date | null {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const day = now.getDate();
+function getStartDate(period: Period, today: string): Date | null {
+  const [year, monthNumber, day] = today.split("-").map(Number);
+  const month = monthNumber - 1;
   switch (period) {
     case "year":
       return new Date(Date.UTC(year - 1, month, day));
@@ -38,7 +36,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "exerciseId required" }, { status: 400 });
   }
 
-  const startDate = getStartDate(period);
+  const startDate = getStartDate(period, requestToday(request));
 
   const sets = await prisma.exerciseSet.findMany({
     where: {

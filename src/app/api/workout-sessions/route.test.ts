@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { day, getRequest, jsonRequest, signedIn, signedOut, TEST_USER_ID } from "../../../../test/route-helpers";
+import { Prisma } from "@prisma/client";
+import { day, fromLocalDate, getRequest, jsonRequest, signedIn, signedOut, TEST_USER_ID } from "../../../../test/route-helpers";
 
 const m = vi.hoisted(() => ({ requireAuth: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() }));
 vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
@@ -36,6 +37,18 @@ describe("GET /api/workout-sessions", () => {
     expect(await res.json()).toBeNull();
     expect(m.findFirst.mock.calls[0][0].where.date).toEqual(day("2026-12-09"));
   });
+
+  it("defaults to the browser's day when it sends one", async () => {
+    m.findFirst.mockResolvedValue(null);
+    await GET(fromLocalDate(getRequest(), "2026-12-08"));
+    expect(m.findFirst.mock.calls[0][0].where.date).toEqual(day("2026-12-08"));
+  });
+
+  it("rejects a malformed date with 400", async () => {
+    const res = await GET(getRequest("http://localhost/api/workout-sessions?date=2026-02-30"));
+    expect(res.status).toBe(400);
+    expect(m.findFirst).not.toHaveBeenCalled();
+  });
 });
 
 describe("POST /api/workout-sessions", () => {
@@ -66,6 +79,32 @@ describe("POST /api/workout-sessions", () => {
     m.findFirst.mockResolvedValue(null);
     m.create.mockResolvedValue({ id: "new" });
     expect((await POST(jsonRequest("not json"))).status).toBe(201);
+  });
+
+  it("rejects a malformed date with 400", async () => {
+    expect((await post({ date: "12/09/2026" })).status).toBe(400);
+    expect(m.create).not.toHaveBeenCalled();
+  });
+
+  it("uses the session another request just created for the same day", async () => {
+    const winner = { id: "s-other", attended: false };
+    m.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(winner);
+    m.create.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", { code: "P2002", clientVersion: "test" }),
+    );
+    m.update.mockResolvedValue({ ...winner, attended: true });
+
+    const res = await post({ attended: true });
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ id: "s-other", attended: true });
+    expect(m.update.mock.calls[0][0]).toMatchObject({ where: { id: "s-other" }, data: { attended: true } });
+  });
+
+  it("rethrows other create errors", async () => {
+    m.findFirst.mockResolvedValue(null);
+    m.create.mockRejectedValue(new Error("connection lost"));
+    await expect(post({})).rejects.toThrow("connection lost");
   });
 
   it("ignores a non-boolean attended value", async () => {

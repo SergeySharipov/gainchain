@@ -1,14 +1,14 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { utcWeekRange } from "@/lib/date";
+import { requestToday, utcWeekRange } from "@/lib/date";
 import { gymDayWhere } from "@/lib/gym-day";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const { start: startOfWeek, end: endOfWeek } = utcWeekRange();
+  const { start: startOfWeek, end: endOfWeek } = utcWeekRange(requestToday(req));
 
   const sessions = await prisma.workoutSession.findMany({
     where: {

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { MuscleGroup } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { localDateString, parseDateOnlyUTC, utcDateString } from "@/lib/date";
+import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
 import { estimateOneRepMax, findWeightPRs, liftTrend, type DayBest } from "@/lib/strength";
 
 // Periods are whole weeks ending today, so weekly buckets are always full
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
   const weeks = PERIOD_WEEKS[param as ProgressPeriod];
   const days = weeks * 7;
 
-  const today = parseDateOnlyUTC(localDateString());
+  const today = parseDateOnlyUTC(requestToday(req));
   const start = addDays(today, -(days - 1));
   const prevStart = addDays(start, -days);
   const end = new Date(today.getTime() + DAY_MS - 1);

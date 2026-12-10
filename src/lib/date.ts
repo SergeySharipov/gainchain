@@ -49,14 +49,38 @@ export function diffDateOnlyDays(fromDateOnly: string, toDateOnly: string): numb
   );
 }
 
-export function utcWeekRange(date: Date = new Date()): { start: Date; end: Date } {
-  const current = parseDateOnlyUTC(localDateString(date));
-  const start = new Date(current);
-  start.setUTCDate(current.getUTCDate() - date.getDay());
+/** Sunday-to-Saturday week containing the YYYY-MM-DD day, as an inclusive UTC range. */
+export function utcWeekRange(dateOnly: string = localDateString()): { start: Date; end: Date } {
+  const start = parseDateOnlyUTC(dateOnly);
+  start.setUTCDate(start.getUTCDate() - start.getUTCDay());
 
   const end = new Date(start);
   end.setUTCDate(start.getUTCDate() + 6);
   end.setUTCHours(23, 59, 59, 999);
 
   return { start, end };
+}
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Whether `value` is a real calendar day written as YYYY-MM-DD. */
+export function isDateOnly(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    DATE_ONLY.test(value) &&
+    utcDateString(parseDateOnlyUTC(value)) === value
+  );
+}
+
+/** Header the browser sends with its own local date (see apiFetch). */
+export const LOCAL_DATE_HEADER = "x-local-date";
+
+/**
+ * The user's "today" as YYYY-MM-DD. The server's clock can be on another day
+ * than the user (it runs in UTC), so this uses the date the browser sent and
+ * falls back to the server's local date only when none came.
+ */
+export function requestToday(req: Request): string {
+  const sent = req.headers.get(LOCAL_DATE_HEADER);
+  return isDateOnly(sent) ? sent : localDateString();
 }

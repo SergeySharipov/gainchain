@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { localDateString, parseDateOnlyUTC, utcDateString } from "@/lib/date";
+import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
 
 export async function GET() {
   const { error, userId } = await requireAuth();
@@ -101,7 +101,7 @@ export async function GET() {
   return NextResponse.json(results);
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
@@ -126,7 +126,7 @@ export async function POST(request: Request) {
       measurementKey: measurementKey ?? null,
       metric,
       targetValue: Number(targetValue),
-      startDate: parseDateOnlyUTC(localDateString()),
+      startDate: parseDateOnlyUTC(requestToday(request)),
       deadline: deadline ? parseDateOnlyUTC(deadline) : null,
     },
   });

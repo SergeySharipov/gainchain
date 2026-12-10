@@ -3,8 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import {
   diffDateOnlyDays,
-  localDateString,
+  isDateOnly,
   parseDateOnlyUTC,
+  requestToday,
   utcDateString,
 } from "@/lib/date";
 
@@ -18,7 +19,7 @@ export async function GET(
   const { exerciseId } = await params;
 
   const beforeParam = req.nextUrl.searchParams.get("before");
-  const referenceDate = beforeParam ?? localDateString();
+  const referenceDate = isDateOnly(beforeParam) ? beforeParam : requestToday(req);
   const cutoff = parseDateOnlyUTC(referenceDate);
 
   const log = await prisma.exerciseLog.findFirst({

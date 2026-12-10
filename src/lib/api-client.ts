@@ -1,3 +1,5 @@
+import { LOCAL_DATE_HEADER, localDateString } from "@/lib/date";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -13,8 +15,13 @@ export async function apiFetch<T>(
   options?: RequestInit
 ): Promise<T> {
   const res = await fetch(url, {
-    headers: { "Content-Type": "application/json", ...options?.headers },
     ...options,
+    headers: {
+      "Content-Type": "application/json",
+      // The server works out "today" from this, not from its own clock.
+      [LOCAL_DATE_HEADER]: localDateString(),
+      ...options?.headers,
+    },
   });
 
   if (!res.ok) {

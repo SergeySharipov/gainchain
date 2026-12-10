@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { diffDateOnlyDays, localDateString, utcDateString } from "@/lib/date";
+import { diffDateOnlyDays, requestToday, utcDateString } from "@/lib/date";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
@@ -24,7 +24,7 @@ export async function GET() {
     }
   }
 
-  const today = localDateString();
+  const today = requestToday(req);
   const result = Object.entries(lastTrainedByMuscle).map(([muscleGroup, lastDate]) => {
     const lastDateKey = utcDateString(lastDate);
     const daysSince = diffDateOnlyDays(lastDateKey, today);

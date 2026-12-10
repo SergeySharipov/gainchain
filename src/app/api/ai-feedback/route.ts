@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { generateTextWithFallback } from "@/lib/ai-generate";
-import { localDateString, parseDateOnlyUTC, utcDateString } from "@/lib/date";
+import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
 import { gymDayWhere } from "@/lib/gym-day";
 import { buildFeedbackPrompt } from "./prompt";
 
@@ -61,7 +61,7 @@ export async function GET() {
 }
 
 // POST — generate new feedback and save it
-export async function POST() {
+export async function POST(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
@@ -73,7 +73,7 @@ export async function POST() {
     );
   }
 
-  const today = localDateString();
+  const today = requestToday(req);
   const todayDate = parseDateOnlyUTC(today);
   const windowStart = new Date(todayDate);
   windowStart.setUTCDate(windowStart.getUTCDate() - FREQUENCY_WINDOW_DAYS);

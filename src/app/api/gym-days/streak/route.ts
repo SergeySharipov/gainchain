@@ -1,15 +1,15 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { STREAK } from "@/constants";
 import { gymDayWhere } from "@/lib/gym-day";
-import { parseDateOnlyUTC, utcDateString, utcWeekRange } from "@/lib/date";
+import { parseDateOnlyUTC, requestToday, utcDateString, utcWeekRange } from "@/lib/date";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const { start: startOfWeek } = utcWeekRange();
+  const { start: startOfWeek } = utcWeekRange(requestToday(req));
   const sixtyDaysAgo = new Date(startOfWeek);
   sixtyDaysAgo.setUTCDate(sixtyDaysAgo.getUTCDate() - STREAK.LOOKBACK_DAYS);
 

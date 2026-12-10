@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { day, signedIn, signedOut, TEST_USER_ID } from "../../../../../test/route-helpers";
+import { day, fromLocalDate, getRequest, signedIn, signedOut, TEST_USER_ID } from "../../../../../test/route-helpers";
 
 const { requireAuth, findMany } = vi.hoisted(() => ({ requireAuth: vi.fn(), findMany: vi.fn() }));
 vi.mock("@/lib/auth-utils", () => ({ requireAuth }));
@@ -9,7 +9,7 @@ import { GET } from "./route";
 
 // "Today" is 2026-12-09.
 const sessions = (...dates: string[]) => findMany.mockResolvedValue(dates.map((d) => ({ date: day(d) })));
-const get = async () => (await GET()).json();
+const get = async () => (await GET(getRequest())).json();
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -21,13 +21,13 @@ afterEach(() => vi.useRealTimers());
 describe("GET /api/gym-days/momentum", () => {
   it("returns the auth error and skips the query when signed out", async () => {
     requireAuth.mockResolvedValue(signedOut());
-    expect((await GET()).status).toBe(401);
+    expect((await GET(getRequest())).status).toBe(401);
     expect(findMany).not.toHaveBeenCalled();
   });
 
   it("queries only this user's gym days, oldest first", async () => {
     sessions();
-    await GET();
+    await GET(getRequest());
     const args = findMany.mock.calls[0][0];
     expect(args.where.userId).toBe(TEST_USER_ID);
     expect(args.where.OR).toBeDefined();
@@ -83,5 +83,14 @@ describe("GET /api/gym-days/momentum", () => {
     vi.setSystemTime(new Date(2026, 11, 9, 23, 45)); // already Dec 10 in UTC
     sessions("2026-12-09");
     expect((await get()).daysSinceLast).toBe(0);
+  });
+
+  it("measures days since the last session against the browser's date", async () => {
+    sessions("2026-12-09");
+    const body = await (await GET(fromLocalDate(getRequest(), "2026-12-08"))).json();
+    // Still Dec 8 for the user; the session dated Dec 9 can't be in the past.
+    expect(body.daysSinceLast).toBe(-1);
+    const later = await (await GET(fromLocalDate(getRequest(), "2026-12-12"))).json();
+    expect(later.daysSinceLast).toBe(3);
   });
 });

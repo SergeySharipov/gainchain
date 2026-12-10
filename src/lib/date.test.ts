@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   diffDateOnlyDays,
   formatDateOnly,
@@ -8,6 +8,9 @@ import {
   utcDateString,
   utcDayRange,
   utcWeekRange,
+  isDateOnly,
+  requestToday,
+  LOCAL_DATE_HEADER,
 } from "./date";
 
 // The suite runs with TZ=America/Toronto (see test/global-setup.ts), so a late
@@ -80,26 +83,69 @@ describe("diffDateOnlyDays", () => {
 describe("utcWeekRange", () => {
   it("starts the week on Sunday", () => {
     // Wednesday 2026-12-09
-    const { start, end } = utcWeekRange(new Date(2026, 11, 9, 12));
+    const { start, end } = utcWeekRange("2026-12-09");
     expect(iso(start)).toBe("2026-12-06T00:00:00.000Z");
     expect(iso(end)).toBe("2026-12-12T23:59:59.999Z");
   });
 
   it("keeps a Sunday in its own week", () => {
-    const { start } = utcWeekRange(new Date(2026, 11, 6, 0, 30));
+    const { start } = utcWeekRange("2026-12-06");
     expect(iso(start)).toBe("2026-12-06T00:00:00.000Z");
   });
 
-  it("goes by the local day even when UTC has already rolled over", () => {
-    // Sat 2026-12-12 23:00 local is Sun 2026-12-13 04:00 UTC.
-    const { start } = utcWeekRange(new Date(2026, 11, 12, 23, 0));
+  it("keeps a Saturday in its own week", () => {
+    const { start } = utcWeekRange("2026-12-12");
     expect(iso(start)).toBe("2026-12-06T00:00:00.000Z");
+  });
+
+  it("defaults to the local day even when UTC has already rolled over", () => {
+    vi.useFakeTimers();
+    // Sat 2026-12-12 23:00 local is Sun 2026-12-13 04:00 UTC.
+    vi.setSystemTime(new Date(2026, 11, 12, 23, 0));
+    try {
+      expect(iso(utcWeekRange().start)).toBe("2026-12-06T00:00:00.000Z");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("spans a month boundary", () => {
     // Wednesday 2026-12-30 -> week starts 2026-12-27, ends 2027-01-02
-    const { start, end } = utcWeekRange(new Date(2026, 11, 30, 12));
+    const { start, end } = utcWeekRange("2026-12-30");
     expect(iso(start)).toBe("2026-12-27T00:00:00.000Z");
     expect(iso(end)).toBe("2027-01-02T23:59:59.999Z");
+  });
+});
+
+describe("isDateOnly", () => {
+  it("accepts a real YYYY-MM-DD day", () => {
+    expect(isDateOnly("2026-12-09")).toBe(true);
+    expect(isDateOnly("2028-02-29")).toBe(true);
+  });
+
+  it("rejects other shapes, impossible days and non-strings", () => {
+    for (const value of ["2026-2-9", "2026-12-09T00:00", "2026-13-01", "2026-02-30", "", null, undefined, 20261209]) {
+      expect(isDateOnly(value)).toBe(false);
+    }
+  });
+});
+
+describe("requestToday", () => {
+  const request = (headers: Record<string, string> = {}) =>
+    new Request("http://localhost/api/test", { headers });
+
+  it("uses the date the browser sent", () => {
+    expect(requestToday(request({ [LOCAL_DATE_HEADER]: "2026-12-13" }))).toBe("2026-12-13");
+  });
+
+  it("falls back to the server's local date when none or a bad one is sent", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 9, 23, 30)); // Dec 10 in UTC
+    try {
+      expect(requestToday(request())).toBe("2026-12-09");
+      expect(requestToday(request({ [LOCAL_DATE_HEADER]: "yesterday" }))).toBe("2026-12-09");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

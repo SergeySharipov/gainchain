@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { utcDateString } from "@/lib/date";
+import { requestToday, utcDateString } from "@/lib/date";
 
 export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
@@ -10,8 +10,9 @@ export async function GET(req: NextRequest) {
   const monthParam = req.nextUrl.searchParams.get("month");
   const yearParam = req.nextUrl.searchParams.get("year");
 
-  const month = monthParam ? parseInt(monthParam, 10) : new Date().getMonth() + 1;
-  const year = yearParam ? parseInt(yearParam, 10) : new Date().getFullYear();
+  const [todayYear, todayMonth] = requestToday(req).split("-").map(Number);
+  const month = monthParam ? parseInt(monthParam, 10) : todayMonth;
+  const year = yearParam ? parseInt(yearParam, 10) : todayYear;
 
   if (isNaN(month) || isNaN(year) || month < 1 || month > 12 || year < 2000 || year > 2100) {
     return NextResponse.json(

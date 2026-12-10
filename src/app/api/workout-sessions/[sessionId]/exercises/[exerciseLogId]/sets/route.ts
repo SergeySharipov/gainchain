@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { retryOnUniqueViolation } from "@/lib/prisma-errors";
 
 /**
  * Verify the full ownership chain: session belongs to user,
@@ -39,36 +40,40 @@ export async function POST(
   // Restoring a deleted set: reuse its slot when still free so order is kept.
   const wantedNumber =
     Number.isInteger(setNumber) && setNumber > 0 ? setNumber : null;
-  const slotTaken =
-    wantedNumber != null &&
-    (await prisma.exerciseSet.findFirst({
-      where: { exerciseLogId, setNumber: wantedNumber },
-      select: { id: true },
-    })) != null;
   const restoredTimestamp =
     typeof timestamp === "string" && !Number.isNaN(Date.parse(timestamp))
       ? new Date(timestamp)
       : new Date();
 
-  const maxSet = await prisma.exerciseSet.findFirst({
-    where: { exerciseLogId },
-    orderBy: { setNumber: "desc" },
-    select: { setNumber: true },
-  });
+  // Two adds at once can pick the same set number; the loser retries with a fresh one.
+  const set = await retryOnUniqueViolation(async () => {
+    const slotTaken =
+      wantedNumber != null &&
+      (await prisma.exerciseSet.findFirst({
+        where: { exerciseLogId, setNumber: wantedNumber },
+        select: { id: true },
+      })) != null;
 
-  const set = await prisma.exerciseSet.create({
-    data: {
-      exerciseLogId,
-      setNumber:
-        wantedNumber != null && !slotTaken
-          ? wantedNumber
-          : (maxSet?.setNumber ?? 0) + 1,
-      weight,
-      reps,
-      difficulty: difficulty ?? null,
-      completed: !!difficulty,
-      timestamp: restoredTimestamp,
-    },
+    const maxSet = await prisma.exerciseSet.findFirst({
+      where: { exerciseLogId },
+      orderBy: { setNumber: "desc" },
+      select: { setNumber: true },
+    });
+
+    return prisma.exerciseSet.create({
+      data: {
+        exerciseLogId,
+        setNumber:
+          wantedNumber != null && !slotTaken
+            ? wantedNumber
+            : (maxSet?.setNumber ?? 0) + 1,
+        weight,
+        reps,
+        difficulty: difficulty ?? null,
+        completed: !!difficulty,
+        timestamp: restoredTimestamp,
+      },
+    });
   });
   return NextResponse.json(set, { status: 201 });
 }

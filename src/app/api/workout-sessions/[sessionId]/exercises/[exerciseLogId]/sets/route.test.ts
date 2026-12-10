@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Prisma } from "@prisma/client";
 import { jsonRequest, params, signedIn, signedOut, TEST_USER_ID } from "../../../../../../../../test/route-helpers";
 
 const m = vi.hoisted(() => ({
@@ -80,6 +81,16 @@ describe("POST", () => {
     m.setFindFirst.mockResolvedValue({ setNumber: 3 });
     await post({ weight: 1, reps: 1 });
     expect(m.setCreate.mock.calls[1][0].data.setNumber).toBe(4);
+  });
+
+  it("retries with the next free number when a concurrent add took the same one", async () => {
+    m.setFindFirst.mockResolvedValueOnce({ setNumber: 3 }).mockResolvedValueOnce({ setNumber: 4 });
+    m.setCreate.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", { code: "P2002", clientVersion: "test" }),
+    );
+    const res = await post({ weight: 1, reps: 1 });
+    expect(res.status).toBe(201);
+    expect(m.setCreate.mock.calls.map(([arg]) => arg.data.setNumber)).toEqual([4, 5]);
   });
 
   describe("restoring a deleted set", () => {

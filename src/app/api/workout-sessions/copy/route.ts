@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { localDateString, parseDateOnlyUTC } from "@/lib/date";
+import { retryOnUniqueViolation } from "@/lib/prisma-errors";
+import { parseDateOnlyUTC, requestToday } from "@/lib/date";
 
 export async function POST(req: NextRequest) {
   const { error, userId } = await requireAuth();
@@ -40,23 +41,20 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Run the entire copy inside a transaction
-  const result = await prisma.$transaction(async (tx) => {
+  // Run the entire copy inside a transaction. It appends at the next free
+  // order, so an overlapping add can collide on it; retry the whole copy.
+  const result = await retryOnUniqueViolation(() => prisma.$transaction(async (tx) => {
     // Get or create target session (today)
     let targetSessionId = toSessionId;
     if (!targetSessionId) {
-      const todayKey = localDateString();
+      const todayKey = requestToday(req);
       const targetDate = parseDateOnlyUTC(todayKey);
 
-      let session = await tx.workoutSession.findFirst({
-        where: { userId: userId!, date: targetDate },
+      const session = await tx.workoutSession.upsert({
+        where: { userId_date: { userId: userId!, date: targetDate } },
+        update: {},
+        create: { userId: userId!, date: targetDate },
       });
-
-      if (!session) {
-        session = await tx.workoutSession.create({
-          data: { userId: userId!, date: targetDate },
-        });
-      }
       targetSessionId = session.id;
     }
 
@@ -103,7 +101,7 @@ export async function POST(req: NextRequest) {
         },
       },
     });
-  });
+  }));
 
   return NextResponse.json(result);
 }

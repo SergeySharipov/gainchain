@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { retryOnUniqueViolation } from "@/lib/prisma-errors";
 
 export async function POST(
   req: NextRequest,
@@ -18,12 +19,6 @@ export async function POST(
   if (!session) {
     return NextResponse.json({ error: "Session not found" }, { status: 404 });
   }
-
-  const maxOrder = await prisma.exerciseLog.findFirst({
-    where: { sessionId },
-    orderBy: { order: "desc" },
-    select: { order: true },
-  });
 
   const latestLogWithSets = await prisma.exerciseLog.findFirst({
     where: {
@@ -46,7 +41,14 @@ export async function POST(
 
   const templateSets = latestLogWithSets?.sets ?? [];
 
-  const exerciseLog = await prisma.$transaction(async (tx) => {
+  // Two adds at once can pick the same next order; the loser retries with a fresh one.
+  const exerciseLog = await retryOnUniqueViolation(() => prisma.$transaction(async (tx) => {
+    const maxOrder = await tx.exerciseLog.findFirst({
+      where: { sessionId },
+      orderBy: { order: "desc" },
+      select: { order: true },
+    });
+
     const createdExerciseLog = await tx.exerciseLog.create({
       data: {
         sessionId,
@@ -76,7 +78,7 @@ export async function POST(
         sets: { orderBy: { setNumber: "asc" } },
       },
     });
-  });
+  }));
 
   return NextResponse.json(exerciseLog, { status: 201 });
 }
@@ -116,7 +118,8 @@ export async function PATCH(
     );
   }
 
-  await prisma.$transaction(async (tx) => {
+  // An overlapping reorder or add can collide on an order value; retry it.
+  await retryOnUniqueViolation(() => prisma.$transaction(async (tx) => {
     // First set all to negative temp values to avoid unique constraint conflicts
     for (let i = 0; i < orderedIds.length; i++) {
       await tx.exerciseLog.update({
@@ -131,7 +134,7 @@ export async function PATCH(
         data: { order: i },
       });
     }
-  });
+  }));
 
   return NextResponse.json({ success: true });
 }

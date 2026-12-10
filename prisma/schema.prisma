@@ -98,7 +98,7 @@ model WorkoutSession {
   exerciseLogs ExerciseLog[]
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId, date])
+  @@unique([userId, date])
 }
 
 model ExerciseLog {

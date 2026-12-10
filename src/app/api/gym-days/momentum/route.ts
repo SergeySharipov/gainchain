@@ -1,17 +1,17 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { gymDayWhere } from "@/lib/gym-day";
 import {
   diffDateOnlyDays,
-  localDateString,
+  requestToday,
   utcDateString,
 } from "@/lib/date";
 
 // How many recent gaps define the user's current training rhythm.
 const RECENT_GAPS = 10;
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
@@ -22,7 +22,7 @@ export async function GET() {
   });
 
   const gymDayDates = allSessions.map((s) => utcDateString(s.date));
-  const todayKey = localDateString();
+  const todayKey = requestToday(req);
 
   // Median of the most recent gaps between distinct gym days, so an old layoff
   // or one long break doesn't skew the user's current rhythm.
