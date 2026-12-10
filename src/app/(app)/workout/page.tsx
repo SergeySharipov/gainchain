@@ -41,7 +41,9 @@ import { AddFromDaySheet } from "@/components/workout/add-from-day-sheet";
 import { AiGenerateSheet } from "@/components/workout/ai-generate-sheet";
 import { AiAutoPlanSheet } from "@/components/workout/ai-auto-plan-sheet";
 import { AiFeedbackSheet } from "@/components/workout/ai-feedback-sheet";
+import { TodayPanel } from "@/components/workout/today-panel";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -397,38 +399,52 @@ function WorkoutPageContent() {
       >
         {(!session || session.exerciseLogs.length === 0) &&
         pendingExerciseIds.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="text-4xl mb-4">🏋️</div>
-            <h2 className="text-lg font-semibold mb-1">No exercises yet</h2>
-            <p className="text-sm text-muted-foreground mb-6">
-              Tap + to start your workout
-            </p>
-            <button
-              onClick={() => setPickerOpen(true)}
-              className="px-6 py-2 rounded-full bg-cyan text-navy font-semibold text-sm"
-            >
-              Add First Exercise
-            </button>
-            {session?.attended ? (
-              <p className="mt-4 text-sm text-cyan">
-                ✓ Gym day recorded{" "}
-                <button
-                  onClick={() => setAttended.mutate({ date: attendedDate, attended: false })}
-                  disabled={setAttended.isPending}
-                  className="ml-1 underline text-muted-foreground"
-                >
-                  Undo
-                </button>
-              </p>
-            ) : (
-              <button
-                onClick={() => setAttended.mutate({ date: attendedDate, attended: true })}
-                disabled={setAttended.isPending}
-                className="mt-3 px-6 py-2 rounded-full border border-cyan text-cyan font-semibold text-sm"
-              >
-                I went to the gym
-              </button>
+          <div>
+            {isToday && (
+              <TodayPanel today={attendedDate} onRepeat={handleAddMultipleExercises} />
             )}
+            <div
+              className={cn(
+                "flex flex-col items-center justify-center text-center",
+                isToday ? "py-6" : "py-20",
+              )}
+            >
+              {!isToday && (
+                <>
+                  <div className="text-4xl mb-4">🏋️</div>
+                  <h2 className="text-lg font-semibold mb-1">No exercises yet</h2>
+                  <p className="text-sm text-muted-foreground mb-6">
+                    Tap + to start your workout
+                  </p>
+                </>
+              )}
+              <button
+                onClick={() => setPickerOpen(true)}
+                className="px-6 py-2 rounded-full bg-cyan text-navy font-semibold text-sm"
+              >
+                {isToday ? "Start with an exercise" : "Add First Exercise"}
+              </button>
+              {session?.attended ? (
+                <p className="mt-4 text-sm text-cyan">
+                  ✓ Gym day recorded{" "}
+                  <button
+                    onClick={() => setAttended.mutate({ date: attendedDate, attended: false })}
+                    disabled={setAttended.isPending}
+                    className="ml-1 underline text-muted-foreground"
+                  >
+                    Undo
+                  </button>
+                </p>
+              ) : (
+                <button
+                  onClick={() => setAttended.mutate({ date: attendedDate, attended: true })}
+                  disabled={setAttended.isPending}
+                  className="mt-3 px-6 py-2 rounded-full border border-cyan text-cyan font-semibold text-sm"
+                >
+                  I went to the gym
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <DndContext
