@@ -157,7 +157,10 @@ export function CalendarGrid({
 
           return (
             <button
-              key={day}
+              // Keyed by full date, not day number: with key={day} the same DOM
+              // button is reused across months and transition-colors animates
+              // the old month's highlight (e.g. the 10th) fading out.
+              key={dateStr}
               onClick={() => onSelectDate(dateStr)}
               className={cn(
                 "min-h-[43px] flex flex-col items-center py-2 rounded-lg transition-colors relative",
