@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronRight, ListPlus, Trophy, Zap } from "lucide-react";
-import { WeekTracker } from "@/components/streak/week-tracker";
+import { ChevronRight, ListPlus, Trophy } from "lucide-react";
+import { HabitCard } from "@/components/streak/habit-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGoals } from "@/hooks/use-goals";
@@ -12,62 +12,12 @@ import { useMomentum } from "@/hooks/use-streak";
 import { formatDateOnly } from "@/lib/date";
 import { goalName, withUnit } from "@/lib/goal-progress";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
-import { closestGoal, momentumOf, weekGymDays, type Momentum } from "@/lib/today";
-
-function daysLabel(days: number) {
-  return days === 1 ? "yesterday" : `${days} days ago`;
-}
-
-function MomentumLine({ momentum }: { momentum: Momentum }) {
-  if (momentum.kind === "first") {
-    return (
-      <div>
-        <h2 className="text-lg font-semibold">Your first workout starts here</h2>
-        <p className="text-sm text-muted-foreground">
-          Log a few sets and your progress shows up from day one.
-        </p>
-      </div>
-    );
-  }
-  if (momentum.kind === "trained-today") {
-    return (
-      <div>
-        <h2 className="text-lg font-semibold">Gym day recorded</h2>
-        <p className="text-sm text-muted-foreground">
-          Add what you did to track your progress.
-        </p>
-      </div>
-    );
-  }
-  return (
-    <div className="space-y-2">
-      <div>
-        <h2 className="text-lg font-semibold">
-          Last workout {daysLabel(momentum.days)}
-        </h2>
-        {momentum.typicalGapDays != null && !momentum.due && (
-          <p className="text-sm text-muted-foreground">
-            You usually train every {momentum.typicalGapDays}{" "}
-            {momentum.typicalGapDays === 1 ? "day" : "days"}.
-          </p>
-        )}
-      </div>
-      {momentum.due && (
-        <div className="flex items-center gap-2 rounded-lg border border-amber-400/20 bg-amber-400/5 px-3 py-2 text-xs text-amber-400">
-          <Zap className="h-3.5 w-3.5 shrink-0" />
-          <span>
-            You usually train every {momentum.typicalGapDays}{" "}
-            {momentum.typicalGapDays === 1 ? "day" : "days"}. Today&apos;s a good day.
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
+import { closestGoal } from "@/lib/today";
 
 /**
- * What an empty today shows instead of a blank page: how the user's week is
- * going, the past workout whose muscles are most overdue, to add in one tap, and the goal they're closest to.
+ * What an empty today shows instead of a blank page: how the user's training
+ * habit is going, the past workout whose muscles are most overdue (added in one
+ * tap), and the goal they're closest to.
  */
 export function TodayPanel({
   today,
@@ -82,8 +32,6 @@ export function TodayPanel({
   const [adding, setAdding] = useState(false);
 
   const momentum = momentumQuery.data;
-  const week = weekGymDays(momentum?.gymDayDates ?? [], today);
-  const weekCount = week.filter(Boolean).length;
   const goal = goals ? closestGoal(goals, today) : null;
 
   const handleAdd = async () => {
@@ -104,17 +52,12 @@ export function TodayPanel({
       {momentumQuery.isPending ? (
         <Skeleton className="h-44 w-full rounded-xl bg-white/[0.05]" />
       ) : momentum ? (
-        <section className="glass space-y-4 rounded-xl p-4">
-          <MomentumLine momentum={momentumOf(momentum.daysSinceLast, momentum.typicalGapDays)} />
-          <div className="space-y-2">
-            <WeekTracker weekDays={week} />
-            <p className="text-center text-xs text-muted-foreground">
-              {weekCount === 0
-                ? "No workouts yet this week"
-                : `${weekCount} ${weekCount === 1 ? "workout" : "workouts"} this week`}
-            </p>
-          </div>
-        </section>
+        <HabitCard
+          today={today}
+          gymDayDates={momentum.gymDayDates}
+          daysSinceLast={momentum.daysSinceLast}
+          typicalGapDays={momentum.typicalGapDays}
+        />
       ) : null}
 
       {next && next.exercises.length > 0 && (

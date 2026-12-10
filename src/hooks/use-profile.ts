@@ -16,7 +16,7 @@ export type UserProfile = {
   image: string | null;
   dateOfBirth: string | null;
   heightCm: number | null;
-  settings: { showAICoach?: boolean };
+  settings: { showAICoach?: boolean; weeklyTarget?: number };
   createdAt: string;
 };
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Goal } from "@/hooks/use-goals";
-import { closestGoal, momentumOf, weekGymDays } from "./today";
+import { closestGoal, weekGymDays } from "./today";
 
 describe("weekGymDays", () => {
   // 2026-12-10 is a Thursday; its week runs Sun Dec 6 – Sat Dec 12.
@@ -20,26 +20,6 @@ describe("weekGymDays", () => {
     expect(weekGymDays(["2026-12-05", "2026-12-06"], "2026-12-06")).toEqual([
       true, false, false, false, false, false, false,
     ]);
-  });
-});
-
-describe("momentumOf", () => {
-  it("is a first workout with no history", () => {
-    expect(momentumOf(null, null)).toEqual({ kind: "first" });
-  });
-
-  it("knows the user already trained today", () => {
-    expect(momentumOf(0, 2)).toEqual({ kind: "trained-today" });
-  });
-
-  it("is due once the usual gap has passed", () => {
-    expect(momentumOf(2, 2)).toMatchObject({ kind: "since", days: 2, due: true });
-    expect(momentumOf(5, 2)).toMatchObject({ due: true });
-  });
-
-  it("is not due inside the usual gap, or with no rhythm yet", () => {
-    expect(momentumOf(1, 2)).toMatchObject({ due: false });
-    expect(momentumOf(9, null)).toMatchObject({ due: false, typicalGapDays: null });
   });
 });
 

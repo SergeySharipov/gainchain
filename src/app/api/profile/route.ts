@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isWeeklyTarget } from "@/lib/habit";
 import { requireAuth } from "@/lib/auth-utils";
 
 export async function GET() {
@@ -94,6 +95,12 @@ export async function PATCH(req: NextRequest) {
     if (typeof body.settings !== "object" || body.settings === null) {
       return NextResponse.json(
         { error: "settings must be a JSON object" },
+        { status: 400 }
+      );
+    }
+    if ("weeklyTarget" in body.settings && !isWeeklyTarget(body.settings.weeklyTarget)) {
+      return NextResponse.json(
+        { error: "weeklyTarget must be a whole number of days from 1 to 7" },
         { status: 400 }
       );
     }

@@ -4,8 +4,9 @@ import { cn } from "@/lib/utils";
 
 const DAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
 
-export function WeekTracker({ weekDays }: { weekDays: boolean[] }) {
-  const today = new Date().getDay();
+/** Sunday-to-Saturday checks; `todayIndex` (0 = Sunday) gets the ring when not yet logged. */
+export function WeekTracker({ weekDays, todayIndex }: { weekDays: boolean[]; todayIndex: number }) {
+  const today = todayIndex;
 
   return (
     <div className="flex justify-between px-4">
