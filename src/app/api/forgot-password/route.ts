@@ -2,20 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { sendPasswordResetEmail } from "@/lib/email";
+import { normalizeEmail } from "@/lib/normalize-email";
 import { TIMINGS } from "@/constants";
 
 export async function POST(req: NextRequest) {
   try {
     const { email } = await req.json();
 
-    if (!email) {
+    if (typeof email !== "string" || !email.trim()) {
       return NextResponse.json(
         { error: "Email is required." },
         { status: 400 },
       );
     }
 
-    const user = await prisma.user.findUnique({ where: { email } });
+    const user = await prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
 
     // Always return success to avoid email enumeration
     if (!user) {
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest) {
     // A send failure only happens for registered emails, so reporting it would
     // reveal which emails have accounts. Log it and answer as for any email.
     try {
-      await sendPasswordResetEmail(email, resetUrl);
+      await sendPasswordResetEmail(user.email, resetUrl);
     } catch (err) {
       console.error("[forgot-password] failed to send reset email", err);
     }

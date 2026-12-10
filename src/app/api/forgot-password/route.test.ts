@@ -30,9 +30,18 @@ beforeEach(() => {
 });
 
 describe("POST /api/forgot-password", () => {
-  it("requires an email", async () => {
-    expect(await respond({})).toEqual({ status: 400, body: { error: "Email is required." } });
-    expect(m.findUnique).not.toHaveBeenCalled();
+  it.each([[{}], [{ email: "   " }], [{ email: ["sam@example.com"] }]])(
+    "requires an email string: %j",
+    async (body) => {
+      expect(await respond(body)).toEqual({ status: 400, body: { error: "Email is required." } });
+      expect(m.findUnique).not.toHaveBeenCalled();
+    },
+  );
+
+  it("finds the account whatever case and spacing the email is typed with", async () => {
+    await respond({ email: "  Sam@Example.com " });
+    expect(m.findUnique).toHaveBeenCalledWith({ where: { email: "sam@example.com" } });
+    expect(m.sendPasswordResetEmail.mock.calls[0][0]).toBe("sam@example.com");
   });
 
   it("replaces the user's old tokens with a fresh one and emails the link", async () => {
