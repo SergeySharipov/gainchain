@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { MuscleGroup } from "@prisma/client";
 import {
   buildFeedbackPrompt,
+  goalPace,
+  liftTrend,
   topSet,
   type FeedbackGoal,
   type FeedbackInput,
@@ -67,7 +69,7 @@ describe("buildFeedbackPrompt", () => {
       }),
     );
     const progression = section(prompt, "Exercise Progression");
-    expect(progression).toContain("- Seated Cable Row: 2026-11-24 100lb×12 | 2026-11-10 95lb×10\n");
+    expect(progression).toContain("- Seated Cable Row: 2026-11-24 100lb×12 | 2026-11-10 95lb×10 (up from last time)\n");
     expect(progression).toContain("- Curl: 2026-11-03 25lb×10 (only one session, no comparison)");
   });
 
@@ -95,18 +97,56 @@ describe("buildFeedbackPrompt", () => {
     expect(block).not.toContain("Neck");
   });
 
-  it("marks warm-ups and planned exercises today", () => {
+  it("leads the progression with today's top set and skips warm-ups and planned sets", () => {
     const prompt = buildFeedbackPrompt(
       input({
         todayLogs: [
           log("row", "Row", "BACK", [set(60, 10, { difficulty: "WARMUP" }), set(100, 10)]),
           log("curl", "Curl", "BICEPS", [set(25, 10, { completed: false })]),
         ],
+        history: [{ date: "2026-11-24", logs: [log("row", "Row", "BACK", [set(100, 10)])] }],
       }),
     );
-    const today = section(prompt, "Today's Workout");
-    expect(today).toContain("- Row (Back): 60lb×10 (warm-up), 100lb×10");
-    expect(today).toContain("- Curl (Biceps): planned, no sets done yet");
+    const progression = section(prompt, "Exercise Progression");
+    expect(progression).toContain(
+      "- Row: 2026-12-10 (today) 100lb×10 | 2026-11-24 100lb×10 (same top set 2 sessions running)",
+    );
+    expect(prompt).not.toContain("Curl");
+  });
+
+  it("shows three top sets but counts a same-top-set run across all of them", () => {
+    const sessions = ["2026-12-08", "2026-12-04", "2026-12-01", "2026-11-27"].map((date) => ({
+      date,
+      logs: [log("row", "Row", "BACK", [set(100, 10)])],
+    }));
+    const progression = section(buildFeedbackPrompt(input({ history: sessions })), "Exercise Progression");
+    expect(progression).toContain(
+      "- Row: 2026-12-08 100lb×10 | 2026-12-04 100lb×10 | 2026-12-01 100lb×10 (same top set 4 sessions running)",
+    );
+  });
+});
+
+describe("liftTrend", () => {
+  it("counts heavier, or as heavy for more reps, as up", () => {
+    expect(liftTrend([set(105, 5), set(100, 8)], false)).toBe("up from last time");
+    expect(liftTrend([set(100, 9), set(100, 8)], false)).toBe("up from last time");
+  });
+
+  it("calls a lighter top set down, noting when it had more reps", () => {
+    expect(liftTrend([set(100, 7), set(100, 8)], false)).toBe("down from last time");
+    expect(liftTrend([set(95, 8), set(100, 8)], false)).toBe("down from last time");
+    expect(liftTrend([set(95, 12), set(100, 8)], false)).toBe("down from last time (lighter, more reps)");
+    expect(liftTrend([set(0, 50), set(10, 40)], true)).toBe("down from last time (lighter, longer)");
+  });
+
+  it("counts a run of the same top set from the newest", () => {
+    expect(liftTrend([set(100, 8), set(100, 8), set(100, 8), set(95, 8)], false)).toBe(
+      "same top set 3 sessions running",
+    );
+  });
+
+  it("makes no comparison from one session", () => {
+    expect(liftTrend([set(100, 8)], false)).toBe("only one session, no comparison");
   });
 });
 
@@ -116,11 +156,13 @@ const exerciseGoal = (overrides: Partial<FeedbackGoal> = {}): FeedbackGoal => ({
   targetValue: 18,
   currentValue: 12,
   startValue: null,
+  startDate: "2026-11-10",
   deadline: null,
   unit: "reps",
   exerciseName: "Pull Up",
   measurementLabel: null,
   measurementKey: null,
+  baseline: null,
   ...overrides,
 });
 
@@ -175,11 +217,13 @@ describe("goals", () => {
             targetValue: 175,
             currentValue: 180,
             startValue: 186,
+            startDate: "2026-11-10",
             deadline: null,
             unit: "lb",
             exerciseName: null,
             measurementLabel: "Weight",
             measurementKey: "weight",
+            baseline: 186,
           },
         ],
       }),
@@ -187,6 +231,16 @@ describe("goals", () => {
     const goals = section(prompt, "Goals (nearest deadline first)");
     expect(goals).toContain("(REACHED)");
     expect(goals).toContain("Weight: now 180 lb, down to 175 lb");
+  });
+
+  it("adds the pace to a goal with a deadline and a baseline", () => {
+    const prompt = buildFeedbackPrompt(
+      input({ goals: [exerciseGoal({ baseline: 10, currentValue: 12, deadline: "2026-12-31" })] }),
+    );
+    expect(section(prompt, "Goals (nearest deadline first)")).toContain(
+      "Pull Up reps: now 12 reps, target 18 reps (66% there, 6 reps to go); 3 weeks left; " +
+        "behind pace: 25% of the way from 10 reps with 58% of the time gone",
+    );
   });
 
   it("says so when there are no goals", () => {
@@ -213,5 +267,43 @@ describe("recent PRs", () => {
 describe("body measurements", () => {
   it("are left out when no measurement goal supplies any", () => {
     expect(buildFeedbackPrompt(input())).not.toContain("## Body Measurements");
+  });
+});
+
+describe("goalPace", () => {
+  // 30 days from 2026-11-10 to 2026-12-10; 2026-11-25 is halfway.
+  const paced = (overrides: Partial<FeedbackGoal> = {}) =>
+    exerciseGoal({ baseline: 10, targetValue: 18, deadline: "2026-12-10", ...overrides });
+
+  it("is on pace when the share of the way covered keeps up with the time gone", () => {
+    expect(goalPace(paced({ currentValue: 14 }), "2026-11-25")).toBe(
+      "on pace: 50% of the way from 10 reps with 50% of the time gone",
+    );
+  });
+
+  it("is behind pace when the time runs ahead", () => {
+    expect(goalPace(paced({ currentValue: 12 }), "2026-11-25")).toBe(
+      "behind pace: 25% of the way from 10 reps with 50% of the time gone",
+    );
+  });
+
+  it("works for a measurement goal heading down", () => {
+    const weight = paced({
+      type: "MEASUREMENT",
+      metric: "VALUE",
+      unit: "lb",
+      baseline: 186,
+      targetValue: 176,
+      currentValue: 184,
+    });
+    expect(goalPace(weight, "2026-11-25")).toBe("behind pace: 20% of the way from 186 lb with 50% of the time gone");
+  });
+
+  it("gives no pace without a deadline, baseline or result, on the start day or once overdue", () => {
+    expect(goalPace(paced({ deadline: null }), "2026-11-25")).toBeNull();
+    expect(goalPace(paced({ baseline: null }), "2026-11-25")).toBeNull();
+    expect(goalPace(paced({ currentValue: null }), "2026-11-25")).toBeNull();
+    expect(goalPace(paced(), "2026-11-10")).toBeNull();
+    expect(goalPace(paced(), "2026-12-11")).toBeNull();
   });
 });

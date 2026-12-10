@@ -2,7 +2,6 @@ import type { Difficulty, MuscleGroup } from "@prisma/client";
 import { diffDateOnlyDays } from "@/lib/date";
 import { deadlineLabel, goalName, goalProgress, withUnit } from "@/lib/goal-progress";
 import type { Goal } from "@/hooks/use-goals";
-import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import type { AnyPR } from "@/lib/strength";
 
 export const SYSTEM_PROMPT = `You are GainChain AI Coach, a direct, evidence-based strength coach.
@@ -15,14 +14,14 @@ Give feedback in these four sections (use these exact bold headers):
 
 **Consistency**: How this week stands against the weekly goal (done, left, days left, streak) and what the last weeks looked like ("Training frequency"). Say plainly what it takes to hit this week's goal, or that it is out of reach and the next step is to just train.
 
-**Overload**: From "Exercise progression" and "Recent PRs": name the lifts that moved up and the ones stuck at the same top set for 2+ sessions, and give each stuck lift one specific next target (one more rep, or a small weight increase).
+**Overload**: From "Exercise progression" and "Recent PRs": name the lifts marked "up", and give each lift marked "same top set" or "down" one specific next target (one more rep or a small weight increase; for a lift that went down, matching its earlier top set). Today's sets are in there, marked (today).
 
-**Goals**: One line per goal in "Goals": where it stands, what is left and the time left, nearest deadline first. Say it is on track or behind only when the numbers clearly show it. With no goals, suggest one goal tied to a lift they train.
+**Goals**: One line per goal in "Goals": where it stands, what is left and the time left, nearest deadline first. Say it is on pace or behind pace only where its line says so. With no goals, suggest one goal tied to a lift they train.
 
 **Next steps**: 1-2 concrete things for the coming days, each naming an exercise, a number or a date.
 
 Rules:
-- Progressive overload means a heavier or higher-rep top set than an EARLIER session of the same exercise. Weight rising across sets within one session is a warm-up ramp, not overload.
+- Each lift's trend in "Exercise progression" (in brackets at the end) is already worked out: use it as given, never compare sets yourself.
 - If an exercise has only one session in "Exercise progression", don't claim progress or regression for it.
 - Don't comment on muscle balance or body measurements unless a goal in "Goals" is about them.
 - Next steps must add something new, not repeat a point already made in another section.
@@ -78,17 +77,25 @@ export type FeedbackGoal = Pick<
   | "targetValue"
   | "currentValue"
   | "startValue"
+  | "startDate"
   | "deadline"
   | "unit"
   | "exerciseName"
   | "measurementLabel"
   | "measurementKey"
->;
+> & {
+  /**
+   * Where the goal started from, for its pace: the starting reading for a
+   * measurement goal, the best result before the start day for an exercise
+   * goal. Null when unknown.
+   */
+  baseline: number | null;
+};
 
 export type FeedbackInput = {
   /** YYYY-MM-DD. */
   today: string;
-  /** Today's logs, completed or planned. */
+  /** Today's logs, completed or planned; only completed working sets count. */
   todayLogs: FeedbackLog[];
   /** Past sessions with completed sets, newest first. Only completed sets. */
   history: FeedbackSession[];
@@ -106,8 +113,7 @@ export type FeedbackInput = {
 
 function formatSet(set: FeedbackSet, isTimeBased: boolean): string {
   const amount = `${set.reps ?? 0}${isTimeBased ? "s" : ""}`;
-  const base = set.weight ? `${set.weight}lb×${amount}` : isTimeBased ? amount : `${amount} reps`;
-  return set.difficulty === "WARMUP" ? `${base} (warm-up)` : base;
+  return set.weight ? `${set.weight}lb×${amount}` : isTimeBased ? amount : `${amount} reps`;
 }
 
 /** Heaviest working set, ties broken by reps; warm-ups never count. */
@@ -126,21 +132,30 @@ export function topSet(sets: FeedbackSet[]): FeedbackSet | null {
   return best;
 }
 
+const sameSet = (a: FeedbackSet, b: FeedbackSet) =>
+  (a.weight ?? 0) === (b.weight ?? 0) && (a.reps ?? 0) === (b.reps ?? 0);
+
+/**
+ * How the newest top set compares with the ones before it, newest first:
+ * heavier, or as heavy for more reps, is up.
+ */
+export function liftTrend(tops: FeedbackSet[], isTimeBased: boolean): string {
+  if (tops.length < 2) return "only one session, no comparison";
+  const [now, last] = tops;
+  let run = 1;
+  while (run < tops.length && sameSet(tops[run], now)) run++;
+  if (run > 1) return `same top set ${run} sessions running`;
+
+  const weight = (now.weight ?? 0) - (last.weight ?? 0);
+  const reps = (now.reps ?? 0) - (last.reps ?? 0);
+  if (weight > 0 || (weight === 0 && reps > 0)) return "up from last time";
+  if (weight < 0 && reps > 0) return `down from last time (lighter, ${isTimeBased ? "longer" : "more reps"})`;
+  return "down from last time";
+}
+
 function daysAgo(date: string, today: string): string {
   const days = diffDateOnlyDays(date, today);
   return days === 1 ? "1 day ago" : `${days} days ago`;
-}
-
-function todayBlock(logs: FeedbackLog[]): string {
-  if (logs.length === 0) return "Empty: no exercises logged yet.";
-  return logs
-    .map(({ exercise, sets }) => {
-      const done = sets.filter((s) => s.completed);
-      const label = `- ${exercise.name} (${MUSCLE_GROUP_CONFIG[exercise.muscleGroup].label})`;
-      if (done.length === 0) return `${label}: planned, no sets done yet`;
-      return `${label}: ${done.map((s) => formatSet(s, exercise.isTimeBased)).join(", ")}`;
-    })
-    .join("\n");
 }
 
 function frequencyBlock(input: FeedbackInput): string {
@@ -159,8 +174,13 @@ function frequencyBlock(input: FeedbackInput): string {
 }
 
 function progressionBlock(input: FeedbackInput): string {
-  const byExercise = new Map<string, { name: string; isTimeBased: boolean; tops: string[] }>();
-  for (const session of input.history) {
+  const { today } = input;
+  const sessions = [{ date: today, logs: input.todayLogs }, ...input.history];
+  const byExercise = new Map<
+    string,
+    { name: string; isTimeBased: boolean; tops: { date: string; set: FeedbackSet }[] }
+  >();
+  for (const session of sessions) {
     for (const { exercise, sets } of session.logs) {
       const top = topSet(sets);
       if (!top) continue;
@@ -169,17 +189,21 @@ function progressionBlock(input: FeedbackInput): string {
         entry = { name: exercise.name, isTimeBased: exercise.isTimeBased, tops: [] };
         byExercise.set(exercise.id, entry);
       }
-      if (entry.tops.length < PROGRESSION_ENTRIES) {
-        entry.tops.push(`${session.date} ${formatSet(top, exercise.isTimeBased)}`);
-      }
+      entry.tops.push({ date: session.date, set: top });
     }
   }
   if (byExercise.size === 0) return "No working sets recorded.";
 
   return [...byExercise.values()]
-    .map(({ name, tops }) => {
-      const note = tops.length === 1 ? " (only one session, no comparison)" : "";
-      return `- ${name}: ${tops.join(" | ")}${note}`;
+    .map(({ name, isTimeBased, tops }) => {
+      const shown = tops
+        .slice(0, PROGRESSION_ENTRIES)
+        .map(({ date, set }) => `${date}${date === today ? " (today)" : ""} ${formatSet(set, isTimeBased)}`);
+      const trend = liftTrend(
+        tops.map((t) => t.set),
+        isTimeBased,
+      );
+      return `- ${name}: ${shown.join(" | ")} (${trend})`;
     })
     .join("\n");
 }
@@ -199,6 +223,24 @@ function weekBlock({ week }: FeedbackInput): string {
   return `Weekly goal: ${week.target} workouts a week. Done this week: ${week.done}. ${status}\n${streak}`;
 }
 
+/**
+ * On pace when the share of the way from the baseline to the target is at
+ * least the share of the time from the start day to the deadline. Null with
+ * no deadline, no baseline or result, or outside that time.
+ */
+export function goalPace(goal: FeedbackGoal, today: string): string | null {
+  if (!goal.deadline || goal.baseline == null || goal.currentValue == null) return null;
+  const total = diffDateOnlyDays(goal.startDate, goal.deadline);
+  const elapsed = diffDateOnlyDays(goal.startDate, today);
+  const span = goal.targetValue - goal.baseline;
+  if (total <= 0 || elapsed <= 0 || elapsed > total || span === 0) return null;
+
+  const way = Math.max(0, Math.min(100, ((goal.currentValue - goal.baseline) / span) * 100));
+  const time = (elapsed / total) * 100;
+  const verdict = way >= time ? "on pace" : "behind pace";
+  return `${verdict}: ${Math.floor(way)}% of the way from ${withUnit(goal.baseline, goal)} with ${Math.floor(time)}% of the time gone`;
+}
+
 function goalsBlock(input: FeedbackInput): string {
   if (input.goals.length === 0) return "No goals set.";
   const rows = input.goals.map((goal) => {
@@ -213,7 +255,11 @@ function goalsBlock(input: FeedbackInput): string {
       ? "REACHED"
       : `${Math.floor(progress.pct)}% there${progress.remaining != null ? `, ${withUnit(progress.remaining, goal)} to go` : ""}`;
     const time = progress.daysLeft == null ? "no deadline" : deadlineLabel(progress.daysLeft);
-    return { daysLeft: progress.daysLeft, text: `- ${label}: ${current}, ${target} (${state}); ${time}` };
+    const pace = progress.achieved ? null : goalPace(goal, input.today);
+    return {
+      daysLeft: progress.daysLeft,
+      text: `- ${label}: ${current}, ${target} (${state}); ${time}${pace ? `; ${pace}` : ""}`,
+    };
   });
   // Nearest deadline first, open-ended goals last.
   rows.sort((a, b) => (a.daysLeft ?? Infinity) - (b.daysLeft ?? Infinity));
@@ -254,16 +300,13 @@ export function buildFeedbackPrompt(input: FeedbackInput): string {
 
 Today is ${input.today}.
 
-## Today's Workout
-${todayBlock(input.todayLogs)}
-
 ## Weekly Goal and Streak
 ${weekBlock(input)}
 
 ## Training Frequency
 ${frequencyBlock(input)}
 
-## Exercise Progression (top working set per session, newest first)
+## Exercise Progression (top working set per session, newest first, with the trend)
 ${progressionBlock(input)}
 
 ## Recent PRs

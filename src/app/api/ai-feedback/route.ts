@@ -149,15 +149,26 @@ export async function POST(req: NextRequest) {
     streak: target != null ? weekStreak(allGymDays, today, goalForWeek) : 0,
   };
 
-  const prs = findPRs(
-    doneSets.map((set) => ({
-      exerciseId: set.exerciseLog.exercise.id,
-      exerciseName: set.exerciseLog.exercise.name,
-      weight: set.weight ?? 0,
-      reps: set.reps ?? 0,
-      dateKey: utcDateString(set.exerciseLog.session.date),
-    })),
-  ).filter((pr) => pr.dateKey >= windowStartKey);
+  const setRows = doneSets.map((set) => ({
+    exerciseId: set.exerciseLog.exercise.id,
+    exerciseName: set.exerciseLog.exercise.name,
+    weight: set.weight ?? 0,
+    reps: set.reps ?? 0,
+    dateKey: utcDateString(set.exerciseLog.session.date),
+  }));
+  const prs = findPRs(setRows).filter((pr) => pr.dateKey >= windowStartKey);
+
+  // Where each goal started from, for its pace: an exercise goal from the best
+  // result before its start day, 0 for a lift never done before.
+  const feedbackGoals = goals.map((goal) => {
+    if (goal.type !== "EXERCISE") return { ...goal, baseline: goal.startValue };
+    let best = 0;
+    for (const set of setRows) {
+      if (set.exerciseId !== goal.exerciseId || set.dateKey >= goal.startDate) continue;
+      best = Math.max(best, goal.metric === "REPS" ? set.reps : set.weight);
+    }
+    return { ...goal, baseline: best };
+  });
 
   // Body measurements only matter here for the ones a goal is about.
   const goalKeys = new Set(goals.flatMap((g) => (g.measurementKey ? [g.measurementKey] : [])));
@@ -169,7 +180,7 @@ export async function POST(req: NextRequest) {
     gymDays: allGymDays.filter((d) => d >= windowStartKey && d < today),
     frequencyWindowDays: FREQUENCY_WINDOW_DAYS,
     week,
-    goals,
+    goals: feedbackGoals,
     prs,
     measurements: categories
       .filter((cat) => goalKeys.has(cat.key))

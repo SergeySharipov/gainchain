@@ -113,6 +113,40 @@ describe("POST /api/ai-feedback", () => {
     expect(m.generate.mock.calls[0][1]).toContain("- 2026-12-08 Bench: 135lb, up from 130lb");
   });
 
+  it("starts an exercise goal's pace from the best result before its start day", async () => {
+    const row = (weight: number, reps: number, date: string, id = "bench") => ({
+      weight,
+      reps,
+      exerciseLog: { exercise: { id, name: id }, session: { date: day(date) } },
+    });
+    m.findManySets.mockResolvedValue([
+      row(150, 5, "2026-10-01"),
+      row(160, 3, "2026-10-20"), // best before the start day
+      row(300, 1, "2026-10-21", "squat"), // another lift
+      row(170, 3, "2026-12-01"), // after the start day
+    ]);
+    m.loadGoals.mockResolvedValue([
+      {
+        type: "EXERCISE",
+        exerciseId: "bench",
+        metric: "WEIGHT",
+        targetValue: 180,
+        currentValue: 170,
+        startValue: null,
+        startDate: "2026-11-10",
+        deadline: "2026-12-10",
+        unit: "lb",
+        exerciseName: "Bench",
+        measurementLabel: null,
+        measurementKey: null,
+      },
+    ]);
+    await POST(fromLocalDate(getRequest(), "2026-11-25"));
+    expect(m.generate.mock.calls[0][1]).toContain(
+      "on pace: 50% of the way from 160 lb with 50% of the time gone",
+    );
+  });
+
   it("sends the built prompt and saves the reply", async () => {
     m.findManyCategories.mockResolvedValue([
       { key: "weight", label: "Weight" },
