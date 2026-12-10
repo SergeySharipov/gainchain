@@ -1,0 +1,80 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { jsonRequest } from "../../../../test/route-helpers";
+
+const m = vi.hoisted(() => ({
+  findUnique: vi.fn(),
+  deleteMany: vi.fn(),
+  create: vi.fn(),
+  sendPasswordResetEmail: vi.fn(),
+}));
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    user: { findUnique: m.findUnique },
+    passwordResetToken: { deleteMany: m.deleteMany, create: m.create },
+  },
+}));
+vi.mock("@/lib/email", () => ({ sendPasswordResetEmail: m.sendPasswordResetEmail }));
+
+import { POST } from "./route";
+
+const post = (body: unknown) => POST(jsonRequest(body));
+const respond = async (body: unknown) => {
+  const res = await post(body);
+  return { status: res.status, body: await res.json() };
+};
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  m.findUnique.mockResolvedValue({ id: "u1", email: "sam@example.com" });
+  m.sendPasswordResetEmail.mockResolvedValue(undefined);
+});
+
+describe("POST /api/forgot-password", () => {
+  it("requires an email", async () => {
+    expect(await respond({})).toEqual({ status: 400, body: { error: "Email is required." } });
+    expect(m.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("replaces the user's old tokens with a fresh one and emails the link", async () => {
+    expect(await respond({ email: "sam@example.com" })).toEqual({ status: 200, body: { success: true } });
+
+    expect(m.deleteMany).toHaveBeenCalledWith({ where: { userId: "u1" } });
+    const { data } = m.create.mock.calls[0][0];
+    expect(data.userId).toBe("u1");
+    expect(data.token).toMatch(/^[0-9a-f]{64}$/);
+    expect(data.expires.getTime()).toBeGreaterThan(Date.now());
+
+    const [to, url] = m.sendPasswordResetEmail.mock.calls[0];
+    expect(to).toBe("sam@example.com");
+    expect(url).toContain(`/reset-password?token=${data.token}`);
+  });
+
+  it("answers an unknown email with success and sends nothing", async () => {
+    m.findUnique.mockResolvedValue(null);
+    expect(await respond({ email: "nobody@example.com" })).toEqual({ status: 200, body: { success: true } });
+    expect(m.create).not.toHaveBeenCalled();
+    expect(m.sendPasswordResetEmail).not.toHaveBeenCalled();
+  });
+
+  it("answers a failed send exactly like an unknown email, so it can't reveal accounts", async () => {
+    m.findUnique.mockResolvedValue(null);
+    const unknown = await respond({ email: "nobody@example.com" });
+
+    m.findUnique.mockResolvedValue({ id: "u1", email: "sam@example.com" });
+    m.sendPasswordResetEmail.mockRejectedValue(new Error("Maileroo error 401: invalid api key"));
+    const failedSend = await respond({ email: "sam@example.com" });
+
+    expect(failedSend).toEqual(unknown);
+    expect(console.error).toHaveBeenCalledWith(
+      "[forgot-password] failed to send reset email",
+      expect.any(Error),
+    );
+  });
+
+  it("returns a generic error without internal details when something else fails", async () => {
+    m.findUnique.mockRejectedValue(new Error("connect ECONNREFUSED db.internal:5432"));
+    const res = await respond({ email: "sam@example.com" });
+    expect(res).toEqual({ status: 500, body: { error: "Something went wrong." } });
+    expect(console.error).toHaveBeenCalled();
+  });
+});

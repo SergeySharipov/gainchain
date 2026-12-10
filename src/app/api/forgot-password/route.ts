@@ -35,14 +35,18 @@ export async function POST(req: NextRequest) {
     const baseUrl = process.env.AUTH_URL ?? "http://localhost:3000";
     const resetUrl = `${baseUrl}/reset-password?token=${token}`;
 
-    await sendPasswordResetEmail(email, resetUrl);
+    // A send failure only happens for registered emails, so reporting it would
+    // reveal which emails have accounts. Log it and answer as for any email.
+    try {
+      await sendPasswordResetEmail(email, resetUrl);
+    } catch (err) {
+      console.error("[forgot-password] failed to send reset email", err);
+    }
 
     return NextResponse.json({ success: true });
   } catch (err) {
+    // Log the details server-side; never send internal errors to the client.
     console.error("[forgot-password]", err);
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Something went wrong." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
   }
 }
