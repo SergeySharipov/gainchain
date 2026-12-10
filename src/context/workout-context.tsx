@@ -31,7 +31,11 @@ type WorkoutContextValue = {
   getOrCreateSessionId: () => Promise<string>;
   handleAddExercise: (exerciseId: string) => Promise<void>;
   handleAddMultipleExercises: (exerciseIds: string[]) => Promise<void>;
-  handleReplaceExercise: (exerciseLogId: string, newExerciseId: string) => Promise<void>;
+  handleReplaceExercise: (
+    exerciseLogId: string,
+    newExerciseId: string,
+    keepSets?: boolean,
+  ) => Promise<void>;
   handleReorderExercises: (orderedIds: string[]) => void;
   /** Exercises picked but not yet saved, shown as placeholder cards. */
   pendingExerciseIds: string[];
@@ -120,8 +124,8 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
   );
 
   const handleReplaceExercise = useCallback(
-    async (exerciseLogId: string, newExerciseId: string) => {
-      await replaceExercise.mutateAsync({ exerciseLogId, newExerciseId });
+    async (exerciseLogId: string, newExerciseId: string, keepSets?: boolean) => {
+      await replaceExercise.mutateAsync({ exerciseLogId, newExerciseId, keepSets });
     },
     [replaceExercise]
   );

@@ -44,7 +44,7 @@ export function ExerciseCard({
   onCompleteSet: (set: ExerciseSet) => void;
   onCompleteAllSets: () => void;
   onDelete: () => void;
-  onReplace: () => void;
+  onReplace: (keepSets: boolean) => void;
   isSelected?: boolean;
   onSelect?: () => void;
   sortableProps?: {
@@ -157,7 +157,11 @@ export function ExerciseCard({
                 <CheckCheck className="h-4 w-4 mr-2" />
                 Complete All Sets
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={onReplace}>
+              <DropdownMenuItem onClick={() => onReplace(true)}>
+                <ArrowLeftRight className="h-4 w-4 mr-2" />
+                Replace, keep sets
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onReplace(false)}>
                 <ArrowLeftRight className="h-4 w-4 mr-2" />
                 Replace
               </DropdownMenuItem>

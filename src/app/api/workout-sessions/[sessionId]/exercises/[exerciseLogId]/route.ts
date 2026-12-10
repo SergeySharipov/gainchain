@@ -54,9 +54,12 @@ export async function PATCH(
     return NextResponse.json(updated);
   }
 
-  // Delete old sets and update exerciseId in a transaction
+  // Swap the exercise; unless keepSets is set, the old sets are dropped with it
+  const keepSets = body.keepSets === true;
   const updated = await prisma.$transaction(async (tx) => {
-    await tx.exerciseSet.deleteMany({ where: { exerciseLogId } });
+    if (!keepSets) {
+      await tx.exerciseSet.deleteMany({ where: { exerciseLogId } });
+    }
     return tx.exerciseLog.update({
       where: { id: exerciseLogId },
       data: { exerciseId: newExerciseId },

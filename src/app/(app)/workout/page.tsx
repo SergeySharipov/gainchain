@@ -160,6 +160,7 @@ function WorkoutPageContent() {
   const [targetSet, setTargetSet] = useState<ExerciseSet | null>(null);
   const [muscleFilter, setMuscleFilter] = useState<MuscleGroup | null>(null);
   const [replaceTarget, setReplaceTarget] = useState<ExerciseLogWithDetails | null>(null);
+  const [replaceKeepSets, setReplaceKeepSets] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<ExerciseLogWithDetails | null>(null);
 
   const pointerSensor = useSensor(PointerSensor, {
@@ -447,7 +448,10 @@ function WorkoutPageContent() {
                   onCompleteSet={(set) => handleOpenEditSet(log, set)}
                   onCompleteAllSets={() => handleCompleteAllSets(log)}
                   onDelete={() => setRemoveTarget(log)}
-                  onReplace={() => setReplaceTarget(log)}
+                  onReplace={(keepSets) => {
+                    setReplaceKeepSets(keepSets);
+                    setReplaceTarget(log);
+                  }}
                   isSelected={selectedExerciseLogId === log.id}
                   onSelect={() => handleSelectExercise(log.id)}
                 />
@@ -579,7 +583,7 @@ function WorkoutPageContent() {
         onSelect={async (exerciseId) => {
           if (replaceTarget) {
             try {
-              await handleReplaceExercise(replaceTarget.id, exerciseId);
+              await handleReplaceExercise(replaceTarget.id, exerciseId, replaceKeepSets);
             } catch {
               // The mutation cache shows the error toast.
             }

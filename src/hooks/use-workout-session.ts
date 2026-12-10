@@ -420,15 +420,17 @@ function replaceExerciseMutationOptions(
     mutationFn: ({
       exerciseLogId,
       newExerciseId,
+      keepSets,
     }: {
       exerciseLogId: string;
       newExerciseId: string;
+      keepSets?: boolean;
     }) =>
       apiFetch(
         `/api/workout-sessions/${sessionId}/exercises/${exerciseLogId}`,
         {
           method: "PATCH",
-          body: JSON.stringify({ newExerciseId }),
+          body: JSON.stringify({ newExerciseId, keepSets }),
         },
       ),
     meta: { errorMessage: "Couldn't replace the exercise. Check your connection and try again." },

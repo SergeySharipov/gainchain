@@ -109,6 +109,18 @@ describe("PATCH swap exercise", () => {
     expect(m.logUpdate).not.toHaveBeenCalled();
   });
 
+  it("keeps the sets when keepSets is true", async () => {
+    const res = await patch({ newExerciseId: "e2", keepSets: true });
+    expect(await res.json()).toMatchObject({ id: "log1", exerciseId: "e2" });
+    expect(m.tx.exerciseSet.deleteMany).not.toHaveBeenCalled();
+    expect(m.tx.exerciseLog.update.mock.calls[0][0]).toMatchObject({ where: { id: "log1" }, data: { exerciseId: "e2" } });
+  });
+
+  it("still deletes the sets when keepSets is not exactly true", async () => {
+    await patch({ newExerciseId: "e2", keepSets: "yes" });
+    expect(m.tx.exerciseSet.deleteMany).toHaveBeenCalledWith({ where: { exerciseLogId: "log1" } });
+  });
+
   it("swaps rather than only saving notes when both are sent", async () => {
     await patch({ newExerciseId: "e2", notes: "x" });
     expect(m.transaction).toHaveBeenCalledTimes(1);
