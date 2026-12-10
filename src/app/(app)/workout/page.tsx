@@ -441,7 +441,7 @@ function WorkoutPageContent() {
                   disabled={setAttended.isPending}
                   className="mt-3 px-6 py-2 rounded-full border border-cyan text-cyan font-semibold text-sm"
                 >
-                  I went to the gym
+                  Mark as gym day
                 </button>
               )}
             </div>
