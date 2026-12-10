@@ -20,7 +20,8 @@ function OnboardingForm({
   hasExisting: boolean;
 }) {
   const router = useRouter();
-  const updateProfile = useUpdateProfile();
+  // The form shows its own error message.
+  const updateProfile = useUpdateProfile({ silentError: true });
   const [dob, setDob] = useState(initialDob);
   const [heightCm, setHeightCm] = useState(initialHeight);
   const [error, setError] = useState("");

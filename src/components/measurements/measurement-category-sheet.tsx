@@ -47,21 +47,25 @@ export function MeasurementCategorySheet({ open, onOpenChange, editCategory }: P
   async function handleSubmit() {
     if (!label.trim() || !effectiveUnit.trim()) return;
 
-    if (isEditing) {
-      await update.mutateAsync({
-        id: editCategory!.id,
-        label: label.trim(),
-        unit: effectiveUnit.trim(),
-        gainDirection,
-      });
-    } else {
-      const key = label.trim().toLowerCase().replace(/\s+/g, "_") + "_" + Date.now();
-      await create.mutateAsync({
-        key,
-        label: label.trim(),
-        unit: effectiveUnit.trim(),
-        gainDirection,
-      });
+    try {
+      if (isEditing) {
+        await update.mutateAsync({
+          id: editCategory!.id,
+          label: label.trim(),
+          unit: effectiveUnit.trim(),
+          gainDirection,
+        });
+      } else {
+        const key = label.trim().toLowerCase().replace(/\s+/g, "_") + "_" + Date.now();
+        await create.mutateAsync({
+          key,
+          label: label.trim(),
+          unit: effectiveUnit.trim(),
+          gainDirection,
+        });
+      }
+    } catch {
+      return; // Keep the sheet open; the mutation cache shows the error toast.
     }
     onOpenChange(false);
   }

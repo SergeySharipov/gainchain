@@ -260,24 +260,28 @@ function AddGoalBody({
     if (goalType === "EXERCISE" && !selectedExerciseId) return;
     if (goalType === "MEASUREMENT" && !selectedMeasurementKey) return;
 
-    if (isEditing && editGoal) {
-      await updateGoal.mutateAsync({
-        id: editGoal.id,
-        exerciseId: goalType === "EXERCISE" ? selectedExerciseId : undefined,
-        measurementKey: goalType === "MEASUREMENT" ? selectedMeasurementKey : undefined,
-        metric: goalType === "MEASUREMENT" ? "VALUE" : metric,
-        targetValue: tv,
-        deadline: deadline || null,
-      });
-    } else {
-      await createGoal.mutateAsync({
-        type: goalType,
-        exerciseId: goalType === "EXERCISE" ? selectedExerciseId : undefined,
-        measurementKey: goalType === "MEASUREMENT" ? selectedMeasurementKey : undefined,
-        metric: goalType === "MEASUREMENT" ? "VALUE" : metric,
-        targetValue: tv,
-        deadline: deadline || undefined,
-      });
+    try {
+      if (isEditing && editGoal) {
+        await updateGoal.mutateAsync({
+          id: editGoal.id,
+          exerciseId: goalType === "EXERCISE" ? selectedExerciseId : undefined,
+          measurementKey: goalType === "MEASUREMENT" ? selectedMeasurementKey : undefined,
+          metric: goalType === "MEASUREMENT" ? "VALUE" : metric,
+          targetValue: tv,
+          deadline: deadline || null,
+        });
+      } else {
+        await createGoal.mutateAsync({
+          type: goalType,
+          exerciseId: goalType === "EXERCISE" ? selectedExerciseId : undefined,
+          measurementKey: goalType === "MEASUREMENT" ? selectedMeasurementKey : undefined,
+          metric: goalType === "MEASUREMENT" ? "VALUE" : metric,
+          targetValue: tv,
+          deadline: deadline || undefined,
+        });
+      }
+    } catch {
+      return; // Keep the form open; the mutation cache shows the error toast.
     }
 
     onClose();

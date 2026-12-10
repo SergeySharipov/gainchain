@@ -39,7 +39,6 @@ type BodyProps = {
   onDelete?: (setId: string) => void;
   onClose: () => void;
   isPending: boolean;
-  isDeleting?: boolean;
   isFutureDay: boolean;
   error?: string | null;
 };
@@ -52,7 +51,6 @@ function SetEntryBody({
   onDelete,
   onClose,
   isPending,
-  isDeleting,
   isFutureDay,
   error,
 }: BodyProps) {
@@ -242,10 +240,9 @@ function SetEntryBody({
             variant="ghost"
             className="w-full text-red-400 hover:bg-red-400/10 hover:text-red-400 disabled:opacity-40"
             onClick={() => onDelete(targetSet.id)}
-            disabled={isDeleting}
           >
             <Trash2 className="h-4 w-4 mr-2" />
-            {isDeleting ? "DELETING..." : "DELETE SET"}
+            DELETE SET
           </Button>
         )}
       </div>
@@ -261,7 +258,6 @@ export function SetEntrySheet({
   onSave,
   onDelete,
   isPending,
-  isDeleting,
   isFutureDay = false,
   error,
 }: {
@@ -277,7 +273,6 @@ export function SetEntrySheet({
   }) => void;
   onDelete?: (setId: string) => void;
   isPending: boolean;
-  isDeleting?: boolean;
   isFutureDay?: boolean;
   error?: string | null;
   viewDate?: string;
@@ -320,7 +315,6 @@ export function SetEntrySheet({
             onDelete={onDelete}
             onClose={() => onOpenChange(false)}
             isPending={isPending}
-            isDeleting={isDeleting}
             isFutureDay={isFutureDay}
             error={error}
           />

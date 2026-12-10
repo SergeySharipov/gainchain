@@ -30,6 +30,8 @@ import { ExerciseCard } from "@/components/workout/exercise-card";
 import { FabAddExercise } from "@/components/workout/fab-add-exercise";
 import { WorkoutCompleteSheet } from "@/components/workout/workout-complete-sheet";
 import { UndoToast } from "@/components/workout/undo-toast";
+import { PendingExerciseCard } from "@/components/workout/pending-exercise-card";
+import { showErrorToast } from "@/lib/toast";
 import { RestTimer } from "@/components/workout/rest-timer";
 import { useRestTimer } from "@/hooks/use-rest-timer";
 import { ExercisePickerSheet } from "@/components/workout/exercise-picker-sheet";
@@ -103,6 +105,7 @@ function WorkoutPageContent() {
     handleAddMultipleExercises,
     handleReplaceExercise,
     handleReorderExercises,
+    pendingExerciseIds,
     addSet,
     updateSet,
     deleteSet,
@@ -115,6 +118,8 @@ function WorkoutPageContent() {
     set: ExerciseSet;
   } | null>(null);
   const dismissUndo = useCallback(() => setUndoDelete(null), []);
+  // Undo re-adds the set at its old setNumber, so it must wait for the delete to land.
+  const pendingDeleteRef = useRef<Promise<unknown> | null>(null);
   const isToday = !viewDate || viewDate === localDateString();
   const attendedDate = viewDate ?? localDateString();
 
@@ -235,70 +240,70 @@ function WorkoutPageContent() {
     }) => {
       if (!activeExerciseLog) return;
 
-      try {
-        if (data.setId) {
-          await updateSet.mutateAsync({
-            exerciseLogId: activeExerciseLog.id,
-            setId: data.setId,
-            weight: data.weight,
-            reps: data.reps,
-            difficulty: data.difficulty,
-          });
-        } else {
-          await addSet.mutateAsync({
-            exerciseLogId: activeExerciseLog.id,
-            weight: data.weight,
-            reps: data.reps,
-            difficulty: data.difficulty,
-          });
-        }
+      const startRest = isToday && data.difficulty && !targetSet?.completed;
 
-        if (isToday && data.difficulty && !targetSet?.completed) rest.start();
+      if (data.setId) {
+        // Optimistic: the set updates on screen right away. On failure it
+        // rolls back and the mutation cache shows an error toast.
+        updateSet.mutate({
+          exerciseLogId: activeExerciseLog.id,
+          setId: data.setId,
+          weight: data.weight,
+          reps: data.reps,
+          difficulty: data.difficulty,
+        });
+        if (startRest) rest.start();
+        setSetEntryOpen(false);
+        setTargetSet(null);
+        return;
+      }
+
+      try {
+        await addSet.mutateAsync({
+          exerciseLogId: activeExerciseLog.id,
+          weight: data.weight,
+          reps: data.reps,
+          difficulty: data.difficulty,
+        });
+        if (startRest) rest.start();
         setSetEntryOpen(false);
         setTargetSet(null);
       } catch {
-        // Error is handled by the global mutation error handler;
-        // keep the sheet open so the user can retry.
+        // Keep the sheet open: it shows the error and the user can retry.
       }
     },
     [addSet, updateSet, activeExerciseLog, targetSet, isToday, rest]
   );
 
   const handleCompleteAllSets = useCallback(
-    async (exerciseLog: ExerciseLogWithDetails) => {
-      const incompleteSets = exerciseLog.sets.filter((s) => !s.completed);
-      await Promise.all(
-        incompleteSets.map((set) =>
-          updateSet.mutateAsync({
-            exerciseLogId: exerciseLog.id,
-            setId: set.id,
-            weight: set.weight ?? 0,
-            reps: set.reps ?? 0,
-            difficulty: "NORMAL",
-          })
-        )
-      );
+    (exerciseLog: ExerciseLogWithDetails) => {
+      for (const set of exerciseLog.sets.filter((s) => !s.completed)) {
+        updateSet.mutate({
+          exerciseLogId: exerciseLog.id,
+          setId: set.id,
+          weight: set.weight ?? 0,
+          reps: set.reps ?? 0,
+          difficulty: "NORMAL",
+        });
+      }
     },
     [updateSet]
   );
 
   const handleDeleteSet = useCallback(
-    async (setId: string) => {
+    (setId: string) => {
       if (!activeExerciseLog) return;
       const removed = activeExerciseLog.sets.find((s) => s.id === setId);
-      try {
-        await deleteSet.mutateAsync({
-          exerciseLogId: activeExerciseLog.id,
-          setId,
-        });
-        if (removed) {
-          setUndoDelete({ exerciseLogId: activeExerciseLog.id, set: removed });
-        }
-        setSetEntryOpen(false);
-        setTargetSet(null);
-      } catch {
-        // Keep sheet open on failure so user can retry.
+      // Optimistic: the set disappears right away; on failure it comes back
+      // with an error toast, and the undo offer goes away.
+      pendingDeleteRef.current = deleteSet
+        .mutateAsync({ exerciseLogId: activeExerciseLog.id, setId })
+        .catch(() => setUndoDelete(null));
+      if (removed) {
+        setUndoDelete({ exerciseLogId: activeExerciseLog.id, set: removed });
       }
+      setSetEntryOpen(false);
+      setTargetSet(null);
     },
     [deleteSet, activeExerciseLog]
   );
@@ -308,6 +313,7 @@ function WorkoutPageContent() {
     const { exerciseLogId, set } = undoDelete;
     setUndoDelete(null);
     try {
+      await pendingDeleteRef.current;
       await addSet.mutateAsync({
         exerciseLogId,
         weight: set.weight ?? 0,
@@ -317,7 +323,8 @@ function WorkoutPageContent() {
         timestamp: new Date(set.timestamp).toISOString(),
       });
     } catch {
-      // Error is handled by the global mutation error handler.
+      // addSet doesn't toast (the set sheet shows its errors), and no sheet is open here.
+      showErrorToast("Couldn't restore the set. Check your connection and try again.");
     }
   };
 
@@ -349,10 +356,9 @@ function WorkoutPageContent() {
     );
   }
 
+  // Edits and deletes close the sheet straight away and report failures as toasts.
   const saveError =
-    (addSet.error ?? updateSet.error ?? deleteSet.error) != null
-      ? "Not saved. Check your connection and try again."
-      : null;
+    addSet.error != null ? "Not saved. Check your connection and try again." : null;
 
   return (
     <>
@@ -373,21 +379,13 @@ function WorkoutPageContent() {
         />
       )}
 
-      {deleteExercise.isError && (
-        <p
-          role="alert"
-          className="mx-4 mb-2 rounded-lg border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-400"
-        >
-          Couldn&apos;t remove the exercise. Check your connection and try again.
-        </p>
-      )}
-
       <div
         className="px-4 space-y-3 pb-4 min-h-[50vh]"
         onTouchStart={onSwipeStart}
         onTouchEnd={onSwipeEnd}
       >
-        {!session || session.exerciseLogs.length === 0 ? (
+        {(!session || session.exerciseLogs.length === 0) &&
+        pendingExerciseIds.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <div className="text-4xl mb-4">🏋️</div>
             <h2 className="text-lg font-semibold mb-1">No exercises yet</h2>
@@ -447,6 +445,10 @@ function WorkoutPageContent() {
             </SortableContext>
           </DndContext>
         )}
+
+        {pendingExerciseIds.map((exerciseId, index) => (
+          <PendingExerciseCard key={`${exerciseId}-${index}`} exerciseId={exerciseId} />
+        ))}
 
         {session?.exerciseLogs.some((l) => l.sets.some((s) => s.completed)) && (
           <Button
@@ -521,8 +523,8 @@ function WorkoutPageContent() {
         targetSet={targetSet}
         onSave={handleSaveSet}
         onDelete={handleDeleteSet}
-        isPending={addSet.isPending || updateSet.isPending}
-        isDeleting={deleteSet.isPending}
+        // Edits and deletes are optimistic and close the sheet; only adds wait.
+        isPending={addSet.isPending}
         isFutureDay={!!viewDate && viewDate > localDateString()}
         error={saveError}
         viewDate={viewDate}
@@ -566,7 +568,11 @@ function WorkoutPageContent() {
         onOpenChange={(o) => !o && setReplaceTarget(null)}
         onSelect={async (exerciseId) => {
           if (replaceTarget) {
-            await handleReplaceExercise(replaceTarget.id, exerciseId);
+            try {
+              await handleReplaceExercise(replaceTarget.id, exerciseId);
+            } catch {
+              // The mutation cache shows the error toast.
+            }
             setReplaceTarget(null);
           }
         }}

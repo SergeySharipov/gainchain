@@ -53,6 +53,7 @@ export function useCreateGoal() {
   return useMutation({
     mutationFn: (data: CreateGoalInput) =>
       apiFetch("/api/goals", { method: "POST", body: JSON.stringify(data) }),
+    meta: { errorMessage: "Couldn't save the goal. Check your connection and try again." },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["goals"] }),
   });
 }
@@ -62,6 +63,7 @@ export function useUpdateGoal() {
   return useMutation({
     mutationFn: ({ id, ...data }: UpdateGoalInput) =>
       apiFetch(`/api/goals/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    meta: { errorMessage: "Couldn't save the goal. Check your connection and try again." },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["goals"] }),
   });
 }
@@ -71,6 +73,16 @@ export function useDeleteGoal() {
   return useMutation({
     mutationFn: (id: string) =>
       apiFetch(`/api/goals/${id}`, { method: "DELETE" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["goals"] }),
+    meta: { errorMessage: "Couldn't delete the goal. Check your connection and try again." },
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ["goals"] });
+      const previous = queryClient.getQueryData<Goal[]>(["goals"]);
+      queryClient.setQueryData<Goal[]>(["goals"], (old) => old?.filter((g) => g.id !== id));
+      return { previous };
+    },
+    onError: (_error, _id, context) => {
+      queryClient.setQueryData(["goals"], context?.previous);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["goals"] }),
   });
 }

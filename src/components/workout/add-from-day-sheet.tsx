@@ -172,6 +172,8 @@ export function AddFromDaySheet({
       await onAddExercises(exerciseIds);
       onOpenChange(false);
       setSelectedDate(null);
+    } catch {
+      // Keep the sheet open; the mutation cache shows the error toast.
     } finally {
       setIsAdding(false);
     }

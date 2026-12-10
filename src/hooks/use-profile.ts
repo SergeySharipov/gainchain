@@ -26,7 +26,7 @@ export function useProfile() {
   });
 }
 
-export function useUpdateProfile() {
+export function useUpdateProfile({ silentError = false } = {}) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -35,6 +35,22 @@ export function useUpdateProfile() {
         method: "PATCH",
         body: JSON.stringify(data),
       }),
+    meta: {
+      errorMessage: "Couldn't save your profile. Check your connection and try again.",
+      silentError,
+    },
+    // Optimistic so toggles like the AI Coach switch flip on tap.
+    onMutate: async (data) => {
+      await queryClient.cancelQueries({ queryKey: ["profile"] });
+      const previous = queryClient.getQueryData<UserProfile>(["profile"]);
+      queryClient.setQueryData<UserProfile>(["profile"], (old) =>
+        old ? { ...old, ...(data as Partial<UserProfile>) } : old,
+      );
+      return { previous };
+    },
+    onError: (_error, _data, context) => {
+      queryClient.setQueryData(["profile"], context?.previous);
+    },
     onSuccess: (updated) => {
       queryClient.setQueryData<UserProfile>(["profile"], (old) =>
         old ? { ...old, ...(updated as Partial<UserProfile>) } : old,

@@ -57,10 +57,14 @@ function MeasurementSheetBody({
     const num = parseFloat(value);
     if (isNaN(num) || num <= 0) return;
 
-    if (isEditing) {
-      await update.mutateAsync({ id: editEntry!.id, value: num, date });
-    } else {
-      await create.mutateAsync({ type: categoryKey, value: num, unit, date });
+    try {
+      if (isEditing) {
+        await update.mutateAsync({ id: editEntry!.id, value: num, date });
+      } else {
+        await create.mutateAsync({ type: categoryKey, value: num, unit, date });
+      }
+    } catch {
+      return; // Keep the sheet open; the mutation cache shows the error toast.
     }
     onClose();
   }

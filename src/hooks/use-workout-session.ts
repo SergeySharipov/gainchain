@@ -1,8 +1,18 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
-import type { WorkoutSessionWithDetails, ExerciseSet } from "@/types";
+import type {
+  WorkoutSessionWithDetails,
+  ExerciseLogWithDetails,
+  ExerciseSet,
+} from "@/types";
 import { QUERY_CONFIG } from "@/constants";
 
 export type PreviousSetsResult = {
@@ -47,6 +57,55 @@ const SESSION_BASE = "workout-session";
 const CALENDAR_BASE = "calendar";
 const ANALYTICS_BASE = "analytics";
 
+// Every mutation that edits a cached session carries this key, so overlapping
+// edits can tell whether another one is still in flight.
+const SESSION_MUTATION_KEY = [SESSION_BASE];
+
+type SessionData = WorkoutSessionWithDetails | null;
+type SessionSnapshot = [QueryKey, SessionData | undefined][];
+
+/** Apply `update` to every cached copy of the session, returning a snapshot to roll back to. */
+async function updateCachedSession(
+  queryClient: QueryClient,
+  sessionId: string | undefined,
+  update: (session: WorkoutSessionWithDetails) => WorkoutSessionWithDetails,
+): Promise<SessionSnapshot> {
+  // Stop in-flight refetches from overwriting the optimistic state.
+  await queryClient.cancelQueries({ queryKey: [SESSION_BASE] });
+  const snapshot = queryClient.getQueriesData<SessionData>({ queryKey: [SESSION_BASE] });
+  queryClient.setQueriesData<SessionData>({ queryKey: [SESSION_BASE] }, (old) =>
+    old && old.id === sessionId ? update(old) : old,
+  );
+  return snapshot;
+}
+
+function restoreSessions(queryClient: QueryClient, snapshot: SessionSnapshot | undefined) {
+  snapshot?.forEach(([key, data]) => queryClient.setQueryData(key, data));
+}
+
+/**
+ * Refetch sessions once the last overlapping edit settles. An earlier edit's
+ * refetch would otherwise land mid-flight and briefly undo a later edit.
+ * The settling mutation still counts as pending here, hence `> 1`.
+ */
+function refetchSessionsWhenIdle(queryClient: QueryClient) {
+  if (queryClient.isMutating({ mutationKey: SESSION_MUTATION_KEY }) > 1) return;
+  return queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
+}
+
+function updateLog(
+  session: WorkoutSessionWithDetails,
+  exerciseLogId: string,
+  update: (log: ExerciseLogWithDetails) => ExerciseLogWithDetails,
+): WorkoutSessionWithDetails {
+  return {
+    ...session,
+    exerciseLogs: session.exerciseLogs.map((log) =>
+      log.id === exerciseLogId ? update(log) : log,
+    ),
+  };
+}
+
 export function useActiveSession(date?: string) {
   const queryClient = useQueryClient();
 
@@ -62,6 +121,7 @@ export function useActiveSession(date?: string) {
         method: "POST",
         body: JSON.stringify({ date: sessionDate }),
       }),
+    meta: { errorMessage: "Couldn't start the workout. Check your connection and try again." },
     onSuccess: (data) => {
       queryClient.setQueryData([SESSION_BASE, date ?? "active"], data);
       queryClient.invalidateQueries({ queryKey: [CALENDAR_BASE] });
@@ -80,8 +140,20 @@ export function useSetAttended() {
         method: "POST",
         body: JSON.stringify({ date, attended }),
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
+    meta: { errorMessage: "Couldn't update your gym day. Check your connection and try again." },
+    onMutate: async ({ date, attended }) => {
+      const key = [SESSION_BASE, date];
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<SessionData>(key);
+      // With no session yet the server creates one; the button's pending state covers that.
+      if (previous) queryClient.setQueryData<SessionData>(key, { ...previous, attended });
+      return { key, previous };
+    },
+    onError: (_error, _variables, context) => {
+      if (context) queryClient.setQueryData(context.key, context.previous);
+    },
+    onSuccess: (session, { date }) => {
+      queryClient.setQueryData([SESSION_BASE, date], session);
       queryClient.invalidateQueries({ queryKey: [CALENDAR_BASE] });
       queryClient.invalidateQueries({ queryKey: ["momentum"] });
       queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
@@ -93,6 +165,7 @@ export function useAddExercise() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: SESSION_MUTATION_KEY,
     mutationFn: ({
       sessionId,
       exerciseId,
@@ -100,13 +173,23 @@ export function useAddExercise() {
       sessionId: string;
       exerciseId: string;
     }) =>
-      apiFetch(`/api/workout-sessions/${sessionId}/exercises`, {
+      apiFetch<ExerciseLogWithDetails>(`/api/workout-sessions/${sessionId}/exercises`, {
         method: "POST",
         body: JSON.stringify({ exerciseId, addTemplateSets: true }),
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
+    meta: { errorMessage: "Couldn't add the exercise. Check your connection and try again." },
+    // The server picks the template sets, so the card can't be drawn before it
+    // answers; show the new log as soon as it does instead of after a refetch.
+    onSuccess: (log, { sessionId }) => {
+      queryClient.setQueriesData<SessionData>({ queryKey: [SESSION_BASE] }, (old) =>
+        old && old.id === sessionId && !old.exerciseLogs.some((l) => l.id === log.id)
+          ? { ...old, exerciseLogs: [...old.exerciseLogs, log] }
+          : old,
+      );
       queryClient.invalidateQueries({ queryKey: [CALENDAR_BASE] });
+    },
+    onSettled: () => {
+      refetchSessionsWhenIdle(queryClient);
     },
   });
 }
@@ -116,6 +199,7 @@ export function useAddSet(sessionId: string | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: SESSION_MUTATION_KEY,
     mutationFn: ({
       exerciseLogId,
       weight,
@@ -132,7 +216,7 @@ export function useAddSet(sessionId: string | undefined) {
       setNumber?: number;
       timestamp?: string;
     }) =>
-      apiFetch(
+      apiFetch<ExerciseSet>(
         `/api/workout-sessions/${sessionId}/exercises/${exerciseLogId}/sets`,
         {
           method: "POST",
@@ -145,11 +229,27 @@ export function useAddSet(sessionId: string | undefined) {
           }),
         },
       ),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
+    // The set entry sheet stays open and shows its own error.
+    meta: { silentError: true },
+    // Not optimistic: a new set needs its server id before it can be edited.
+    // Insert it from the response so the sheet closes after one round trip.
+    onSuccess: (set, variables) => {
+      queryClient.setQueriesData<SessionData>({ queryKey: [SESSION_BASE] }, (old) =>
+        old && old.id === sessionId
+          ? updateLog(old, variables.exerciseLogId, (log) => ({
+              ...log,
+              sets: [...log.sets.filter((s) => s.id !== set.id), set].sort(
+                (a, b) => a.setNumber - b.setNumber,
+              ),
+            }))
+          : old,
+      );
       if (variables.difficulty) {
         queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
       }
+    },
+    onSettled: () => {
+      refetchSessionsWhenIdle(queryClient);
     },
   });
 }
@@ -159,6 +259,7 @@ export function useUpdateSet(sessionId: string | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: SESSION_MUTATION_KEY,
     mutationFn: ({
       exerciseLogId,
       setId,
@@ -179,11 +280,33 @@ export function useUpdateSet(sessionId: string | undefined) {
           body: JSON.stringify({ setId, weight, reps, difficulty }),
         },
       ),
+    meta: { errorMessage: "Couldn't save the set. Check your connection and try again." },
+    onMutate: ({ exerciseLogId, setId, weight, reps, difficulty }) =>
+      updateCachedSession(queryClient, sessionId, (session) =>
+        updateLog(session, exerciseLogId, (log) => ({
+          ...log,
+          sets: log.sets.map((s) =>
+            s.id === setId
+              ? {
+                  ...s,
+                  weight,
+                  reps,
+                  // Mirrors the route: a difficulty is what marks a set completed.
+                  difficulty: (difficulty || null) as ExerciseSet["difficulty"],
+                  completed: !!difficulty,
+                }
+              : s,
+          ),
+        })),
+      ),
+    onError: (_error, _variables, snapshot) => restoreSessions(queryClient, snapshot),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
       if (variables.difficulty) {
         queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
       }
+    },
+    onSettled: () => {
+      refetchSessionsWhenIdle(queryClient);
     },
   });
 }
@@ -193,6 +316,7 @@ export function useDeleteSet(sessionId: string | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: SESSION_MUTATION_KEY,
     mutationFn: ({
       exerciseLogId,
       setId,
@@ -207,9 +331,20 @@ export function useDeleteSet(sessionId: string | undefined) {
           body: JSON.stringify({ setId }),
         },
       ),
+    meta: { errorMessage: "Couldn't delete the set. Check your connection and try again." },
+    onMutate: ({ exerciseLogId, setId }) =>
+      updateCachedSession(queryClient, sessionId, (session) =>
+        updateLog(session, exerciseLogId, (log) => ({
+          ...log,
+          sets: log.sets.filter((s) => s.id !== setId),
+        })),
+      ),
+    onError: (_error, _variables, snapshot) => restoreSessions(queryClient, snapshot),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
       queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
+    },
+    onSettled: () => {
+      refetchSessionsWhenIdle(queryClient);
     },
   });
 }
@@ -219,13 +354,27 @@ export function useReorderExercises(sessionId: string | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: SESSION_MUTATION_KEY,
     mutationFn: (orderedIds: string[]) =>
       apiFetch(`/api/workout-sessions/${sessionId}/exercises`, {
         method: "PATCH",
         body: JSON.stringify({ orderedIds }),
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
+    meta: { errorMessage: "Couldn't save the new order. Check your connection and try again." },
+    onMutate: (orderedIds) =>
+      updateCachedSession(queryClient, sessionId, (session) => {
+        const rank = new Map(orderedIds.map((id, index) => [id, index]));
+        const exerciseLogs = [...session.exerciseLogs]
+          .sort(
+            (a, b) =>
+              (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity),
+          )
+          .map((log, order) => ({ ...log, order }));
+        return { ...session, exerciseLogs };
+      }),
+    onError: (_error, _variables, snapshot) => restoreSessions(queryClient, snapshot),
+    onSettled: () => {
+      refetchSessionsWhenIdle(queryClient);
     },
   });
 }
@@ -235,6 +384,7 @@ export function useReplaceExercise(sessionId: string | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: SESSION_MUTATION_KEY,
     mutationFn: ({
       exerciseLogId,
       newExerciseId,
@@ -249,11 +399,13 @@ export function useReplaceExercise(sessionId: string | undefined) {
           body: JSON.stringify({ newExerciseId }),
         },
       ),
+    meta: { errorMessage: "Couldn't replace the exercise. Check your connection and try again." },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
       queryClient.invalidateQueries({ queryKey: [CALENDAR_BASE] });
       queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
       queryClient.invalidateQueries({ queryKey: ["previous-sets"] });
+      // Returned so the mutation stays pending until the new exercise is on screen.
+      return queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
     },
   });
 }
@@ -263,6 +415,7 @@ export function useUpdateExerciseNotes(sessionId: string | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: SESSION_MUTATION_KEY,
     mutationFn: ({
       exerciseLogId,
       notes,
@@ -277,8 +430,17 @@ export function useUpdateExerciseNotes(sessionId: string | undefined) {
           body: JSON.stringify({ notes }),
         },
       ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
+    meta: { errorMessage: "Couldn't save the note. Check your connection and try again." },
+    onMutate: ({ exerciseLogId, notes }) =>
+      updateCachedSession(queryClient, sessionId, (session) =>
+        updateLog(session, exerciseLogId, (log) => ({
+          ...log,
+          notes: notes.trim() || null,
+        })),
+      ),
+    onError: (_error, _variables, snapshot) => restoreSessions(queryClient, snapshot),
+    onSettled: () => {
+      refetchSessionsWhenIdle(queryClient);
     },
   });
 }
@@ -288,14 +450,24 @@ export function useDeleteExercise(sessionId: string | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: SESSION_MUTATION_KEY,
     mutationFn: (exerciseLogId: string) =>
       apiFetch(
         `/api/workout-sessions/${sessionId}/exercises/${exerciseLogId}`,
         { method: "DELETE" },
       ),
+    meta: { errorMessage: "Couldn't remove the exercise. Check your connection and try again." },
+    onMutate: (exerciseLogId) =>
+      updateCachedSession(queryClient, sessionId, (session) => ({
+        ...session,
+        exerciseLogs: session.exerciseLogs.filter((log) => log.id !== exerciseLogId),
+      })),
+    onError: (_error, _variables, snapshot) => restoreSessions(queryClient, snapshot),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [SESSION_BASE] });
       queryClient.invalidateQueries({ queryKey: [CALENDAR_BASE] });
+    },
+    onSettled: () => {
+      refetchSessionsWhenIdle(queryClient);
     },
   });
 }

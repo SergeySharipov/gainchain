@@ -42,6 +42,7 @@ export function useCreateMeasurement() {
   return useMutation({
     mutationFn: (data: { type: string; value: number; unit: string; date: string }) =>
       apiFetch("/api/measurements", { method: "POST", body: JSON.stringify(data) }),
+    meta: { errorMessage: "Couldn't save the entry. Check your connection and try again." },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurements"] }),
   });
 }
@@ -51,6 +52,7 @@ export function useUpdateMeasurement() {
   return useMutation({
     mutationFn: ({ id, value, date }: { id: string; value?: number; date?: string }) =>
       apiFetch(`/api/measurements/${id}`, { method: "PUT", body: JSON.stringify({ value, date }) }),
+    meta: { errorMessage: "Couldn't save the entry. Check your connection and try again." },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurements"] }),
   });
 }
@@ -60,7 +62,26 @@ export function useDeleteMeasurement() {
   return useMutation({
     mutationFn: (id: string) =>
       apiFetch(`/api/measurements/${id}`, { method: "DELETE" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurements"] }),
+    meta: { errorMessage: "Couldn't delete the entry. Check your connection and try again." },
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ["measurements"] });
+      const previous = queryClient.getQueryData<MeasurementsData>(["measurements"]);
+      queryClient.setQueryData<MeasurementsData>(["measurements"], (old) =>
+        old
+          ? Object.fromEntries(
+              Object.entries(old).map(([key, points]) => [
+                key,
+                points.filter((p) => p.id !== id),
+              ]),
+            )
+          : old,
+      );
+      return { previous };
+    },
+    onError: (_error, _id, context) => {
+      queryClient.setQueryData(["measurements"], context?.previous);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["measurements"] }),
   });
 }
 
@@ -69,6 +90,7 @@ export function useCreateCategory() {
   return useMutation({
     mutationFn: (data: { key: string; label: string; unit: string; gainDirection?: GainDirection }) =>
       apiFetch("/api/measurements/categories", { method: "POST", body: JSON.stringify(data) }),
+    meta: { errorMessage: "Couldn't save the category. Check your connection and try again." },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurement-categories"] }),
   });
 }
@@ -78,6 +100,7 @@ export function useUpdateCategory() {
   return useMutation({
     mutationFn: ({ id, ...data }: { id: string; label?: string; unit?: string; gainDirection?: GainDirection }) =>
       apiFetch(`/api/measurements/categories/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+    meta: { errorMessage: "Couldn't save the category. Check your connection and try again." },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurement-categories"] }),
   });
 }
@@ -87,9 +110,11 @@ export function useDeleteCategory() {
   return useMutation({
     mutationFn: (id: string) =>
       apiFetch(`/api/measurements/categories/${id}`, { method: "DELETE" }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["measurement-categories"] });
-      queryClient.invalidateQueries({ queryKey: ["measurements"] });
-    },
+    meta: { errorMessage: "Couldn't delete the category. Check your connection and try again." },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["measurement-categories"] }),
+        queryClient.invalidateQueries({ queryKey: ["measurements"] }),
+      ]),
   });
 }

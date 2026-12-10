@@ -5,6 +5,7 @@ import {
   createContext,
   useContext,
   useCallback,
+  useState,
   type ReactNode,
 } from "react";
 import {
@@ -32,11 +33,23 @@ type WorkoutContextValue = {
   handleAddMultipleExercises: (exerciseIds: string[]) => Promise<void>;
   handleReplaceExercise: (exerciseLogId: string, newExerciseId: string) => Promise<void>;
   handleReorderExercises: (orderedIds: string[]) => void;
+  /** Exercises picked but not yet saved, shown as placeholder cards. */
+  pendingExerciseIds: string[];
   addSet: ReturnType<typeof useAddSet>;
   updateSet: ReturnType<typeof useUpdateSet>;
   deleteSet: ReturnType<typeof useDeleteSet>;
   deleteExercise: ReturnType<typeof useDeleteExercise>;
 };
+
+/** Remove one occurrence of each id, so the same exercise picked twice keeps its second placeholder. */
+function removeOnce(ids: string[], toRemove: string[]) {
+  const next = [...ids];
+  for (const id of toRemove) {
+    const index = next.indexOf(id);
+    if (index !== -1) next.splice(index, 1);
+  }
+  return next;
+}
 
 const WorkoutContext = createContext<WorkoutContextValue | null>(null);
 
@@ -74,33 +87,36 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
     return newSession.id;
   }, [session, createSession, effectiveDate]);
 
-  const handleAddExercise = useCallback(
-    async (exerciseId: string) => {
-      let sessionId = session?.id;
-      if (!session) {
-        const newSession = await createSession.mutateAsync(effectiveDate);
-        sessionId = newSession.id;
-      }
-      if (!sessionId) return;
-      await addExercise.mutateAsync({ sessionId, exerciseId });
-    },
-    [session, createSession, effectiveDate, addExercise]
-  );
+  const [pendingExerciseIds, setPendingExerciseIds] = useState<string[]>([]);
 
   const handleAddMultipleExercises = useCallback(
     async (exerciseIds: string[]) => {
       if (exerciseIds.length === 0) return;
-      let sessionId = session?.id;
-      if (!session) {
-        const newSession = await createSession.mutateAsync(effectiveDate);
-        sessionId = newSession.id;
-      }
-      if (!sessionId) return;
-      for (const exerciseId of exerciseIds) {
-        await addExercise.mutateAsync({ sessionId, exerciseId });
+      setPendingExerciseIds((ids) => [...ids, ...exerciseIds]);
+      const remaining = [...exerciseIds];
+      try {
+        const sessionId = await getOrCreateSessionId();
+        for (const exerciseId of exerciseIds) {
+          await addExercise.mutateAsync({ sessionId, exerciseId });
+          remaining.shift();
+          setPendingExerciseIds((ids) => removeOnce(ids, [exerciseId]));
+        }
+      } finally {
+        setPendingExerciseIds((ids) => removeOnce(ids, remaining));
       }
     },
-    [session, createSession, effectiveDate, addExercise]
+    [getOrCreateSessionId, addExercise]
+  );
+
+  const handleAddExercise = useCallback(
+    async (exerciseId: string) => {
+      try {
+        await handleAddMultipleExercises([exerciseId]);
+      } catch {
+        // The picker has already closed; the mutation cache shows the error toast.
+      }
+    },
+    [handleAddMultipleExercises]
   );
 
   const handleReplaceExercise = useCallback(
@@ -131,6 +147,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
         handleAddMultipleExercises,
         handleReplaceExercise,
         handleReorderExercises,
+        pendingExerciseIds,
         addSet,
         updateSet,
         deleteSet,

@@ -227,6 +227,35 @@
   animation: scan-line 2s ease-in-out infinite;
 }
 
+/* Top-of-screen bar while a change is saving */
+@keyframes mutation-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+@keyframes mutation-progress-show {
+  to {
+    opacity: 1;
+  }
+}
+.mutation-progress {
+  opacity: 0;
+  animation: mutation-progress-show 0s 150ms forwards;
+}
+.mutation-progress-bar {
+  animation: mutation-progress 1.1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mutation-progress-bar {
+    width: 100%;
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
 /* Theme date/time picker icons to match foreground color */
 input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator,
