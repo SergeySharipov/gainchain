@@ -225,3 +225,54 @@ export function buildGoalCards(goals: Goal[]): GoalCard[] {
 
   return cards;
 }
+
+// ── while logging ────────────────────────────────────────────
+
+export type ExerciseGoalLine = {
+  goal: Goal;
+  /** 0–100, counting this log's completed sets. */
+  pct: number;
+  /** True when a completed set in this log reaches the target. */
+  reached: boolean;
+};
+
+type LoggedSet = { completed: boolean; weight: number | null; reps: number | null };
+
+/**
+ * The goal to show under an exercise in the logger: one a set in this log
+ * just reached, to acknowledge it, else the unfinished goal closest to done.
+ * The log's completed sets count straight away, before the goals refetch;
+ * sets logged on a day before the goal began don't count.
+ */
+export function exerciseGoalLine(
+  goals: Goal[],
+  exerciseId: string,
+  sets: LoggedSet[],
+  date: string,
+): ExerciseGoalLine | null {
+  let reached: ExerciseGoalLine | null = null;
+  let closest: ExerciseGoalLine | null = null;
+
+  for (const goal of goals) {
+    if (goal.type !== "EXERCISE" || goal.exerciseId !== exerciseId) continue;
+
+    let logBest: number | null = null;
+    if (date >= goal.startDate) {
+      for (const s of sets) {
+        const value = s.completed ? (goal.metric === "REPS" ? s.reps : s.weight) : null;
+        if (value != null && value > 0 && (logBest == null || value > logBest)) logBest = value;
+      }
+    }
+    const currentValue =
+      logBest == null ? goal.currentValue : Math.max(goal.currentValue ?? 0, logBest);
+    const { pct, achieved } = goalProgress({ ...goal, currentValue }, date);
+
+    if (logBest != null && logBest >= goal.targetValue) {
+      reached ??= { goal, pct, reached: true };
+    } else if (!achieved && (!closest || pct > closest.pct)) {
+      closest = { goal, pct, reached: false };
+    }
+  }
+
+  return reached ?? closest;
+}

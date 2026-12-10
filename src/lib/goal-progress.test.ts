@@ -5,6 +5,7 @@ import {
   addMonths,
   buildGoalCards,
   deadlineLabel,
+  exerciseGoalLine,
   formatSpan,
   goalDirection,
   goalProgress,
@@ -211,5 +212,78 @@ describe("buildGoalCards", () => {
     expect(cards.map((c) => c.key)).toEqual(["ex1", "b", "ex2"]);
     const [bench] = cards;
     expect(bench.kind === "exercise" && bench.goals.map((g) => g.id)).toEqual(["a", "c"]);
+  });
+});
+
+describe("exerciseGoalLine", () => {
+  const set = (weight: number, reps: number, completed = true) => ({ weight, reps, completed });
+
+  it("is null when no goal points at the exercise", () => {
+    expect(exerciseGoalLine([exerciseGoal({ exerciseId: "other" })], "ex1", [], TODAY)).toBeNull();
+  });
+
+  it("ignores measurement goals", () => {
+    const measurement = exerciseGoal({ type: "MEASUREMENT", metric: "VALUE", exerciseId: null });
+    expect(exerciseGoalLine([measurement], "ex1", [], TODAY)).toBeNull();
+  });
+
+  it("shows a goal with no result yet at 0%", () => {
+    const goal = exerciseGoal();
+    expect(exerciseGoalLine([goal], "ex1", [], TODAY)).toEqual({ goal, pct: 0, reached: false });
+  });
+
+  it("counts this log's completed sets before the goals refetch", () => {
+    const goal = exerciseGoal({ currentValue: 100 });
+    expect(exerciseGoalLine([goal], "ex1", [set(170, 5), set(190, 5, false)], TODAY)).toEqual({
+      goal,
+      pct: 85,
+      reached: false,
+    });
+  });
+
+  it("keeps the cached best when this log's sets are lighter", () => {
+    const goal = exerciseGoal({ currentValue: 150 });
+    expect(exerciseGoalLine([goal], "ex1", [set(100, 5)], TODAY)?.pct).toBe(75);
+  });
+
+  it("reads reps for a reps goal", () => {
+    const goal = exerciseGoal({ metric: "REPS", targetValue: 10, currentValue: null });
+    expect(exerciseGoalLine([goal], "ex1", [set(200, 8)], TODAY)?.pct).toBe(80);
+  });
+
+  it("doesn't count sets logged before the goal began", () => {
+    const goal = exerciseGoal({ startDate: "2026-12-11" });
+    expect(exerciseGoalLine([goal], "ex1", [set(200, 5)], TODAY)).toEqual({
+      goal,
+      pct: 0,
+      reached: false,
+    });
+  });
+
+  it("marks a goal a set in this log reaches", () => {
+    const goal = exerciseGoal({ currentValue: 180 });
+    expect(exerciseGoalLine([goal], "ex1", [set(205, 3)], TODAY)).toEqual({
+      goal,
+      pct: 100,
+      reached: true,
+    });
+  });
+
+  it("hides a goal reached on an earlier day", () => {
+    const goal = exerciseGoal({ currentValue: 210 });
+    expect(exerciseGoalLine([goal], "ex1", [set(150, 5)], TODAY)).toBeNull();
+  });
+
+  it("picks the unfinished goal closest to done", () => {
+    const weight = exerciseGoal({ id: "w", currentValue: 100 });
+    const reps = exerciseGoal({ id: "r", metric: "REPS", targetValue: 10, currentValue: 9 });
+    const done = exerciseGoal({ id: "d", targetValue: 50, currentValue: 100 });
+    expect(exerciseGoalLine([weight, done, reps], "ex1", [], TODAY)?.goal.id).toBe("r");
+  });
+
+  it("puts a goal reached in this log ahead of unfinished ones", () => {
+    const near = exerciseGoal({ id: "near", targetValue: 300, currentValue: 290 });
+    const hit = exerciseGoal({ id: "hit", metric: "REPS", targetValue: 5, currentValue: 4 });
+    expect(exerciseGoalLine([near, hit], "ex1", [set(100, 5)], TODAY)?.goal.id).toBe("hit");
   });
 });
