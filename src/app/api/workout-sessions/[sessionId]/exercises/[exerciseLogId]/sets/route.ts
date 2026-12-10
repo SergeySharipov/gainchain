@@ -1,7 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { retryOnUniqueViolation } from "@/lib/prisma-errors";
+import { difficulty, parseBody, recordId, setReps, setWeight } from "@/lib/request-body";
+
+const addSetSchema = z.object({
+  weight: setWeight,
+  reps: setReps,
+  difficulty: difficulty.nullish(),
+  // Hints for restoring a deleted set; anything unusable falls back below.
+  setNumber: z.unknown(),
+  timestamp: z.unknown(),
+});
+
+const editSetSchema = z.object({
+  setId: recordId,
+  weight: setWeight.optional(),
+  reps: setReps.optional(),
+  difficulty: difficulty.nullish(),
+});
+
+const deleteSetSchema = z.object({ setId: recordId });
 
 /**
  * Verify the full ownership chain: session belongs to user,
@@ -30,7 +50,9 @@ export async function POST(
   const { error, userId } = await requireAuth();
   if (error) return error;
   const { sessionId, exerciseLogId } = await params;
-  const { weight, reps, difficulty, setNumber, timestamp } = await req.json();
+  const { data, error: invalid } = await parseBody(req, addSetSchema);
+  if (invalid) return invalid;
+  const { weight, reps, difficulty, setNumber, timestamp } = data;
 
   const exerciseLog = await verifyOwnership(userId!, sessionId, exerciseLogId);
   if (!exerciseLog) {
@@ -39,7 +61,9 @@ export async function POST(
 
   // Restoring a deleted set: reuse its slot when still free so order is kept.
   const wantedNumber =
-    Number.isInteger(setNumber) && setNumber > 0 ? setNumber : null;
+    typeof setNumber === "number" && Number.isInteger(setNumber) && setNumber > 0
+      ? setNumber
+      : null;
   const restoredTimestamp =
     typeof timestamp === "string" && !Number.isNaN(Date.parse(timestamp))
       ? new Date(timestamp)
@@ -86,7 +110,9 @@ export async function PATCH(
   const { error, userId } = await requireAuth();
   if (error) return error;
   const { sessionId, exerciseLogId } = await params;
-  const { setId, weight, reps, difficulty } = await req.json();
+  const { data, error: invalid } = await parseBody(req, editSetSchema);
+  if (invalid) return invalid;
+  const { setId, weight, reps, difficulty } = data;
 
   const exerciseLog = await verifyOwnership(userId!, sessionId, exerciseLogId);
   if (!exerciseLog) {
@@ -124,7 +150,9 @@ export async function DELETE(
   const { error, userId } = await requireAuth();
   if (error) return error;
   const { sessionId, exerciseLogId } = await params;
-  const { setId } = await req.json();
+  const { data, error: invalid } = await parseBody(req, deleteSetSchema);
+  if (invalid) return invalid;
+  const { setId } = data;
 
   const exerciseLog = await verifyOwnership(userId!, sessionId, exerciseLogId);
   if (!exerciseLog) {

@@ -51,6 +51,7 @@ export const TIMINGS = {
 export const ANALYTICS = {
   HISTORY_DEFAULT_LIMIT: 10,
   HISTORY_UI_LIMIT: 20,
+  HISTORY_MAX_LIMIT: 100,
 } as const;
 
 export const AI_MODEL_FALLBACK_CHAIN = [

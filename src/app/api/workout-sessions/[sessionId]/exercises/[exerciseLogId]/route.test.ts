@@ -10,6 +10,7 @@ const m = vi.hoisted(() => {
     logFindFirst: vi.fn(),
     logUpdate: vi.fn(),
     logDelete: vi.fn(),
+    exerciseFindUnique: vi.fn(),
     transaction: vi.fn(),
   };
 });
@@ -18,6 +19,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     workoutSession: { findFirst: m.sessionFindFirst },
     exerciseLog: { findFirst: m.logFindFirst, update: m.logUpdate, delete: m.logDelete },
+    exercise: { findUnique: m.exerciseFindUnique },
     $transaction: m.transaction,
   },
 }));
@@ -33,6 +35,7 @@ beforeEach(() => {
   m.sessionFindFirst.mockResolvedValue({ id: "s1" });
   m.logFindFirst.mockResolvedValue({ id: "log1" });
   m.logUpdate.mockImplementation(async ({ data }) => ({ id: "log1", ...data }));
+  m.exerciseFindUnique.mockResolvedValue({ id: "e2" });
   m.transaction.mockImplementation(async (fn) => fn(m.tx));
   m.tx.exerciseLog.update.mockImplementation(async ({ data }) => ({ id: "log1", ...data }));
 });
@@ -78,7 +81,20 @@ describe("PATCH validation", () => {
   it("rejects non-string notes", async () => {
     const res = await patch({ notes: 5 });
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "notes must be a string" });
+    expect((await res.json()).error).toMatch(/^notes:/);
+  });
+
+  it("rejects a non-boolean keepSets rather than guessing", async () => {
+    expect((await patch({ newExerciseId: "e2", keepSets: "yes" })).status).toBe(400);
+    expect(m.transaction).not.toHaveBeenCalled();
+  });
+
+  it("rejects an exercise that doesn't exist, before dropping any sets", async () => {
+    m.exerciseFindUnique.mockResolvedValue(null);
+    const res = await patch({ newExerciseId: "ghost" });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Unknown exercise" });
+    expect(m.transaction).not.toHaveBeenCalled();
   });
 });
 
@@ -114,11 +130,6 @@ describe("PATCH swap exercise", () => {
     expect(await res.json()).toMatchObject({ id: "log1", exerciseId: "e2" });
     expect(m.tx.exerciseSet.deleteMany).not.toHaveBeenCalled();
     expect(m.tx.exerciseLog.update.mock.calls[0][0]).toMatchObject({ where: { id: "log1" }, data: { exerciseId: "e2" } });
-  });
-
-  it("still deletes the sets when keepSets is not exactly true", async () => {
-    await patch({ newExerciseId: "e2", keepSets: "yes" });
-    expect(m.tx.exerciseSet.deleteMany).toHaveBeenCalledWith({ where: { exerciseLogId: "log1" } });
   });
 
   it("swaps rather than only saving notes when both are sent", async () => {

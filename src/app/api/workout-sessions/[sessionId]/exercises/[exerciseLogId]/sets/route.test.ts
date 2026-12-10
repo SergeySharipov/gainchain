@@ -162,3 +162,36 @@ describe("DELETE", () => {
     expect(m.setDelete).toHaveBeenCalledWith({ where: { id: "set1" } });
   });
 });
+
+describe("input validation", () => {
+  it.each([
+    ["text for reps", { weight: 100, reps: "five" }],
+    ["fractional reps", { weight: 100, reps: 5.5 }],
+    ["a negative weight", { weight: -10, reps: 5 }],
+    ["an absurd weight", { weight: 1e9, reps: 5 }],
+    ["an unknown difficulty", { weight: 100, reps: 5, difficulty: "EASY" }],
+    ["no weight", { reps: 5 }],
+  ])("POST rejects %s with 400 and saves nothing", async (_label, body) => {
+    expect((await post(body)).status).toBe(400);
+    expect(m.logFindFirst).not.toHaveBeenCalled();
+    expect(m.setCreate).not.toHaveBeenCalled();
+  });
+
+  it("POST still accepts a bodyweight set of zero weight", async () => {
+    expect((await post({ weight: 0, reps: 12 })).status).toBe(201);
+  });
+
+  it.each([
+    ["no setId", { weight: 100, reps: 5 }],
+    ["fractional reps", { setId: "set1", reps: 5.5 }],
+  ])("PATCH rejects %s with 400 and changes nothing", async (_label, body) => {
+    expect((await patch(body)).status).toBe(400);
+    expect(m.setUpdate).not.toHaveBeenCalled();
+  });
+
+  it("DELETE without a setId is a 400, not a lookup that matches any set", async () => {
+    expect((await del({})).status).toBe(400);
+    expect(m.setFindFirst).not.toHaveBeenCalled();
+    expect(m.setDelete).not.toHaveBeenCalled();
+  });
+});

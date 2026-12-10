@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { parseBody } from "@/lib/request-body";
+
+// Only these fields can be changed; anything else sent is dropped.
+const editSessionSchema = z.object({
+  /** Seconds. */
+  duration: z.number().int().min(0).max(24 * 60 * 60).nullable().optional(),
+  attended: z.boolean().optional(),
+  completedAt: z.iso.datetime({ offset: true }).nullable().optional(),
+});
 
 export async function GET(
   _req: NextRequest,
@@ -37,18 +47,12 @@ export async function PATCH(
   const { error, userId } = await requireAuth();
   if (error) return error;
   const { sessionId } = await params;
-  const body = await req.json();
-
-  // Whitelist allowed fields to prevent mass assignment
-  const allowedFields: Record<string, unknown> = {};
-  if (body.duration !== undefined) allowedFields.duration = body.duration;
-  if (typeof body.attended === "boolean") allowedFields.attended = body.attended;
-  if (body.completedAt !== undefined)
-    allowedFields.completedAt = body.completedAt;
+  const { data, error: invalid } = await parseBody(req, editSessionSchema);
+  if (invalid) return invalid;
 
   const session = await prisma.workoutSession.updateMany({
     where: { id: sessionId, userId: userId! },
-    data: allowedFields,
+    data,
   });
 
   return NextResponse.json(session);

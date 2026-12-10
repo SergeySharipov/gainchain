@@ -64,9 +64,19 @@ describe("PATCH", () => {
     });
   });
 
-  it("ignores a non-boolean attended and allows null to clear completedAt", async () => {
-    await PATCH(jsonRequest({ attended: "true", completedAt: null }, "PATCH"), ctx);
-    expect(m.updateMany.mock.calls[0][0].data).toEqual({ completedAt: null });
+  it("allows null to clear completedAt and duration", async () => {
+    await PATCH(jsonRequest({ completedAt: null, duration: null }, "PATCH"), ctx);
+    expect(m.updateMany.mock.calls[0][0].data).toEqual({ completedAt: null, duration: null });
+  });
+
+  it.each([
+    ["a non-boolean attended", { attended: "true" }],
+    ["a fractional duration", { duration: 1.5 }],
+    ["a negative duration", { duration: -1 }],
+    ["a completedAt that isn't a time", { completedAt: "yesterday" }],
+  ])("rejects %s with 400 and changes nothing", async (_label, body) => {
+    expect((await PATCH(jsonRequest(body, "PATCH"), ctx)).status).toBe(400);
+    expect(m.updateMany).not.toHaveBeenCalled();
   });
 });
 

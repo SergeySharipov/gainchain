@@ -13,6 +13,7 @@ const m = vi.hoisted(() => {
     sessionFindFirst: vi.fn(),
     logFindFirst: vi.fn(),
     logCount: vi.fn(),
+    exerciseFindUnique: vi.fn(),
     transaction: vi.fn(),
   };
 });
@@ -21,6 +22,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     workoutSession: { findFirst: m.sessionFindFirst },
     exerciseLog: { findFirst: m.logFindFirst, count: m.logCount },
+    exercise: { findUnique: m.exerciseFindUnique },
     $transaction: m.transaction,
   },
 }));
@@ -36,6 +38,7 @@ const reorder = (body: unknown) => PATCH(jsonRequest(body, "PATCH"), ctx);
 beforeEach(() => {
   m.requireAuth.mockResolvedValue(signedIn());
   m.sessionFindFirst.mockResolvedValue({ id: "s1", userId: TEST_USER_ID, date: day("2026-12-09") });
+  m.exerciseFindUnique.mockResolvedValue({ id: "e1" });
   m.transaction.mockImplementation(async (fn) => fn(m.tx));
   m.tx.exerciseLog.findFirst.mockResolvedValue(null);
   m.tx.exerciseLog.create.mockResolvedValue({ id: "log-new" });
@@ -56,6 +59,23 @@ describe("POST /api/workout-sessions/[sessionId]/exercises", () => {
     const res = await post({ exerciseId: "e1" });
     expect(res.status).toBe(404);
     expect(m.sessionFindFirst.mock.calls[0][0].where).toEqual({ id: "s1", userId: TEST_USER_ID });
+    expect(m.transaction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["no exercise", {}],
+    ["a non-string exercise", { exerciseId: 5 }],
+    ["a non-boolean addTemplateSets", { exerciseId: "e1", addTemplateSets: "yes" }],
+  ])("rejects %s with 400, before touching the session", async (_label, body) => {
+    expect((await post(body)).status).toBe(400);
+    expect(m.sessionFindFirst).not.toHaveBeenCalled();
+  });
+
+  it("rejects an exercise that doesn't exist with 400 instead of a foreign-key 500", async () => {
+    m.exerciseFindUnique.mockResolvedValue(null);
+    const res = await post({ exerciseId: "ghost" });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Unknown exercise" });
     expect(m.transaction).not.toHaveBeenCalled();
   });
 

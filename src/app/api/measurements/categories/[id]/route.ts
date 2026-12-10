@@ -1,26 +1,36 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { categoryLabel, gainDirection, measurementUnit, parseBody } from "@/lib/request-body";
+
+// An empty label or unit leaves it as it is.
+const editCategorySchema = z.object({
+  label: z.union([categoryLabel, z.literal("")]).optional(),
+  unit: z.union([measurementUnit, z.literal("")]).optional(),
+  gainDirection,
+});
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
   const { id } = await params;
-  const { label, unit, gainDirection } = await request.json();
+  const { data, error: invalid } = await parseBody(request, editCategorySchema);
+  if (invalid) return invalid;
+  const { label, unit, gainDirection } = data;
 
   const existing = await prisma.measurementCategory.findUnique({ where: { id } });
   if (!existing || existing.userId !== userId) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const validGainDirections = ["good", "bad", "neutral"];
   const updated = await prisma.measurementCategory.update({
     where: { id },
     data: {
       ...(label ? { label } : {}),
       ...(unit ? { unit } : {}),
-      ...(gainDirection && validGainDirections.includes(gainDirection) ? { gainDirection } : {}),
+      ...(gainDirection ? { gainDirection } : {}),
     },
   });
 

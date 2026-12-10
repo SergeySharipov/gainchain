@@ -1,14 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { retryOnUniqueViolation } from "@/lib/prisma-errors";
 import { parseDateOnlyUTC, requestToday } from "@/lib/date";
+import { parseBody, recordId } from "@/lib/request-body";
+
+const copySchema = z.object({ fromSessionId: recordId, toSessionId: recordId });
 
 export async function POST(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const { fromSessionId, toSessionId } = await req.json();
+  const { data, error: invalid } = await parseBody(req, copySchema);
+  if (invalid) return invalid;
+  const { fromSessionId, toSessionId } = data;
 
   // Get source session exercises (verified ownership)
   const sourceSession = await prisma.workoutSession.findFirst({

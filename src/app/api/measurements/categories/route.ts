@@ -1,6 +1,21 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import {
+  categoryLabel,
+  gainDirection,
+  measurementKey,
+  measurementUnit,
+  parseBody,
+} from "@/lib/request-body";
+
+const createCategorySchema = z.object({
+  key: measurementKey,
+  label: categoryLabel,
+  unit: measurementUnit,
+  gainDirection,
+});
 
 const DEFAULTS = [
   { key: "weight", label: "Weight", unit: "lb", sortOrder: 0, gainDirection: "neutral" },
@@ -36,13 +51,9 @@ export async function POST(request: Request) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const { key, label, unit, gainDirection } = await request.json();
-  if (!key || !label || !unit) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
-  }
-
-  const validGainDirections = ["good", "bad", "neutral"];
-  const resolvedGainDirection = validGainDirections.includes(gainDirection) ? gainDirection : "neutral";
+  const { data, error: invalid } = await parseBody(request, createCategorySchema);
+  if (invalid) return invalid;
+  const { key, label, unit } = data;
 
   const last = await prisma.measurementCategory.findFirst({
     where: { userId: userId! },
@@ -58,7 +69,7 @@ export async function POST(request: Request) {
       label,
       unit,
       sortOrder: nextSortOrder,
-      gainDirection: resolvedGainDirection,
+      gainDirection: data.gainDirection ?? "neutral",
     },
   });
 

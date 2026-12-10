@@ -1,14 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { ANALYTICS } from "@/constants";
+import { invalidInput, recordId } from "@/lib/request-body";
+
+const historyQuery = z.object({
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(ANALYTICS.HISTORY_MAX_LIMIT)
+    .default(ANALYTICS.HISTORY_DEFAULT_LIMIT),
+  cursor: recordId.optional(),
+});
 
 export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const limit = parseInt(req.nextUrl.searchParams.get("limit") ?? String(ANALYTICS.HISTORY_DEFAULT_LIMIT));
-  const cursor = req.nextUrl.searchParams.get("cursor");
+  const query = historyQuery.safeParse({
+    limit: req.nextUrl.searchParams.get("limit") ?? undefined,
+    cursor: req.nextUrl.searchParams.get("cursor") ?? undefined,
+  });
+  if (!query.success) return invalidInput(query.error);
+  const { limit, cursor } = query.data;
 
   const sessions = await prisma.workoutSession.findMany({
     where: { userId: userId! },

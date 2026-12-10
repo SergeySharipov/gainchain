@@ -6,10 +6,16 @@ const m = vi.hoisted(() => ({
   findUnique: vi.fn(),
   update: vi.fn(),
   del: vi.fn(),
+  exerciseFindUnique: vi.fn(),
+  categoryFindUnique: vi.fn(),
 }));
 vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
 vi.mock("@/lib/prisma", () => ({
-  prisma: { goal: { findUnique: m.findUnique, update: m.update, delete: m.del } },
+  prisma: {
+    goal: { findUnique: m.findUnique, update: m.update, delete: m.del },
+    exercise: { findUnique: m.exerciseFindUnique },
+    measurementCategory: { findUnique: m.categoryFindUnique },
+  },
 }));
 
 import { DELETE, PATCH } from "./route";
@@ -19,8 +25,10 @@ const patch = (body: unknown) => PATCH(jsonRequest(body, "PATCH"), ctx);
 
 beforeEach(() => {
   m.requireAuth.mockResolvedValue(signedIn());
-  m.findUnique.mockResolvedValue({ id: "g1", userId: TEST_USER_ID });
+  m.findUnique.mockResolvedValue({ id: "g1", userId: TEST_USER_ID, type: "EXERCISE" });
   m.update.mockResolvedValue({ id: "g1" });
+  m.exerciseFindUnique.mockResolvedValue({ id: "ex2" });
+  m.categoryFindUnique.mockResolvedValue({ id: "cat1" });
 });
 
 describe.each([
@@ -66,9 +74,35 @@ describe("PATCH /api/goals/[id]", () => {
     expect(m.update.mock.calls[2][0].data).toEqual({ deadline: null });
   });
 
-  it("updates metric, exercise and measurement key, clearing them on null", async () => {
+  it("updates the metric and exercise of an exercise goal", async () => {
     await patch({ metric: "REPS", exerciseId: "ex2", measurementKey: null });
     expect(m.update.mock.calls[0][0].data).toEqual({ metric: "REPS", exerciseId: "ex2", measurementKey: null });
+  });
+
+  it("updates the measurement of a measurement goal, if the user has that category", async () => {
+    m.findUnique.mockResolvedValue({ id: "g1", userId: TEST_USER_ID, type: "MEASUREMENT" });
+    await patch({ measurementKey: "waist" });
+    expect(m.update.mock.calls[0][0].data).toEqual({ measurementKey: "waist" });
+    m.categoryFindUnique.mockResolvedValue(null);
+    expect((await patch({ measurementKey: "neck" })).status).toBe(400);
+  });
+
+  it.each([
+    ["an unknown metric", { metric: "FOO" }],
+    ["a metric of the other kind", { metric: "VALUE" }],
+    ["clearing the exercise it tracks", { exerciseId: null }],
+    ["a target that isn't a number", { targetValue: "lots" }],
+    ["a bad deadline", { deadline: "soon" }],
+  ])("rejects %s with 400 and changes nothing", async (_label, body) => {
+    expect((await patch(body)).status).toBe(400);
+    expect(m.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects an exercise that doesn't exist", async () => {
+    m.exerciseFindUnique.mockResolvedValue(null);
+    const res = await patch({ exerciseId: "ghost" });
+    expect(await res.json()).toEqual({ error: "Unknown exercise" });
+    expect(m.update).not.toHaveBeenCalled();
   });
 
   it("cannot reassign the owner or id", async () => {

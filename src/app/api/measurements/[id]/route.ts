@@ -1,15 +1,24 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { parseDateOnlyUTC, utcDateString } from "@/lib/date";
 import { isUniqueViolation } from "@/lib/prisma-errors";
+import { dateOnly, measurementValue, parseBody } from "@/lib/request-body";
+
+const editMeasurementSchema = z.object({
+  value: measurementValue.optional(),
+  date: dateOnly.optional(),
+});
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
   const { id } = await params;
-  const { value, date } = await request.json();
+  const { data, error: invalid } = await parseBody(request, editMeasurementSchema);
+  if (invalid) return invalid;
+  const { value, date } = data;
 
   const existing = await prisma.bodyMeasurement.findUnique({ where: { id } });
   if (!existing || existing.userId !== userId) {

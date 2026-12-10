@@ -1,7 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { retryOnUniqueViolation } from "@/lib/prisma-errors";
+import { parseBody, recordId } from "@/lib/request-body";
+
+const addExerciseSchema = z.object({
+  exerciseId: recordId,
+  addTemplateSets: z.boolean().optional(),
+});
+
+const reorderSchema = z.object({ orderedIds: z.array(recordId).min(1) });
 
 export async function POST(
   req: NextRequest,
@@ -10,7 +19,9 @@ export async function POST(
   const { error, userId } = await requireAuth();
   if (error) return error;
   const { sessionId } = await params;
-  const { exerciseId, addTemplateSets } = await req.json();
+  const { data, error: invalid } = await parseBody(req, addExerciseSchema);
+  if (invalid) return invalid;
+  const { exerciseId, addTemplateSets } = data;
 
   // Verify the session belongs to the user
   const session = await prisma.workoutSession.findFirst({
@@ -18,6 +29,9 @@ export async function POST(
   });
   if (!session) {
     return NextResponse.json({ error: "Session not found" }, { status: 404 });
+  }
+  if (!(await prisma.exercise.findUnique({ where: { id: exerciseId }, select: { id: true } }))) {
+    return NextResponse.json({ error: "Unknown exercise" }, { status: 400 });
   }
 
   const latestLogWithSets = await prisma.exerciseLog.findFirst({
@@ -91,11 +105,9 @@ export async function PATCH(
   const { error, userId } = await requireAuth();
   if (error) return error;
   const { sessionId } = await params;
-  const { orderedIds } = await req.json() as { orderedIds: string[] };
-
-  if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
-    return NextResponse.json({ error: "orderedIds is required" }, { status: 400 });
-  }
+  const { data, error: invalid } = await parseBody(req, reorderSchema);
+  if (invalid) return invalid;
+  const { orderedIds } = data;
 
   const session = await prisma.workoutSession.findFirst({
     where: { id: sessionId, userId: userId! },
@@ -108,7 +120,7 @@ export async function PATCH(
   // check above can't be used to reorder another user's logs.
   const uniqueIds = new Set(orderedIds);
   const ownedCount =
-    uniqueIds.size === orderedIds.length && orderedIds.every((id) => typeof id === "string")
+    uniqueIds.size === orderedIds.length
       ? await prisma.exerciseLog.count({ where: { id: { in: orderedIds }, sessionId } })
       : -1;
   if (ownedCount !== orderedIds.length) {

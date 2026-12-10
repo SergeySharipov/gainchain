@@ -54,10 +54,20 @@ describe("POST /api/measurements", () => {
     ["value", { type: "weight", unit: "lb", date: "2026-12-01" }],
     ["unit", { type: "weight", value: 1, date: "2026-12-01" }],
     ["date", { type: "weight", value: 1, unit: "lb" }],
-  ])("rejects a missing %s with 400", async (_field, body) => {
+  ])("rejects a missing %s with 400", async (field, body) => {
     const res = await POST(jsonRequest(body));
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Missing fields" });
+    expect((await res.json()).error).toMatch(new RegExp(`^${field}:`));
+    expect(m.upsert).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a value that isn't a number", { value: "heavy" }],
+    ["a negative value", { value: -5 }],
+    ["a date that isn't a day", { date: "2026-02-30" }],
+  ])("rejects %s with 400", async (_label, change) => {
+    const res = await POST(jsonRequest({ type: "weight", value: 1, unit: "lb", date: "2026-12-01", ...change }));
+    expect(res.status).toBe(400);
     expect(m.upsert).not.toHaveBeenCalled();
   });
 

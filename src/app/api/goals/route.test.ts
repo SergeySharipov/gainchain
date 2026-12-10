@@ -8,12 +8,15 @@ const m = vi.hoisted(() => ({
   categoryFindMany: vi.fn(),
   setFindMany: vi.fn(),
   measurementFindFirst: vi.fn(),
+  exerciseFindUnique: vi.fn(),
+  categoryFindUnique: vi.fn(),
 }));
 vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     goal: { findMany: m.goalFindMany, create: m.goalCreate },
-    measurementCategory: { findMany: m.categoryFindMany },
+    measurementCategory: { findMany: m.categoryFindMany, findUnique: m.categoryFindUnique },
+    exercise: { findUnique: m.exerciseFindUnique },
     exerciseSet: { findMany: m.setFindMany },
     bodyMeasurement: { findFirst: m.measurementFindFirst },
   },
@@ -178,6 +181,8 @@ describe("POST /api/goals", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 9, 23, 30)); // already Dec 10 in UTC
     m.goalCreate.mockResolvedValue({ id: "new-goal" });
+    m.exerciseFindUnique.mockResolvedValue({ id: "ex1" });
+    m.categoryFindUnique.mockResolvedValue({ id: "cat1" });
   });
   afterEach(() => vi.useRealTimers());
 
@@ -188,15 +193,40 @@ describe("POST /api/goals", () => {
   });
 
   it.each([
-    ["no type", { metric: "WEIGHT", targetValue: 100 }, "Missing required fields"],
-    ["no metric", { type: "EXERCISE", exerciseId: "e", targetValue: 100 }, "Missing required fields"],
-    ["no target", { type: "EXERCISE", exerciseId: "e", metric: "WEIGHT" }, "Missing required fields"],
-    ["exercise goal without exercise", { type: "EXERCISE", metric: "WEIGHT", targetValue: 100 }, "exerciseId required for exercise goals"],
-    ["measurement goal without key", { type: "MEASUREMENT", metric: "VALUE", targetValue: 80 }, "measurementKey required for measurement goals"],
+    ["no type", { metric: "WEIGHT", targetValue: 100 }, /^type:/],
+    ["an unknown type", { type: "MOOD", metric: "WEIGHT", targetValue: 100 }, /^type:/],
+    ["no metric", { type: "EXERCISE", exerciseId: "e", targetValue: 100 }, /^metric:/],
+    ["an unknown metric", { type: "EXERCISE", exerciseId: "e", metric: "FOO", targetValue: 100 }, /^metric:/],
+    ["a metric of the other kind", { type: "MEASUREMENT", measurementKey: "waist", metric: "REPS", targetValue: 1 }, /^metric:/],
+    ["no target", { type: "EXERCISE", exerciseId: "e", metric: "WEIGHT" }, /^targetValue:/],
+    ["a target that isn't a number", { type: "EXERCISE", exerciseId: "e", metric: "WEIGHT", targetValue: "lots" }, /^targetValue:/],
+    ["a null target", { type: "EXERCISE", exerciseId: "e", metric: "WEIGHT", targetValue: null }, /^targetValue:/],
+    ["a bad deadline", { type: "EXERCISE", exerciseId: "e", metric: "WEIGHT", targetValue: 1, deadline: "soon" }, /^deadline:/],
+    ["exercise goal without exercise", { type: "EXERCISE", metric: "WEIGHT", targetValue: 100 }, /^exerciseId:/],
+    ["measurement goal without key", { type: "MEASUREMENT", metric: "VALUE", targetValue: 80 }, /^measurementKey:/],
   ])("rejects %s with 400", async (_label, body, message) => {
     const res = await POST(jsonRequest(body));
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: message });
+    expect((await res.json()).error).toMatch(message);
+    expect(m.goalCreate).not.toHaveBeenCalled();
+  });
+
+  it("rejects an exercise that doesn't exist with 400 instead of a foreign-key 500", async () => {
+    m.exerciseFindUnique.mockResolvedValue(null);
+    const res = await POST(jsonRequest({ type: "EXERCISE", exerciseId: "ghost", metric: "WEIGHT", targetValue: 1 }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Unknown exercise" });
+    expect(m.goalCreate).not.toHaveBeenCalled();
+  });
+
+  it("rejects a measurement the user has no category for", async () => {
+    m.categoryFindUnique.mockResolvedValue(null);
+    const res = await POST(jsonRequest({ type: "MEASUREMENT", measurementKey: "neck", metric: "VALUE", targetValue: 1 }));
+    expect(res.status).toBe(400);
+    expect(m.categoryFindUnique).toHaveBeenCalledWith({
+      where: { userId_key: { userId: TEST_USER_ID, key: "neck" } },
+      select: { id: true },
+    });
     expect(m.goalCreate).not.toHaveBeenCalled();
   });
 

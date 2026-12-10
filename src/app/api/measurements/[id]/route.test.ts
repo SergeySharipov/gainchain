@@ -72,6 +72,15 @@ describe("PUT /api/measurements/[id]", () => {
     await expect(put({ date: "2026-12-01" })).rejects.toThrow("connection lost");
   });
 
+  it.each([
+    ["a value that isn't a number", { value: "heavy" }],
+    ["a date that isn't a day", { date: "12/01/2026" }],
+  ])("rejects %s with 400 and changes nothing", async (_label, body) => {
+    expect((await put(body)).status).toBe(400);
+    expect(m.findUnique).not.toHaveBeenCalled();
+    expect(m.update).not.toHaveBeenCalled();
+  });
+
   it("cannot change the owner, type or unit", async () => {
     await put({ userId: "attacker", type: "x", unit: "kg", value: 5 });
     expect(m.update.mock.calls[0][0].data).toEqual({ value: 5 });

@@ -1,7 +1,16 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { parseDateOnlyUTC, utcDateString } from "@/lib/date";
+import { dateOnly, measurementKey, measurementUnit, measurementValue, parseBody } from "@/lib/request-body";
+
+const logMeasurementSchema = z.object({
+  type: measurementKey,
+  value: measurementValue,
+  unit: measurementUnit,
+  date: dateOnly,
+});
 
 export async function GET() {
   const { error, userId } = await requireAuth();
@@ -31,10 +40,9 @@ export async function POST(request: Request) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const { type, value, unit, date } = await request.json();
-  if (!type || value == null || !unit || !date) {
-    return NextResponse.json({ error: "Missing fields" }, { status: 400 });
-  }
+  const { data, error: invalid } = await parseBody(request, logMeasurementSchema);
+  if (invalid) return invalid;
+  const { type, value, unit, date } = data;
 
   const row = await prisma.bodyMeasurement.upsert({
     where: { userId_type_date: { userId: userId!, type, date: parseDateOnlyUTC(date) } },

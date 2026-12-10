@@ -67,10 +67,15 @@ describe("POST /api/measurements/categories", () => {
     ["key", { label: "Neck", unit: "cm" }],
     ["label", { key: "neck", unit: "cm" }],
     ["unit", { key: "neck", label: "Neck" }],
-  ])("rejects a missing %s with 400", async (_field, body) => {
+  ])("rejects a missing %s with 400", async (field, body) => {
     const res = await POST(jsonRequest(body));
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Missing fields" });
+    expect((await res.json()).error).toMatch(new RegExp(`^${field}:`));
+    expect(m.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects a label that isn't text", async () => {
+    expect((await POST(jsonRequest({ key: "neck", label: 5, unit: "cm" }))).status).toBe(400);
     expect(m.create).not.toHaveBeenCalled();
   });
 

@@ -1,7 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
+import { goalDeadline, goalTarget, measurementKey, parseBody, recordId } from "@/lib/request-body";
+
+// An exercise goal tracks its best reps or weight; a measurement goal tracks
+// the latest reading, so each kind takes only its own metrics.
+const createGoalSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("EXERCISE"),
+    exerciseId: recordId,
+    metric: z.enum(["REPS", "WEIGHT"]),
+    targetValue: goalTarget,
+    deadline: goalDeadline,
+  }),
+  z.object({
+    type: z.literal("MEASUREMENT"),
+    measurementKey,
+    metric: z.literal("VALUE"),
+    targetValue: goalTarget,
+    deadline: goalDeadline,
+  }),
+]);
 
 export async function GET() {
   const { error, userId } = await requireAuth();
@@ -122,29 +143,33 @@ export async function POST(request: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const body = await request.json();
-  const { type, exerciseId, measurementKey, metric, targetValue, deadline } = body;
+  const { data: input, error: invalid } = await parseBody(request, createGoalSchema);
+  if (invalid) return invalid;
 
-  if (!type || !metric || targetValue == null) {
-    return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
-  }
-  if (type === "EXERCISE" && !exerciseId) {
-    return NextResponse.json({ error: "exerciseId required for exercise goals" }, { status: 400 });
-  }
-  if (type === "MEASUREMENT" && !measurementKey) {
-    return NextResponse.json({ error: "measurementKey required for measurement goals" }, { status: 400 });
+  const unknown =
+    input.type === "EXERCISE"
+      ? !(await prisma.exercise.findUnique({ where: { id: input.exerciseId }, select: { id: true } }))
+      : !(await prisma.measurementCategory.findUnique({
+          where: { userId_key: { userId: userId!, key: input.measurementKey } },
+          select: { id: true },
+        }));
+  if (unknown) {
+    return NextResponse.json(
+      { error: input.type === "EXERCISE" ? "Unknown exercise" : "Unknown measurement" },
+      { status: 400 },
+    );
   }
 
   const goal = await prisma.goal.create({
     data: {
       userId: userId!,
-      type,
-      exerciseId: exerciseId ?? null,
-      measurementKey: measurementKey ?? null,
-      metric,
-      targetValue: Number(targetValue),
+      type: input.type,
+      exerciseId: input.type === "EXERCISE" ? input.exerciseId : null,
+      measurementKey: input.type === "MEASUREMENT" ? input.measurementKey : null,
+      metric: input.metric,
+      targetValue: input.targetValue,
       startDate: parseDateOnlyUTC(requestToday(request)),
-      deadline: deadline ? parseDateOnlyUTC(deadline) : null,
+      deadline: input.deadline ? parseDateOnlyUTC(input.deadline) : null,
     },
   });
 
