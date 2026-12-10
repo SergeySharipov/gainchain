@@ -10,12 +10,11 @@ import {
 } from "@/components/ui/sheet";
 import { apiFetch } from "@/lib/api-client";
 import { useWorkout } from "@/context/workout-context";
-import { useQueryClient } from "@tanstack/react-query";
-import type { ExerciseLogWithDetails } from "@/types";
+import { useAddPlan } from "@/hooks/use-workout-session";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import { cn } from "@/lib/utils";
 import type { MuscleGroup } from "@/types";
-import type { GeneratedExercise } from "@/app/api/ai-generate-workout/route";
+import type { GeneratedExercise } from "@/lib/generated-workout";
 
 type Phase = "loading" | "preview" | "error";
 
@@ -27,7 +26,7 @@ export function AiAutoPlanSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const { getOrCreateSessionId } = useWorkout();
-  const queryClient = useQueryClient();
+  const addPlan = useAddPlan();
   const [phase, setPhase] = useState<Phase>("loading");
   const [generated, setGenerated] = useState<GeneratedExercise[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -65,27 +64,12 @@ export function AiAutoPlanSheet({
   const handleAddAll = async () => {
     if (generated.length === 0) return;
     setAdding(true);
+    setError(null);
     try {
       const sessionId = await getOrCreateSessionId();
-      for (const genEx of generated) {
-        const exerciseLog = await apiFetch<ExerciseLogWithDetails>(
-          `/api/workout-sessions/${sessionId}/exercises`,
-          {
-            method: "POST",
-            body: JSON.stringify({ exerciseId: genEx.exerciseId }),
-          },
-        );
-        for (const set of genEx.sets) {
-          await apiFetch(
-            `/api/workout-sessions/${sessionId}/exercises/${exerciseLog.id}/sets`,
-            {
-              method: "POST",
-              body: JSON.stringify({ weight: set.weight, reps: set.reps }),
-            },
-          );
-        }
-      }
-      queryClient.invalidateQueries({ queryKey: ["workout-session"] });
+      // One request, saved all or nothing: a retry after a failure can't add
+      // the exercises that made it the first time a second time.
+      await addPlan.mutateAsync({ sessionId, exercises: generated });
       handleClose(false);
     } catch {
       setError("Failed to add exercises. Please try again.");

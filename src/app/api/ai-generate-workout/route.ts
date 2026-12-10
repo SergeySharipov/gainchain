@@ -1,14 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
-import { generateJsonWithFallback } from "@/lib/ai-generate";
-
-export type GeneratedExercise = {
-  exerciseId: string;
-  name: string;
-  muscleGroup: string;
-  sets: { weight: number; reps: number }[];
-};
+import { generateJsonWithFallback, malformedReply } from "@/lib/ai-generate";
+import { sanitizeGeneratedPlan } from "@/lib/generated-workout";
 
 export async function POST(req: NextRequest) {
   const { error } = await requireAuth();
@@ -59,24 +53,15 @@ Rules:
 Output format (exactly this structure):
 {"exercises":[{"exerciseId":"id","name":"name","muscleGroup":"GROUP","sets":[{"weight":60,"reps":10}]}]}`;
 
-  const result = await generateJsonWithFallback<{ exercises: GeneratedExercise[] }>(
+  const result = await generateJsonWithFallback<unknown>(
     apiKey,
     `${systemPrompt}\n\nUser request: ${prompt}`,
   );
 
   if (!result.ok) return result.response;
 
-  const validIds = new Set(exercises.map((e) => e.id));
-  const validated = result.data.exercises
-    .filter((e) => validIds.has(e.exerciseId))
-    .slice(0, 8)
-    .map((e) => ({
-      ...e,
-      sets: e.sets.slice(0, 6).map((s) => ({
-        weight: Math.max(0, Math.min(Number(s.weight) || 0, 2000)),
-        reps: Math.max(1, Math.min(Number(s.reps) || 10, 100)),
-      })),
-    }));
+  const plan = sanitizeGeneratedPlan(result.data, exercises);
+  if (!plan) return malformedReply(result.data);
 
-  return NextResponse.json({ exercises: validated });
+  return NextResponse.json({ exercises: plan });
 }

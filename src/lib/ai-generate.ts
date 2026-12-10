@@ -100,6 +100,14 @@ export function generateTextWithFallback(
   }));
 }
 
+const FAILED_TO_GENERATE = "Failed to generate. Please try again.";
+
+/** The response for a reply that parsed as JSON but isn't shaped as asked. */
+export function malformedReply(reply: unknown): NextResponse {
+  console.error("[ai] unexpected JSON shape:", JSON.stringify(reply)?.slice(0, 200));
+  return NextResponse.json({ error: FAILED_TO_GENERATE }, { status: 500 });
+}
+
 /** Generate and parse a JSON response with model fallback. */
 export function generateJsonWithFallback<T>(
   apiKey: string,
@@ -117,7 +125,7 @@ export function generateJsonWithFallback<T>(
         console.error("[ai] JSON parse error:", e, raw.slice(0, 200));
         return err(
           NextResponse.json(
-            { error: "Failed to generate. Please try again." },
+            { error: FAILED_TO_GENERATE },
             { status: 500 },
           ),
         );

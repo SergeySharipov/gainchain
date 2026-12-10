@@ -15,6 +15,7 @@ import type {
   ExerciseSet,
 } from "@/types";
 import { QUERY_CONFIG } from "@/constants";
+import type { GeneratedExercise } from "@/lib/generated-workout";
 
 export type PreviousSetsResult = {
   date: string;
@@ -199,6 +200,42 @@ export function addExerciseMutationOptions(queryClient: QueryClient) {
 export function useAddExercise() {
   const queryClient = useQueryClient();
   return useMutation(addExerciseMutationOptions(queryClient));
+}
+
+// Add a generated plan: every exercise with its planned sets, all or nothing.
+export function addPlanMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
+    mutationKey: SESSION_MUTATION_KEY,
+    mutationFn: ({
+      sessionId,
+      exercises,
+    }: {
+      sessionId: string;
+      exercises: Pick<GeneratedExercise, "exerciseId" | "sets">[];
+    }) =>
+      apiFetch<WorkoutSessionWithDetails>(`/api/workout-sessions/${sessionId}/plan`, {
+        method: "POST",
+        body: JSON.stringify({
+          exercises: exercises.map(({ exerciseId, sets }) => ({ exerciseId, sets })),
+        }),
+      }),
+    // The plan sheet stays open and shows its own error.
+    meta: { silentError: true },
+    onSuccess: (session) => {
+      queryClient.setQueriesData<SessionData>({ queryKey: [SESSION_BASE] }, (old) =>
+        old && old.id === session.id ? session : old,
+      );
+      queryClient.invalidateQueries({ queryKey: [CALENDAR_BASE] });
+    },
+    onSettled: () => {
+      refetchSessionsWhenIdle(queryClient);
+    },
+  });
+}
+
+export function useAddPlan() {
+  const queryClient = useQueryClient();
+  return useMutation(addPlanMutationOptions(queryClient));
 }
 
 // Create a new set (completed or planned)

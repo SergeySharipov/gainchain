@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { makeQueryClient, mutate, requestSent, stubFetch } from "../../test/mutation-helpers";
 import {
   addExerciseMutationOptions,
+  addPlanMutationOptions,
   addSetMutationOptions,
   deleteExerciseMutationOptions,
   deleteSetMutationOptions,
@@ -314,6 +315,40 @@ describe("addExercise", () => {
 
     await saving;
     expect(logIds()).toEqual(["log4"]);
+  });
+});
+
+describe("addPlan", () => {
+  const plan = [
+    { exerciseId: "ex-log4", name: "Exercise log4", muscleGroup: "CHEST", sets: [{ weight: 50, reps: 8 }] },
+  ];
+  const add = () => mutate(queryClient, addPlanMutationOptions(queryClient), { sessionId: "s1", exercises: plan });
+
+  it("sends only ids and sets, in one request", async () => {
+    const saving = add();
+    const request = await requestSent(requests);
+    expect(request.url).toBe("/api/workout-sessions/s1/plan");
+    expect(JSON.parse(String(request.init?.body))).toEqual({
+      exercises: [{ exerciseId: "ex-log4", sets: [{ weight: 50, reps: 8 }] }],
+    });
+    request.respond(201, session());
+    await saving;
+    expect(requests).toHaveLength(1);
+  });
+
+  it("shows the session the server returns", async () => {
+    const saving = add();
+    const withPlan = session({ exerciseLogs: [...session().exerciseLogs, log("log4", 3)] });
+    (await requestSent(requests)).respond(201, withPlan);
+    await saving;
+    expect(logIds()).toEqual(["log1", "log2", "log3", "log4"]);
+  });
+
+  it("leaves the cache alone when the plan fails", async () => {
+    const saving = add();
+    (await requestSent(requests)).respond(500, { error: "boom" });
+    await expect(saving).rejects.toThrow("boom");
+    expect(logIds()).toEqual(["log1", "log2", "log3"]);
   });
 });
 
