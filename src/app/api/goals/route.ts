@@ -32,6 +32,7 @@ export async function GET() {
   const results = await Promise.all(
     goals.map(async (goal) => {
       let currentValue: number | null = null;
+      let startValue: number | null = null;
       let unit: string | undefined;
       if (goal.type === "EXERCISE" && goal.exerciseId) {
         const sets = await prisma.exerciseSet.findMany({
@@ -69,6 +70,21 @@ export async function GET() {
         if (entry) {
           currentValue = entry.value;
           unit = entry.unit;
+          // Where the user stood when the goal began: it tells a "get down to 80"
+          // goal from a "get up to 80" one, and is the start of the progress bar.
+          // Prefer the latest entry on or before the start day; for someone who
+          // had never logged this measurement, fall back to their first entry after.
+          const before = await prisma.bodyMeasurement.findFirst({
+            where: { userId: userId!, type: goal.measurementKey, date: { lte: goal.startDate } },
+            orderBy: { date: "desc" },
+          });
+          const baseline =
+            before ??
+            (await prisma.bodyMeasurement.findFirst({
+              where: { userId: userId!, type: goal.measurementKey, date: { gt: goal.startDate } },
+              orderBy: { date: "asc" },
+            }));
+          startValue = baseline?.value ?? null;
         }
         const cat = categoryMap[goal.measurementKey];
         if (cat) unit = cat.unit;
@@ -93,6 +109,7 @@ export async function GET() {
         deadline: goal.deadline ? utcDateString(goal.deadline) : null,
         createdAt: goal.createdAt.toISOString(),
         currentValue,
+        startValue,
         unit: unit ?? (goal.metric === "WEIGHT" ? "lb" : goal.metric === "REPS" ? "reps" : undefined),
       };
     }),

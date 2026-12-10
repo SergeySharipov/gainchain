@@ -1,7 +1,16 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { Plus, Trash2, Target, Trophy, Clock, Pencil } from "lucide-react";
+import { useState, useMemo, useRef, useCallback, useEffect } from "react";
+import {
+  Plus,
+  Trash2,
+  Target,
+  Trophy,
+  Pencil,
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+} from "lucide-react";
 import { useGoals, useCreateGoal, useUpdateGoal, useDeleteGoal } from "@/hooks/use-goals";
 import type { Goal, GoalMetric, GoalType } from "@/hooks/use-goals";
 import { useExercises } from "@/hooks/use-exercises";
@@ -13,14 +22,25 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { UndoToast } from "@/components/workout/undo-toast";
 import { cn } from "@/lib/utils";
-import { diffDateOnlyDays, formatDateOnly, localDateString } from "@/lib/date";
+import { formatDateOnly, localDateString } from "@/lib/date";
+import {
+  addDays,
+  addMonths,
+  buildGoalCards,
+  currentValueLabel,
+  deadlineLabel,
+  goalProgress,
+  goalUnit,
+  groupGoals,
+  withUnit,
+  type GoalCard,
+  type GoalSection,
+  type GoalStatus,
+} from "@/lib/goal-progress";
 
 // ── helpers ──────────────────────────────────────────────────
-
-function daysUntil(dateStr: string): number {
-  return diffDateOnlyDays(localDateString(), dateStr.slice(0, 10));
-}
 
 function formatDeadline(dateStr: string): string {
   return formatDateOnly(dateStr.slice(0, 10), {
@@ -30,49 +50,26 @@ function formatDeadline(dateStr: string): string {
   });
 }
 
-function goalProgress(goal: Goal): {
-  pct: number;
-  achieved: boolean;
-  status: "achieved" | "overdue" | "warning" | "active" | "none";
-} {
-  if (goal.currentValue == null) {
-    const days = goal.deadline ? daysUntil(goal.deadline) : null;
-    const status =
-      days !== null && days < 0
-        ? "overdue"
-        : days !== null && days <= 7
-          ? "warning"
-          : "active";
-    return { pct: 0, achieved: false, status };
-  }
-  const pct = Math.min(100, (goal.currentValue / goal.targetValue) * 100);
-  const achieved = goal.currentValue >= goal.targetValue;
-  if (achieved) return { pct: 100, achieved: true, status: "achieved" };
-  const days = goal.deadline ? daysUntil(goal.deadline) : null;
-  const status =
-    days !== null && days < 0
-      ? "overdue"
-      : days !== null && days <= 7
-        ? "warning"
-        : "active";
-  return { pct, achieved: false, status };
-}
-
-const statusColors = {
+const statusColors: Record<GoalStatus, string> = {
   achieved: "bg-green-500",
   overdue: "bg-red-500",
   warning: "bg-amber-400",
   active: "bg-cyan",
-  none: "bg-cyan",
 };
 
-const statusTextColors = {
+const statusTextColors: Record<GoalStatus, string> = {
   achieved: "text-green-400",
   overdue: "text-red-400",
   warning: "text-amber-400",
   active: "text-cyan",
-  none: "text-muted-foreground",
 };
+
+/** Ways to push a missed deadline out, counted from today. */
+const EXTENSIONS: { label: string; from: (today: string) => string }[] = [
+  { label: "2 wks", from: (today) => addDays(today, 14) },
+  { label: "1 mo", from: (today) => addMonths(today, 1) },
+  { label: "3 mo", from: (today) => addMonths(today, 3) },
+];
 
 // ── sub-components ───────────────────────────────────────────
 
@@ -80,144 +77,223 @@ function GoalRow({
   goal,
   onEdit,
   onDelete,
+  onSetDeadline,
 }: {
   goal: Goal;
   onEdit: (goal: Goal) => void;
   onDelete: (id: string) => void;
+  onSetDeadline: (id: string, deadline: string | null) => void;
 }) {
-  const { pct, achieved, status } = goalProgress(goal);
-  const days = goal.deadline ? daysUntil(goal.deadline) : null;
-
-  const deadlineLabel = (() => {
-    if (!goal.deadline) return null;
-    if (achieved) return "Goal reached!";
-    if (days === null) return null;
-    if (days < 0) return `${Math.abs(days)}d overdue`;
-    if (days === 0) return "Due today";
-    return `${days}d left`;
-  })();
-
-  const metricLabel =
-    goal.metric === "REPS" ? "reps" : goal.metric === "WEIGHT" ? goal.unit ?? "lb" : goal.unit ?? "";
+  const { pct, achieved, status, direction, remaining, daysLeft } = goalProgress(goal);
+  const isMeasurement = goal.type === "MEASUREMENT";
+  const DirectionIcon = direction === "down" ? ArrowDown : ArrowUp;
 
   return (
     <div className="space-y-2 py-3 first:pt-0 last:pb-0">
       <div className="flex items-start justify-between gap-2">
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-medium">
-              {goal.metric === "REPS" ? `${goal.targetValue} reps` : `${goal.targetValue} ${metricLabel}`}
-            </span>
-            {goal.deadline && (
-              <span className="text-xs text-muted-foreground">
-                by {formatDeadline(goal.deadline)}
-              </span>
+        <div className="min-w-0 flex items-center gap-x-2 gap-y-0.5 flex-wrap">
+          <span className="flex items-center gap-1 text-sm font-medium">
+            {isMeasurement && (
+              <DirectionIcon
+                className="h-3.5 w-3.5 text-muted-foreground"
+                aria-label={direction === "down" ? "Decrease to" : "Increase to"}
+              />
             )}
-          </div>
-          <div className="flex items-center gap-1.5 text-xs">
-            {goal.currentValue != null ? (
-              <span className="text-muted-foreground">
-                Current:{" "}
-                <span className={cn("font-mono font-medium", statusTextColors[status])}>
-                  {goal.currentValue}
-                </span>
-              </span>
-            ) : (
-              <span className="text-muted-foreground italic text-xs">No results since goal set</span>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          {deadlineLabel && (
-            <span className={cn("text-xs font-medium", statusTextColors[status])}>
-              {deadlineLabel}
+            {withUnit(goal.targetValue, goal)}
+          </span>
+          {isMeasurement && goal.startValue != null && goal.currentValue != null && (
+            <span className="text-xs text-muted-foreground">from {goal.startValue}</span>
+          )}
+          {goal.deadline && (
+            <span className="text-xs text-muted-foreground">
+              by {formatDeadline(goal.deadline)}
             </span>
           )}
+        </div>
+        <div className="flex items-center shrink-0 -my-1.5 -mr-2">
           <button
             type="button"
+            aria-label="Edit goal"
             onClick={() => onEdit(goal)}
-            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
           >
-            <Pencil className="h-3 w-3" />
+            <Pencil className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
+            aria-label="Delete goal"
             onClick={() => onDelete(goal.id)}
-            className="p-1.5 rounded-md text-muted-foreground hover:text-red-400 hover:bg-red-400/10"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-red-400 hover:bg-red-400/10"
           >
-            <Trash2 className="h-3 w-3" />
+            <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
+      <div className="flex items-baseline justify-between gap-x-3 gap-y-0.5 flex-wrap text-xs">
+        {goal.currentValue != null ? (
+          <span className="text-muted-foreground">
+            {currentValueLabel(goal.metric)}{" "}
+            <span className={cn("font-medium", statusTextColors[status])}>
+              <span className="font-mono">{goal.currentValue}</span> {goalUnit(goal)}
+            </span>
+            {!achieved && remaining != null && <> · {withUnit(remaining, goal)} to go</>}
+          </span>
+        ) : (
+          <span className="text-muted-foreground italic">
+            {isMeasurement ? "Log a measurement to start tracking" : "Complete a set to start tracking"}
+          </span>
+        )}
+        {achieved ? (
+          <span className={cn("font-medium", statusTextColors.achieved)}>Goal reached!</span>
+        ) : (
+          daysLeft != null && (
+            <span className={cn("font-medium", status === "active" ? "text-muted-foreground" : statusTextColors[status])}>
+              {deadlineLabel(daysLeft)}
+            </span>
+          )
+        )}
+      </div>
+
       {/* Progress bar */}
-      <div className="h-1.5 w-full bg-white/[0.06] rounded-full overflow-hidden">
+      <div
+        role="progressbar"
+        aria-valuenow={Math.round(pct)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="h-1.5 w-full bg-white/[0.06] rounded-full overflow-hidden"
+      >
         <div
           className={cn("h-full rounded-full transition-all", statusColors[status])}
           style={{ width: `${pct}%` }}
         />
       </div>
+
+      {status === "overdue" && (
+        <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+          <span className="text-xs text-muted-foreground mr-0.5">Extend</span>
+          {EXTENSIONS.map((ext) => (
+            <button
+              key={ext.label}
+              type="button"
+              onClick={() => onSetDeadline(goal.id, ext.from(localDateString()))}
+              className="rounded-full bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-foreground hover:bg-white/[0.1]"
+            >
+              {ext.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-label="Remove deadline"
+            onClick={() => onSetDeadline(goal.id, null)}
+            className="ml-auto px-1 py-1 text-xs text-muted-foreground hover:text-foreground"
+          >
+            No deadline
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
-function ExerciseGoalGroup({
-  exerciseName,
-  muscleGroup,
-  goals,
-  onEdit,
-  onDelete,
-}: {
-  exerciseName: string;
-  muscleGroup: string | null;
-  goals: Goal[];
+type RowHandlers = {
   onEdit: (goal: Goal) => void;
   onDelete: (id: string) => void;
-}) {
+  onSetDeadline: (id: string, deadline: string | null) => void;
+};
+
+function GoalCardView({ card, ...handlers }: { card: GoalCard } & RowHandlers) {
+  if (card.kind === "measurement") {
+    return (
+      <div className="glass rounded-xl p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Target className="h-4 w-4 text-violet-400 shrink-0" />
+          <div>
+            <p className="text-sm font-semibold">
+              {card.goal.measurementLabel ?? card.goal.measurementKey}
+            </p>
+            <p className="text-xs text-muted-foreground">Measurement goal</p>
+          </div>
+        </div>
+        <GoalRow goal={card.goal} {...handlers} />
+      </div>
+    );
+  }
+
   return (
     <div className="glass rounded-xl p-4">
       <div className="flex items-center gap-2 mb-3">
         <Target className="h-4 w-4 text-cyan shrink-0" />
         <div>
-          <p className="text-sm font-semibold">{exerciseName}</p>
-          {muscleGroup && (
+          <p className="text-sm font-semibold">{card.exerciseName}</p>
+          {card.muscleGroup && (
             <p className="text-xs text-muted-foreground capitalize">
-              {muscleGroup.toLowerCase()}
+              {card.muscleGroup.toLowerCase()}
             </p>
           )}
         </div>
       </div>
       <div className="divide-y divide-white/[0.05]">
-        {goals.map((goal) => (
-          <GoalRow key={goal.id} goal={goal} onEdit={onEdit} onDelete={onDelete} />
+        {card.goals.map((goal) => (
+          <GoalRow key={goal.id} goal={goal} {...handlers} />
         ))}
       </div>
     </div>
   );
 }
 
-function MeasurementGoalCard({
-  goal,
-  onEdit,
-  onDelete,
+const sectionTitles: Record<GoalSection, string> = {
+  attention: "Needs attention",
+  active: "In progress",
+  achieved: "Achieved",
+};
+
+function GoalSectionView({
+  section,
+  goals,
+  collapsed,
+  onToggle,
+  ...handlers
 }: {
-  goal: Goal;
-  onEdit: (goal: Goal) => void;
-  onDelete: (id: string) => void;
-}) {
+  section: GoalSection;
+  goals: Goal[];
+  /** Set only for a section the user can fold away. */
+  collapsed?: boolean;
+  onToggle?: () => void;
+} & RowHandlers) {
+  const cards = useMemo(() => buildGoalCards(goals), [goals]);
+  if (goals.length === 0) return null;
+
+  const heading = (
+    <>
+      {section === "attention" && <span className="h-1.5 w-1.5 rounded-full bg-red-400" />}
+      <span>{sectionTitles[section]}</span>
+      <span className="font-mono normal-case tracking-normal">{goals.length}</span>
+    </>
+  );
+  const headingClass =
+    "flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground";
+
   return (
-    <div className="glass rounded-xl p-4">
-      <div className="flex items-center gap-2 mb-3">
-        <Target className="h-4 w-4 text-violet-400 shrink-0" />
-        <div>
-          <p className="text-sm font-semibold">{goal.measurementLabel ?? goal.measurementKey}</p>
-          <p className="text-xs text-muted-foreground">Measurement goal</p>
-        </div>
-      </div>
-      <div>
-        <GoalRow goal={goal} onEdit={onEdit} onDelete={onDelete} />
-      </div>
-    </div>
+    <section className="space-y-3">
+      {onToggle ? (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={!collapsed}
+          className={cn(headingClass, "w-full py-1 hover:text-foreground")}
+        >
+          {heading}
+          <ChevronDown
+            className={cn("ml-auto h-4 w-4 transition-transform", !collapsed && "rotate-180")}
+          />
+        </button>
+      ) : (
+        <h2 className={headingClass}>{heading}</h2>
+      )}
+      {!collapsed &&
+        cards.map((card) => <GoalCardView key={card.key} card={card} {...handlers} />)}
+    </section>
   );
 }
 
@@ -513,9 +589,54 @@ function AddGoalSheet({
 
 export default function GoalsPage() {
   const { data: goals, isLoading } = useGoals();
-  const deleteGoal = useDeleteGoal();
+  const { mutate: removeGoal } = useDeleteGoal();
+  const { mutate: updateGoal } = useUpdateGoal();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editGoal, setEditGoal] = useState<Goal | null>(null);
+  const [achievedToggled, setAchievedToggled] = useState<boolean | null>(null);
+
+  // Deleting waits out the undo window before it reaches the server, and the
+  // goal stays out of the list meanwhile.
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(new Set());
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const pendingDeleteRef = useRef<string | null>(null);
+
+  const unhide = useCallback((id: string) => {
+    setHiddenIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }, []);
+
+  const commitPendingDelete = useCallback(() => {
+    const id = pendingDeleteRef.current;
+    if (!id) return;
+    pendingDeleteRef.current = null;
+    setPendingDeleteId(null);
+    removeGoal(id, { onError: () => unhide(id) });
+  }, [removeGoal, unhide]);
+
+  // Leaving the page (or the tab unmounting) must not turn "delete" into "keep".
+  useEffect(() => commitPendingDelete, [commitPendingDelete]);
+
+  function handleDelete(id: string) {
+    commitPendingDelete();
+    pendingDeleteRef.current = id;
+    setPendingDeleteId(id);
+    setHiddenIds((prev) => new Set(prev).add(id));
+  }
+
+  function handleUndoDelete() {
+    const id = pendingDeleteRef.current;
+    pendingDeleteRef.current = null;
+    setPendingDeleteId(null);
+    if (id) unhide(id);
+  }
+
+  function handleSetDeadline(id: string, deadline: string | null) {
+    updateGoal({ id, deadline });
+  }
 
   function handleEdit(goal: Goal) {
     setEditGoal(goal);
@@ -527,41 +648,23 @@ export default function GoalsPage() {
     if (!open) setEditGoal(null);
   }
 
-  const { exerciseGroups, measurementGoals } = useMemo(() => {
-    if (!goals) return { exerciseGroups: [], measurementGoals: [] };
+  const visibleGoals = useMemo(
+    () => goals?.filter((g) => !hiddenIds.has(g.id)) ?? [],
+    [goals, hiddenIds],
+  );
+  const sections = useMemo(() => groupGoals(visibleGoals), [visibleGoals]);
 
-    const exerciseMap = new Map<
-      string,
-      { exerciseName: string; muscleGroup: string | null; goals: Goal[] }
-    >();
+  const totalGoals = visibleGoals.length;
+  const achievedGoals = sections.achieved.length;
+  // With nothing else to look at, show the achieved goals rather than an empty page.
+  const achievedOpen =
+    achievedToggled ?? sections.attention.length + sections.active.length === 0;
 
-    for (const goal of goals) {
-      if (goal.type === "EXERCISE" && goal.exerciseId) {
-        if (!exerciseMap.has(goal.exerciseId)) {
-          exerciseMap.set(goal.exerciseId, {
-            exerciseName: goal.exerciseName ?? goal.exerciseId,
-            muscleGroup: goal.muscleGroup,
-            goals: [],
-          });
-        }
-        exerciseMap.get(goal.exerciseId)!.goals.push(goal);
-      }
-    }
-
-    const exerciseGroups = Array.from(exerciseMap.values()).sort((a, b) =>
-      a.exerciseName.localeCompare(b.exerciseName),
-    );
-
-    const measurementGoals = goals.filter((g) => g.type === "MEASUREMENT");
-
-    return { exerciseGroups, measurementGoals };
-  }, [goals]);
-
-  const totalGoals = goals?.length ?? 0;
-  const achievedGoals = goals?.filter((g) => {
-    const { achieved } = goalProgress(g);
-    return achieved;
-  }).length ?? 0;
+  const handlers = {
+    onEdit: handleEdit,
+    onDelete: handleDelete,
+    onSetDeadline: handleSetDeadline,
+  };
 
   return (
     <div className="p-4 space-y-4">
@@ -615,37 +718,28 @@ export default function GoalsPage() {
         </div>
       )}
 
-      {/* Exercise goal groups */}
-      {exerciseGroups.map((group) => (
-        <ExerciseGoalGroup
-          key={group.exerciseName}
-          exerciseName={group.exerciseName}
-          muscleGroup={group.muscleGroup}
-          goals={group.goals}
-          onEdit={handleEdit}
-          onDelete={(id) => deleteGoal.mutate(id)}
-        />
-      ))}
+      {!isLoading && (
+        <>
+          <GoalSectionView section="attention" goals={sections.attention} {...handlers} />
+          <GoalSectionView section="active" goals={sections.active} {...handlers} />
+          <GoalSectionView
+            section="achieved"
+            goals={sections.achieved}
+            collapsed={!achievedOpen}
+            onToggle={() => setAchievedToggled(!achievedOpen)}
+            {...handlers}
+          />
+        </>
+      )}
 
-      {/* Measurement goals */}
-      {measurementGoals.map((goal) => (
-        <MeasurementGoalCard
-          key={goal.id}
-          goal={goal}
-          onEdit={handleEdit}
-          onDelete={(id) => deleteGoal.mutate(id)}
+      {pendingDeleteId && (
+        <UndoToast
+          key={pendingDeleteId}
+          message="Goal deleted"
+          onUndo={handleUndoDelete}
+          onDismiss={commitPendingDelete}
+          className="bottom-[calc(7rem+env(safe-area-inset-bottom))]"
         />
-      ))}
-
-      {/* Overdue notice */}
-      {!isLoading && goals && goals.some((g) => {
-        const { status } = goalProgress(g);
-        return status === "overdue";
-      }) && (
-        <div className="glass rounded-xl p-3 flex items-center gap-2 border border-red-400/20">
-          <Clock className="h-4 w-4 text-red-400 shrink-0" />
-          <p className="text-xs text-red-300">Some goals are past their deadline.</p>
-        </div>
       )}
 
       <AddGoalSheet open={sheetOpen} onOpenChange={handleSheetChange} editGoal={editGoal} />

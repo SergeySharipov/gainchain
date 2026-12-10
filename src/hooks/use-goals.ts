@@ -26,6 +26,8 @@ export type Goal = {
   deadline: string | null;
   createdAt: string;
   currentValue: number | null;
+  /** Measurement goals only: the reading the user started from, if any. */
+  startValue: number | null;
   unit: string | undefined;
 };
 

@@ -48,5 +48,8 @@ export async function apiFetch<T>(
     throw new ApiError(res.status, message, data);
   }
 
+  // A 204 has no body to parse (e.g. deleting a goal).
+  if (res.status === 204) return undefined as T;
+
   return res.json();
 }

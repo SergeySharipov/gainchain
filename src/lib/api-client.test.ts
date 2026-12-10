@@ -23,6 +23,11 @@ describe("apiFetch", () => {
     expect(headers["Content-Type"]).toBe("application/json");
   });
 
+  it("treats an empty 204 as success instead of failing to parse it", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await expect(apiFetch("/api/test", { method: "DELETE" })).resolves.toBeUndefined();
+  });
+
   it("keeps the default headers when the caller passes its own", async () => {
     await apiFetch("/api/test", { method: "POST", headers: { "X-Extra": "1" } });
     const init = fetchMock.mock.calls[0][1];

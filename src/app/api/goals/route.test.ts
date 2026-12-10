@@ -117,6 +117,48 @@ describe("GET /api/goals", () => {
     expect(where).toEqual({ userId: TEST_USER_ID, type: "waist", date: { gte: day("2026-11-01") } });
   });
 
+  describe("measurement start value", () => {
+    const waistGoal = () =>
+      goal({ type: "MEASUREMENT", exerciseId: null, exercise: null, measurementKey: "waist", metric: "VALUE", targetValue: 80 });
+
+    it("starts from the latest entry on or before the day the goal began", async () => {
+      m.goalFindMany.mockResolvedValue([waistGoal()]);
+      m.measurementFindFirst
+        .mockResolvedValueOnce({ value: 85, unit: "cm" }) // current
+        .mockResolvedValueOnce({ value: 90, unit: "cm" }); // baseline
+
+      const [result] = await (await GET()).json();
+      expect(result).toMatchObject({ currentValue: 85, startValue: 90 });
+      expect(m.measurementFindFirst).toHaveBeenCalledTimes(2);
+      expect(m.measurementFindFirst.mock.calls[1][0]).toEqual({
+        where: { userId: TEST_USER_ID, type: "waist", date: { lte: day("2026-11-01") } },
+        orderBy: { date: "desc" },
+      });
+    });
+
+    it("falls back to the first entry after the goal began when there is none before", async () => {
+      m.goalFindMany.mockResolvedValue([waistGoal()]);
+      m.measurementFindFirst
+        .mockResolvedValueOnce({ value: 85, unit: "cm" })
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ value: 88, unit: "cm" });
+
+      const [result] = await (await GET()).json();
+      expect(result.startValue).toBe(88);
+      expect(m.measurementFindFirst.mock.calls[2][0]).toEqual({
+        where: { userId: TEST_USER_ID, type: "waist", date: { gt: day("2026-11-01") } },
+        orderBy: { date: "asc" },
+      });
+    });
+
+    it("has no start value without a result, and none for exercise goals", async () => {
+      m.goalFindMany.mockResolvedValue([waistGoal(), goal()]);
+      const results = await (await GET()).json();
+      expect(results.map((r: { startValue: unknown }) => r.startValue)).toEqual([null, null]);
+      expect(m.measurementFindFirst).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("falls back to the key as label and skips the category query for exercise-only users", async () => {
     m.goalFindMany.mockResolvedValue([goal()]);
     await GET();
