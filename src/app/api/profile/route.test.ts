@@ -1,0 +1,86 @@
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { day, fromLocalDate, jsonRequest, signedIn, TEST_USER_ID } from "../../../../test/route-helpers";
+
+const { requireAuth, findUnique, update, findFirst, createMany, transaction } = vi.hoisted(() => ({
+  requireAuth: vi.fn(),
+  findUnique: vi.fn(),
+  update: vi.fn(),
+  findFirst: vi.fn(),
+  createMany: vi.fn(),
+  transaction: vi.fn(),
+}));
+vi.mock("@/lib/auth-utils", () => ({ requireAuth }));
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    user: { findUnique, update },
+    weeklyGoalChange: { findFirst, createMany },
+    $transaction: transaction,
+  },
+}));
+
+import { PATCH } from "./route";
+
+// Thursday 2026-12-10: this week started Sun 12-06, the next starts Sun 12-13.
+const patch = (body: unknown) => PATCH(fromLocalDate(jsonRequest(body, "PATCH"), "2026-12-10"));
+const savedGoal = (weeklyTarget?: number) =>
+  findUnique.mockResolvedValue({ settings: weeklyTarget == null ? {} : { weeklyTarget } });
+const recorded = () => createMany.mock.calls[0]?.[0].data;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 10, 12));
+  requireAuth.mockResolvedValue(signedIn());
+  update.mockImplementation(async ({ data }) => ({ id: TEST_USER_ID, ...data }));
+  createMany.mockResolvedValue({ count: 1 });
+  transaction.mockImplementation((ops: Promise<unknown>[]) => Promise.all(ops));
+  findFirst.mockResolvedValue(null);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.clearAllMocks();
+});
+
+describe("PATCH /api/profile weekly goal", () => {
+  it("saves the new goal and records it from next Sunday", async () => {
+    savedGoal(3);
+    findFirst.mockResolvedValue({ id: "change-1" });
+    const res = await patch({ settings: { weeklyTarget: 4 } });
+    expect(res.status).toBe(200);
+    expect((await res.json()).settings).toEqual({ weeklyTarget: 4 });
+    expect(recorded()).toEqual([
+      { userId: TEST_USER_ID, effectiveWeek: day("2026-12-13"), target: 4 },
+    ]);
+  });
+
+  it("keeps the goal it replaces for this week and earlier on the first change", async () => {
+    savedGoal(3);
+    await patch({ settings: { weeklyTarget: 5 } });
+    expect(recorded()).toEqual([
+      { userId: TEST_USER_ID, effectiveWeek: day("2026-12-06"), target: 3 },
+      { userId: TEST_USER_ID, effectiveWeek: day("2026-12-13"), target: 5 },
+    ]);
+  });
+
+  it("records only the new goal when none was set before", async () => {
+    savedGoal();
+    await patch({ settings: { weeklyTarget: 2 } });
+    expect(recorded()).toEqual([
+      { userId: TEST_USER_ID, effectiveWeek: day("2026-12-13"), target: 2 },
+    ]);
+  });
+
+  it("records nothing when the goal is unchanged or not part of the update", async () => {
+    savedGoal(3);
+    await patch({ settings: { weeklyTarget: 3 } });
+    await patch({ name: "Sam" });
+    expect(createMany).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects a goal outside 1-7 without saving", async () => {
+    const res = await patch({ settings: { weeklyTarget: 8 } });
+    expect(res.status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+    expect(createMany).not.toHaveBeenCalled();
+  });
+});

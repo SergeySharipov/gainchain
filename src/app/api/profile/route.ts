@@ -1,7 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { isWeeklyTarget } from "@/lib/habit";
+import { isWeeklyTarget, nextWeekStart, weekStartOf, type GoalChange } from "@/lib/habit";
 import { requireAuth } from "@/lib/auth-utils";
+import { parseDateOnlyUTC, requestToday } from "@/lib/date";
+
+const PROFILE_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  image: true,
+  dateOfBirth: true,
+  heightCm: true,
+  settings: true,
+  createdAt: true,
+} as const;
 
 export async function GET() {
   const { error, userId } = await requireAuth();
@@ -9,16 +21,7 @@ export async function GET() {
 
   const user = await prisma.user.findUnique({
     where: { id: userId! },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      image: true,
-      dateOfBirth: true,
-      heightCm: true,
-      settings: true,
-      createdAt: true,
-    },
+    select: PROFILE_SELECT,
   });
 
   if (!user) {
@@ -114,20 +117,44 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
-  const user = await prisma.user.update({
-    where: { id: userId! },
-    data,
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      image: true,
-      dateOfBirth: true,
-      heightCm: true,
-      settings: true,
-      createdAt: true,
-    },
-  });
+  const goalChanges =
+    data.settings !== undefined && "weeklyTarget" in body.settings
+      ? await weeklyGoalChanges(userId!, body.settings.weeklyTarget, requestToday(req))
+      : [];
 
+  const update = prisma.user.update({ where: { id: userId! }, data, select: PROFILE_SELECT });
+  if (goalChanges.length === 0) return NextResponse.json(await update);
+
+  const [, user] = await prisma.$transaction([
+    prisma.weeklyGoalChange.createMany({
+      data: goalChanges.map((c) => ({
+        userId: userId!,
+        effectiveWeek: parseDateOnlyUTC(c.effectiveWeek),
+        target: c.target,
+      })),
+    }),
+    update,
+  ]);
   return NextResponse.json(user);
+}
+
+/**
+ * The goal history to record when the weekly goal is set to `target` today.
+ * The profile keeps the new goal for display right away, but for counting
+ * weeks it applies from next Sunday, so this week and past ones keep theirs.
+ * The first change also records the goal it replaces, from this week on.
+ */
+async function weeklyGoalChanges(userId: string, target: number, today: string): Promise<GoalChange[]> {
+  const [user, earlier] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { settings: true } }),
+    prisma.weeklyGoalChange.findFirst({ where: { userId }, select: { id: true } }),
+  ]);
+  const previous = (user?.settings as { weeklyTarget?: unknown } | null)?.weeklyTarget;
+  if (previous === target) return [];
+  const changes: GoalChange[] = [];
+  if (!earlier && isWeeklyTarget(previous)) {
+    changes.push({ effectiveWeek: weekStartOf(today), target: previous });
+  }
+  changes.push({ effectiveWeek: nextWeekStart(today), target });
+  return changes;
 }

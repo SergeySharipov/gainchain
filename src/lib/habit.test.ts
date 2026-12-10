@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   breakStatus,
+  goalForWeekFrom,
   isWeeklyTarget,
+  nextWeekStart,
   restDaysAllowed,
   suggestedWeeklyTarget,
   weekProgress,
+  weekStartOf,
   weekStreak,
 } from "./habit";
 
@@ -79,5 +82,51 @@ describe("weekStreak", () => {
   });
   it("is broken by a missed week", () => {
     expect(weekStreak(["2026-11-23", "2026-11-25"], today, 2)).toBe(0);
+  });
+});
+
+describe("weekStartOf and nextWeekStart", () => {
+  it("finds the Sunday of the week and the one after", () => {
+    expect(weekStartOf("2026-12-10")).toBe("2026-12-06");
+    expect(weekStartOf("2026-12-06")).toBe("2026-12-06");
+    expect(weekStartOf("2026-12-12")).toBe("2026-12-06");
+    expect(nextWeekStart("2026-12-10")).toBe("2026-12-13");
+    // On a Sunday the change still waits for the next one.
+    expect(nextWeekStart("2026-12-06")).toBe("2026-12-13");
+    expect(nextWeekStart("2026-12-31")).toBe("2027-01-03");
+  });
+});
+
+describe("goalForWeekFrom", () => {
+  it("uses the profile's goal for every week without history", () => {
+    expect(goalForWeekFrom([], 3)("2020-01-05")).toBe(3);
+    expect(goalForWeekFrom([], null)("2026-12-06")).toBeNull();
+  });
+
+  it("applies a change from its week on and keeps the earliest goal before it", () => {
+    const goal = goalForWeekFrom(
+      [
+        { effectiveWeek: "2026-12-06", target: 3 },
+        { effectiveWeek: "2026-12-13", target: 4 },
+      ],
+      4,
+    );
+    expect(goal("2026-11-01")).toBe(3);
+    expect(goal("2026-12-06")).toBe(3);
+    expect(goal("2026-12-13")).toBe(4);
+    expect(goal("2027-03-07")).toBe(4);
+  });
+
+  it("lets the later of two changes for the same week win", () => {
+    const goal = goalForWeekFrom(
+      [
+        { effectiveWeek: "2026-12-13", target: 5 },
+        { effectiveWeek: "2026-11-29", target: 2 },
+        { effectiveWeek: "2026-12-13", target: 4 },
+      ],
+      4,
+    );
+    expect(goal("2026-12-06")).toBe(2);
+    expect(goal("2026-12-13")).toBe(4);
   });
 });

@@ -1,4 +1,4 @@
-import { diffDateOnlyDays, parseDateOnlyUTC } from "@/lib/date";
+import { diffDateOnlyDays, parseDateOnlyUTC, utcDateString } from "@/lib/date";
 
 export const WEEKLY_TARGET_MIN = 1;
 export const WEEKLY_TARGET_MAX = 7;
@@ -49,6 +49,46 @@ export function breakStatus(daysSinceLast: number | null, target: number): Break
 // Weeks run Sunday to Saturday; 1970-01-01 was a Thursday, 4 days after a Sunday.
 function weekIndex(date: string): number {
   return Math.floor((parseDateOnlyUTC(date).getTime() / 86_400_000 + 4) / 7);
+}
+
+/** The Sunday (YYYY-MM-DD) that week `index` starts on. */
+function weekSunday(index: number): string {
+  return utcDateString(new Date((index * 7 - 4) * 86_400_000));
+}
+
+/** The Sunday that starts the week containing `date`. */
+export function weekStartOf(date: string): string {
+  return weekSunday(weekIndex(date));
+}
+
+/** The Sunday after `today`: when a goal changed today takes effect. */
+export function nextWeekStart(today: string): string {
+  return weekSunday(weekIndex(today) + 1);
+}
+
+/** A weekly goal change: `target` a week from the Sunday `effectiveWeek` on. */
+export type GoalChange = { effectiveWeek: string; target: number };
+
+/** The weekly goal for the week starting on a Sunday, or null with no goal set. */
+export type GoalForWeek = (weekStart: string) => number | null;
+
+/**
+ * The goal for each week from the history of changes, oldest first (later
+ * entries win for the same week). A week takes the latest change effective on
+ * or before it; weeks before the first change take the earliest goal. With no
+ * history every week takes `current`, the goal saved on the profile.
+ */
+export function goalForWeekFrom(changes: GoalChange[], current: number | null): GoalForWeek {
+  if (changes.length === 0) return () => current;
+  const sorted = [...changes].sort((a, b) => a.effectiveWeek.localeCompare(b.effectiveWeek));
+  return (weekStart) => {
+    let goal = sorted[0].target;
+    for (const c of sorted) {
+      if (c.effectiveWeek > weekStart) break;
+      goal = c.target;
+    }
+    return goal;
+  };
 }
 
 export type WeekProgress = {

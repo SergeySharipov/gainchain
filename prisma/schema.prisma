@@ -27,6 +27,7 @@ model User {
   measurementCategories MeasurementCategory[]
   passwordResetTokens   PasswordResetToken[]
   sessions              Session[]
+  weeklyGoalChanges     WeeklyGoalChange[]
   workoutSessions       WorkoutSession[]
 }
 
@@ -165,6 +166,19 @@ model AiFeedback {
   message   String
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// A change to the weekly workout goal. It applies from `effectiveWeek` (a
+/// Sunday) until the next change, so changing the goal never rewrites past weeks.
+model WeeklyGoalChange {
+  id            String   @id @default(cuid())
+  userId        String
+  effectiveWeek DateTime @db.Date
+  target        Int
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
