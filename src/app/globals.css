@@ -129,6 +129,15 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+/* Each tab's top bar: stays put while the page scrolls under it. */
+.page-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(5, 13, 26, 0.85);
+  backdrop-filter: blur(16px);
+}
+
 /* Muscle group utility classes (explicit for Tailwind scanner) */
 .text-muscle-triceps {
   color: #06b6d4;

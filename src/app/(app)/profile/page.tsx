@@ -32,7 +32,9 @@ export default function ProfilePage() {
 
   return (
     <div className="p-4 space-y-6">
-      <h1 className="text-xl font-semibold">Profile</h1>
+      <header className="page-bar -mx-4 -mt-4 px-4 py-3">
+        <h1 className="text-xl font-semibold">Profile</h1>
+      </header>
 
       {/* User Card */}
       <div className="glass rounded-xl p-5 space-y-4">

@@ -136,7 +136,7 @@ export function WeekProgressBlock({
         ? "Weekly goal met. Nice."
         : !week.reachable
           ? `${week.done} of ${target} this week. Out of reach now, so just keep moving.`
-          : `${week.done} of ${target} this week. ${week.remaining} more to go, ${plural(week.daysLeft, "day")} left.`;
+          : `${week.done} of ${target} this week · ${plural(week.daysLeft, "day")} left`;
   }
   return (
     <div className="space-y-2">
@@ -204,7 +204,7 @@ export function HabitCard({
   const status = breakStatus(daysSinceLast, target ?? suggestedWeeklyTarget(typicalGapDays));
 
   return (
-    <section aria-label="Training habit" className="glass space-y-4 rounded-xl p-4">
+    <section aria-label="Training habit" className="glass space-y-3 rounded-xl p-4">
       <BreakLine status={status} today={today} />
       <WeekProgressBlock today={today} gymDayDates={gymDayDates} target={target} />
       {streak && <PauseNote streak={streak} today={today} />}

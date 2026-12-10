@@ -668,8 +668,7 @@ export default function GoalsPage() {
 
   return (
     <div className="p-4 space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+      <header className="page-bar -mx-4 -mt-4 px-4 py-3 flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold">Goals</h1>
           {!isLoading && totalGoals > 0 && (
@@ -686,7 +685,7 @@ export default function GoalsPage() {
           <Plus className="h-3.5 w-3.5" />
           New goal
         </button>
-      </div>
+      </header>
 
       {/* Loading */}
       {isLoading && (
