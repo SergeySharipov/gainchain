@@ -16,6 +16,16 @@ An AI-powered gym tracking PWA built with Next.js. Log workouts, track progress,
 - **Onboarding** — guided setup flow for new users.
 - **PWA** — installable on mobile. Requires a connection: there is no offline mode yet, and changes made without one are not saved.
 
+## Product priorities
+
+When deciding what to build, keep, or cut, rank by these, in order:
+
+1. **Consistency of going to the gym.** Showing up is the habit everything else depends on. The weekly goal, the streak, the "time to go" nudges and the one-tap path to start logging all serve this.
+2. **Progressive overload.** Doing more reps or lifting more weight over time. Logging, previous sets, PRs and lift trends exist to make the next step up obvious.
+3. **Achieving the goals you set.** Exercise and body-measurement goals give the first two a direction and a finish line.
+
+**Less information, more focus.** Every number, chart or option on screen competes with these three. Show only what helps the user show up, progress, or reach a goal; if a screen element serves none of them, remove it or move it out of the way. A feature that adds information without improving one of the priorities is a cost, not a benefit.
+
 ## Screens and how they connect
 
 ```
