@@ -59,6 +59,12 @@ function SetEntryBody({
   const [weight, setWeight] = useState(() =>
     targetSet ? (targetSet.weight ?? 0) : (lastSet?.weight ?? 0)
   );
+  // Raw text so partial input like "12." or "0.5" isn't clobbered while typing.
+  const [weightText, setWeightText] = useState<string | null>(null);
+  const changeWeight = (n: number) => {
+    setWeightText(null);
+    setWeight(n);
+  };
   const [reps, setReps] = useState(() =>
     targetSet ? (targetSet.reps ?? 10) : (lastSet?.reps ?? 10)
   );
@@ -82,13 +88,17 @@ function SetEntryBody({
         <span className="text-sm text-muted-foreground w-12">LB</span>
         <div className="flex items-center gap-3">
           <input
-            value={weight}
+            value={weightText ?? weight}
             inputMode="decimal"
             aria-label="Weight in pounds"
             onChange={(e) => {
-              const n = Number(e.target.value);
-              if (!Number.isNaN(n)) setWeight(n);
+              const text = e.target.value.replace(",", ".");
+              if (text !== "" && !/^\d*\.?\d*$/.test(text)) return;
+              setWeightText(text);
+              const n = Number(text);
+              setWeight(Number.isNaN(n) ? 0 : n);
             }}
+            onBlur={() => setWeightText(null)}
             className="w-20 text-center font-mono text-2xl font-bold bg-transparent border-b border-cyan/30 focus:border-cyan outline-none"
           />
           <Button
@@ -96,7 +106,7 @@ function SetEntryBody({
             size="icon"
             className="h-10 w-10 rounded-full border-glass-border"
             aria-label="Decrease weight"
-            onClick={() => setWeight(Math.max(0, weight - 1))}
+            onClick={() => changeWeight(Math.max(0, weight - 1))}
           >
             <Minus className="h-4 w-4" />
           </Button>
@@ -105,7 +115,7 @@ function SetEntryBody({
             size="icon"
             className="h-10 w-10 rounded-full border-glass-border"
             aria-label="Increase weight"
-            onClick={() => setWeight(weight + 1)}
+            onClick={() => changeWeight(weight + 1)}
           >
             <Plus className="h-4 w-4" />
           </Button>
