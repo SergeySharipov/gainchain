@@ -1,26 +1,28 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { utcMonthRangeFromDate } from "@/lib/date";
+import { utcMonthToDateRanges } from "@/lib/date";
 
 export async function GET() {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const { start: startOfThisMonth } = utcMonthRangeFromDate(new Date(), 0);
-  const { start: startOfLastMonth, end: endOfLastMonth } = utcMonthRangeFromDate(
-    new Date(),
-    -1,
-  );
+  const { thisMonth: thisRange, lastMonth: lastRange } = utcMonthToDateRanges();
+
+  const include = {
+    exerciseLogs: {
+      include: { sets: true, exercise: { select: { isTimeBased: true } } },
+    },
+  } as const;
 
   const [thisMonthSessions, lastMonthSessions] = await Promise.all([
     prisma.workoutSession.findMany({
-      where: { userId: userId!, date: { gte: startOfThisMonth } },
-      include: { exerciseLogs: { include: { sets: true } } },
+      where: { userId: userId!, date: { gte: thisRange.start, lte: thisRange.end } },
+      include,
     }),
     prisma.workoutSession.findMany({
-      where: { userId: userId!, date: { gte: startOfLastMonth, lte: endOfLastMonth } },
-      include: { exerciseLogs: { include: { sets: true } } },
+      where: { userId: userId!, date: { gte: lastRange.start, lte: lastRange.end } },
+      include,
     }),
   ]);
 
@@ -34,7 +36,10 @@ export async function GET() {
         const completed = log.sets.filter((s) => s.completed);
         if (completed.length > 0) sessionHasCompleted = true;
         totalSets += completed.length;
-        totalVolume += completed.reduce((acc, s) => acc + (s.weight ?? 0) * (s.reps ?? 0), 0);
+        // Time-based exercises store seconds in `reps`, so weight × reps isn't volume.
+        if (!log.exercise.isTimeBased) {
+          totalVolume += completed.reduce((acc, s) => acc + (s.weight ?? 0) * (s.reps ?? 0), 0);
+        }
       }
       if (sessionHasCompleted) completedSessions++;
     }

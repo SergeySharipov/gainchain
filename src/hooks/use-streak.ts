@@ -6,7 +6,7 @@ import { apiFetch } from "@/lib/api-client";
 type MomentumData = {
   sessionsThisMonth: number;
   sessionsLastMonth: number;
-  avgGapDays: number | null;
+  typicalGapDays: number | null;
   daysSinceLast: number | null;
   gymDayDates: string[];
 };

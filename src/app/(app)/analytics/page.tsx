@@ -134,19 +134,25 @@ export default function AnalyticsPage() {
 
   const now = new Date();
   const monthName = now.toLocaleString("en-US", { month: "long" });
-  const lastMonthName = new Date(
-    now.getFullYear(),
-    now.getMonth() - 1,
-    1,
-  ).toLocaleString("en-US", { month: "long" });
+  // Month-to-date comparison window, matching the API: day 1 through today's
+  // day-of-month in both months (clamped to last month's length).
+  const day = now.getDate();
+  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const lastMonthDay = Math.min(
+    day,
+    new Date(now.getFullYear(), now.getMonth(), 0).getDate(),
+  );
+  const shortMonth = (d: Date) => d.toLocaleString("en-US", { month: "short" });
+  const thisRangeLabel = `${shortMonth(now)} 1–${day}`;
+  const lastRangeLabel = `${shortMonth(lastMonthStart)} 1–${lastMonthDay}`;
 
   const sessionsThisMonth = momentum?.sessionsThisMonth ?? 0;
   const sessionsLastMonth = momentum?.sessionsLastMonth ?? 0;
   const sessionDiff = sessionsThisMonth - sessionsLastMonth;
   const overdue =
-    momentum?.avgGapDays != null &&
+    momentum?.typicalGapDays != null &&
     momentum?.daysSinceLast != null &&
-    momentum.daysSinceLast > momentum.avgGapDays;
+    momentum.daysSinceLast > momentum.typicalGapDays;
 
   const gymDayDates = momentum?.gymDayDates ?? [];
   const trainedCount = gymDayDates.length;
@@ -189,27 +195,27 @@ export default function AnalyticsPage() {
                 {sessionDiff > 0 ? (
                   <>
                     <TrendingUp className="h-3.5 w-3.5 text-green-400" />
-                    <span className="text-green-400">+{sessionDiff} vs last month</span>
+                    <span className="text-green-400">+{sessionDiff} vs {lastRangeLabel}</span>
                   </>
                 ) : sessionDiff < 0 ? (
                   <>
                     <TrendingDown className="h-3.5 w-3.5 text-red-400" />
-                    <span className="text-red-400">{sessionDiff} vs last month</span>
+                    <span className="text-red-400">{sessionDiff} vs {lastRangeLabel}</span>
                   </>
                 ) : (
                   <>
                     <Minus className="h-3.5 w-3.5" />
-                    <span>Same as last month</span>
+                    <span>Same as {lastRangeLabel}</span>
                   </>
                 )}
               </div>
             ) : (
               <span />
             )}
-            {momentum?.avgGapDays != null && (
+            {momentum?.typicalGapDays != null && (
               <div className="text-xs text-muted-foreground">
-                avg gap{" "}
-                <span className="font-mono text-foreground">{momentum.avgGapDays}d</span>
+                usual gap{" "}
+                <span className="font-mono text-foreground">{momentum.typicalGapDays}d</span>
               </div>
             )}
           </div>
@@ -217,7 +223,7 @@ export default function AnalyticsPage() {
             <div className="flex items-center gap-2 text-xs text-amber-400 border border-amber-400/20 rounded-lg px-3 py-2 bg-amber-400/5">
               <Zap className="h-3.5 w-3.5 shrink-0" />
               <span>
-                You usually train every {momentum?.avgGapDays} days — time to go!
+                You usually train every {momentum?.typicalGapDays} days — time to go!
               </span>
             </div>
           )}
@@ -227,7 +233,7 @@ export default function AnalyticsPage() {
       {/* Monthly comparison — Sets & Volume */}
       <div className="space-y-2">
         <h3 className="font-semibold text-sm">
-          {monthName} vs {lastMonthName}
+          {thisRangeLabel} vs {lastRangeLabel}
         </h3>
         {monthlyLoading ? (
           <Skeleton className="h-20 w-full bg-white/[0.05]" />
@@ -240,7 +246,7 @@ export default function AnalyticsPage() {
                 prev: monthly?.lastMonth.sets ?? 0,
               },
               {
-                label: "Volume",
+                label: "Volume (lb)",
                 cur: monthly?.thisMonth.volume ?? 0,
                 prev: monthly?.lastMonth.volume ?? 0,
               },
@@ -251,7 +257,7 @@ export default function AnalyticsPage() {
                 <div key={label} className="glass rounded-xl p-3 space-y-1">
                   <div className="text-xs text-muted-foreground">{label}</div>
                   <div className="font-mono text-lg font-bold">
-                    {label === "Volume" ? cur.toLocaleString() : cur}
+                    {cur.toLocaleString()}
                   </div>
                   {diff === 0 || prev === 0 ? (
                     <Minus className="h-3 w-3 text-muted-foreground" />
@@ -310,7 +316,7 @@ export default function AnalyticsPage() {
           <Skeleton className="h-24 w-full bg-white/[0.05]" />
         ) : prs?.length === 0 ? (
           <div className="glass rounded-xl p-4 text-xs text-muted-foreground">
-            No PRs yet — keep lifting!
+            No PRs yet — beat a previous best to see one here.
           </div>
         ) : (
           <div className="glass rounded-xl divide-y divide-white/[0.05]">
@@ -333,13 +339,9 @@ export default function AnalyticsPage() {
                     {pr.weight}
                     <span className="ml-1 text-xs text-muted-foreground">lb</span>
                   </div>
-                  {pr.previousWeight === 0 ? (
-                    <div className="text-xs text-amber-400 font-medium">new exercise</div>
-                  ) : (
-                    <div className="text-xs text-green-400 font-medium">
-                      +{pr.weight - pr.previousWeight} lb
-                    </div>
-                  )}
+                  <div className="text-xs text-green-400 font-medium">
+                    +{Math.round((pr.weight - pr.previousWeight) * 100) / 100} lb
+                  </div>
                 </div>
               </div>
             ))}

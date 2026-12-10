@@ -67,6 +67,31 @@ export function utcMonthRange(year: number, month: number): { start: Date; end: 
   return { start, end };
 }
 
+/**
+ * Month-to-date ranges for a fair month-over-month comparison: this month from
+ * day 1 through today, and last month from day 1 through the same day-of-month
+ * (clamped to last month's length).
+ */
+export function utcMonthToDateRanges(date: Date = new Date()): {
+  thisMonth: { start: Date; end: Date };
+  lastMonth: { start: Date; end: Date };
+} {
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  const day = date.getDate();
+  const lastMonthLength = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return {
+    thisMonth: {
+      start: new Date(Date.UTC(year, month, 1)),
+      end: new Date(Date.UTC(year, month, day, 23, 59, 59, 999)),
+    },
+    lastMonth: {
+      start: new Date(Date.UTC(year, month - 1, 1)),
+      end: new Date(Date.UTC(year, month - 1, Math.min(day, lastMonthLength), 23, 59, 59, 999)),
+    },
+  };
+}
+
 export function utcMonthRangeFromDate(
   date: Date = new Date(),
   monthOffset = 0,
