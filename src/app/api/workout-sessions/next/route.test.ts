@@ -57,11 +57,17 @@ describe("GET /api/workout-sessions/next", () => {
     const bench = { id: "e1", name: "Bench Press", muscleGroup: "CHEST" };
     const row = { id: "e2", name: "Cable Row", muscleGroup: "BACK" };
     m.findMany.mockResolvedValue([
-      { date: day("2026-12-07"), exerciseLogs: [{ exercise: bench }, { exercise: row }] },
+      {
+        date: day("2026-12-07"),
+        exerciseLogs: [
+          { exercise: bench, sets: [{ weight: 135, reps: 10 }] },
+          { exercise: row, sets: [] },
+        ],
+      },
     ]);
     expect(await (await GET(getRequest(URL))).json()).toEqual({
       date: "2026-12-07",
-      exercises: [bench, row],
+      exercises: [{ ...bench, sets: [{ weight: 135, reps: 10 }] }, { ...row, sets: [] }],
     });
   });
 
@@ -70,9 +76,9 @@ describe("GET /api/workout-sessions/next", () => {
     const bench = { id: "e1", name: "Bench Press", muscleGroup: "CHEST" };
     const row = { id: "e2", name: "Cable Row", muscleGroup: "BACK" };
     m.findMany.mockResolvedValue([
-      { date: day("2026-12-07"), exerciseLogs: [{ exercise: legs }] },
-      { date: day("2026-12-05"), exerciseLogs: [{ exercise: row }] },
-      { date: day("2026-12-03"), exerciseLogs: [{ exercise: bench }] },
+      { date: day("2026-12-07"), exerciseLogs: [{ exercise: legs, sets: [] }] },
+      { date: day("2026-12-05"), exerciseLogs: [{ exercise: row, sets: [] }] },
+      { date: day("2026-12-03"), exerciseLogs: [{ exercise: bench, sets: [] }] },
     ]);
     expect((await (await GET(getRequest(URL))).json()).date).toBe("2026-12-03");
   });

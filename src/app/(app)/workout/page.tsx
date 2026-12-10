@@ -544,6 +544,7 @@ function WorkoutPageContent() {
       <AiAutoPlanSheet
         open={autoPlanOpen}
         onOpenChange={setAutoPlanOpen}
+        today={attendedDate}
       />
 
       <SetEntrySheet

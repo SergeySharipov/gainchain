@@ -1,8 +1,15 @@
+import { PLAN_LIMITS, type GeneratedExercise } from "@/lib/generated-workout";
 import type { MuscleGroup } from "@/types";
 
 export type PastWorkout = {
   date: string; // YYYY-MM-DD
-  exercises: { id: string; name: string; muscleGroup: MuscleGroup }[];
+  exercises: {
+    id: string;
+    name: string;
+    muscleGroup: MuscleGroup;
+    /** The completed sets, in order; absent where the caller didn't load them. */
+    sets?: { weight: number | null; reps: number | null }[];
+  }[];
 };
 
 /**
@@ -36,4 +43,27 @@ export function nextWorkout(workouts: PastWorkout[]): PastWorkout | null {
     }
   }
   return best?.workout ?? null;
+}
+
+/**
+ * A past workout as a plan to add today: each exercise with the sets it was
+ * done with, trimmed to what a plan accepts. Sets without reps are dropped,
+ * and so is an exercise left with none.
+ */
+export function planFromWorkout(workout: PastWorkout): GeneratedExercise[] {
+  return workout.exercises
+    .map((e) => ({
+      exerciseId: e.id,
+      name: e.name,
+      muscleGroup: e.muscleGroup,
+      sets: (e.sets ?? [])
+        .filter((s) => s.reps != null && s.reps >= 1)
+        .slice(0, PLAN_LIMITS.SETS)
+        .map((s) => ({
+          weight: Math.min(Math.max(s.weight ?? 0, 0), PLAN_LIMITS.MAX_WEIGHT),
+          reps: Math.min(s.reps!, PLAN_LIMITS.MAX_REPS),
+        })),
+    }))
+    .filter((e) => e.sets.length > 0)
+    .slice(0, PLAN_LIMITS.EXERCISES);
 }

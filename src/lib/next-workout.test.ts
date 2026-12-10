@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MuscleGroup } from "@/types";
-import { nextWorkout, type PastWorkout } from "./next-workout";
+import { nextWorkout, planFromWorkout, type PastWorkout } from "./next-workout";
 
 const w = (date: string, ...groups: MuscleGroup[]): PastWorkout => ({
   date,
@@ -39,5 +39,62 @@ describe("nextWorkout", () => {
     const legsAndChest = w("2026-12-05", "LEGS", "CHEST");
     const chest = w("2026-12-08", "CHEST");
     expect(nextWorkout([chest, legsAndChest, upper])).toBe(upper);
+  });
+});
+
+describe("planFromWorkout", () => {
+  it("keeps each exercise with the sets it was done with", () => {
+    const plan = planFromWorkout({
+      date: "2026-12-03",
+      exercises: [
+        {
+          id: "e1",
+          name: "Bench Press",
+          muscleGroup: "CHEST",
+          sets: [
+            { weight: 135, reps: 10 },
+            { weight: null, reps: 12 },
+          ],
+        },
+      ],
+    });
+    expect(plan).toEqual([
+      {
+        exerciseId: "e1",
+        name: "Bench Press",
+        muscleGroup: "CHEST",
+        sets: [
+          { weight: 135, reps: 10 },
+          { weight: 0, reps: 12 },
+        ],
+      },
+    ]);
+  });
+
+  it("drops sets without reps and exercises left with none", () => {
+    const plan = planFromWorkout({
+      date: "2026-12-03",
+      exercises: [
+        { id: "e1", name: "Plank", muscleGroup: "ABS", sets: [{ weight: null, reps: null }] },
+        { id: "e2", name: "Row", muscleGroup: "BACK", sets: [{ weight: 50, reps: 0 }, { weight: 50, reps: 8 }] },
+      ],
+    });
+    expect(plan.map((e) => [e.exerciseId, e.sets.length])).toEqual([["e2", 1]]);
+  });
+
+  it("trims to the plan limits", () => {
+    const sets = Array.from({ length: 9 }, () => ({ weight: 5000, reps: 500 }));
+    const plan = planFromWorkout({
+      date: "2026-12-03",
+      exercises: Array.from({ length: 10 }, (_, i) => ({
+        id: `e${i}`,
+        name: `Ex ${i}`,
+        muscleGroup: "CHEST" as const,
+        sets,
+      })),
+    });
+    expect(plan).toHaveLength(8);
+    expect(plan[0].sets).toHaveLength(6);
+    expect(plan[0].sets[0]).toEqual({ weight: 2000, reps: 100 });
   });
 });

@@ -11,7 +11,8 @@ const HISTORY_SESSIONS = 12;
  * The workout to suggest for `before` (default: the user's today): of their
  * recent workouts with a completed set, the one whose muscle groups have gone
  * untrained longest (see nextWorkout), with its exercises in order; null if
- * there is none.
+ * there is none. Each exercise carries its completed sets, so the workout can
+ * be added again as a plan.
  */
 export async function GET(req: NextRequest) {
   const { error, userId } = await requireAuth();
@@ -35,7 +36,14 @@ export async function GET(req: NextRequest) {
       date: true,
       exerciseLogs: {
         orderBy: { order: "asc" },
-        select: { exercise: { select: { id: true, name: true, muscleGroup: true } } },
+        select: {
+          exercise: { select: { id: true, name: true, muscleGroup: true } },
+          sets: {
+            where: { completed: true },
+            orderBy: { setNumber: "asc" },
+            select: { weight: true, reps: true },
+          },
+        },
       },
     },
   });
@@ -44,7 +52,7 @@ export async function GET(req: NextRequest) {
     nextWorkout(
       sessions.map((s) => ({
         date: utcDateString(s.date),
-        exercises: s.exerciseLogs.map((log) => log.exercise),
+        exercises: s.exerciseLogs.map((log) => ({ ...log.exercise, sets: log.sets })),
       })),
     ),
   );

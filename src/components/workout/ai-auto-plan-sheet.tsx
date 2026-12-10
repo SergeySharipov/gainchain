@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Sparkles, Loader2, ChevronRight, Dumbbell } from "lucide-react";
+import { Sparkles, Loader2, ChevronRight, Dumbbell, History } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -11,6 +11,9 @@ import {
 import { apiFetch } from "@/lib/api-client";
 import { useWorkout } from "@/context/workout-context";
 import { useAddPlan } from "@/hooks/use-workout-session";
+import { useNextWorkout } from "@/hooks/use-next-workout";
+import { formatDateOnly } from "@/lib/date";
+import { planFromWorkout } from "@/lib/next-workout";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import { cn } from "@/lib/utils";
 import type { MuscleGroup } from "@/types";
@@ -18,21 +21,31 @@ import type { GeneratedExercise } from "@/lib/generated-workout";
 
 type Phase = "loading" | "preview" | "error";
 
+/**
+ * Plans today's workout. With history, it offers at once the past workout whose
+ * muscles are most overdue, with the sets done last time; the AI plan is one
+ * tap away. Without history, it asks the AI straight away.
+ */
 export function AiAutoPlanSheet({
   open,
   onOpenChange,
+  today,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  today: string;
 }) {
+  const nextQuery = useNextWorkout(today);
   const { getOrCreateSessionId } = useWorkout();
   const addPlan = useAddPlan();
   const [phase, setPhase] = useState<Phase>("loading");
   const [generated, setGenerated] = useState<GeneratedExercise[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [source, setSource] = useState<"history" | "ai">("ai");
 
   const generate = async () => {
+    setSource("ai");
     setPhase("loading");
     setError(null);
     try {
@@ -48,9 +61,22 @@ export function AiAutoPlanSheet({
     }
   };
 
+  // On open, wait for the history: a plan from it needs no AI call.
+  const nextReady = !nextQuery.isPending;
   useEffect(() => {
-    if (open) generate();
-  }, [open]);
+    if (!open || !nextReady) return;
+    const plan = nextQuery.data ? planFromWorkout(nextQuery.data) : [];
+    if (plan.length > 0) {
+      setSource("history");
+      setGenerated(plan);
+      setError(null);
+      setPhase("preview");
+    } else {
+      generate();
+    }
+    // Only on opening (or once the history arrives), not on every refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, nextReady]);
 
   const handleClose = (o: boolean) => {
     if (!o) {
@@ -118,6 +144,13 @@ export function AiAutoPlanSheet({
 
           {phase === "preview" && (
             <>
+              {source === "history" && nextQuery.data && (
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <History className="h-3.5 w-3.5 shrink-0" />
+                  Your most overdue workout, last done{" "}
+                  {formatDateOnly(nextQuery.data.date, { weekday: "short", month: "short", day: "numeric" })}
+                </p>
+              )}
               <div className="flex flex-wrap gap-1.5">
                 {muscleGroupsInPlan.map((mg) => {
                   const config = MUSCLE_GROUP_CONFIG[mg];
@@ -171,7 +204,7 @@ export function AiAutoPlanSheet({
                   onClick={generate}
                   className="flex-1 py-3 rounded-xl border border-glass-border text-sm text-muted-foreground active:scale-[0.98] transition-transform"
                 >
-                  Regenerate
+                  {source === "history" ? "Ask AI instead" : "Regenerate"}
                 </button>
                 <button
                   onClick={handleAddAll}
