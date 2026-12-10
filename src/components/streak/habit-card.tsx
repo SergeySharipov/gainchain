@@ -4,12 +4,15 @@ import Link from "next/link";
 import { AlertTriangle, ChevronRight, Flame, Zap } from "lucide-react";
 import { WeekTracker } from "@/components/streak/week-tracker";
 import { useProfile } from "@/hooks/use-profile";
-import { parseDateOnlyUTC } from "@/lib/date";
+import { useStreak, type StreakData } from "@/hooks/use-streak";
+import { formatDateOnly, parseDateOnlyUTC, utcDateString } from "@/lib/date";
 import {
   breakStatus,
   isWeeklyTarget,
+  nextWeekStart,
   suggestedWeeklyTarget,
   weekProgress,
+  weekStartOf,
   weekStreak,
   WEEKLY_TARGET_MAX,
   WEEKLY_TARGET_MIN,
@@ -142,17 +145,58 @@ export function WeekProgressBlock({
   );
 }
 
+/** Level badge and progress to the next one: "Lv 12 · 40 / 85 XP". */
+export function LevelBar({ streak }: { streak: StreakData }) {
+  const { level, xpIntoLevel, xpForNextLevel } = streak;
+  const pct = xpForNextLevel == null ? 100 : Math.round((xpIntoLevel / xpForNextLevel) * 100);
+  return (
+    <div className="flex items-center gap-2.5 text-xs">
+      <span className="shrink-0 rounded-md bg-cyan/15 px-1.5 py-0.5 font-semibold tabular-nums text-cyan">
+        Lv {level}
+      </span>
+      <div
+        role="progressbar"
+        aria-label={xpForNextLevel == null ? "Top level reached" : `XP to level ${level + 1}`}
+        aria-valuemin={0}
+        aria-valuemax={xpForNextLevel ?? xpIntoLevel}
+        aria-valuenow={xpIntoLevel}
+        className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.08]"
+      >
+        <div className="h-full rounded-full bg-cyan transition-[width]" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="shrink-0 tabular-nums text-muted-foreground">
+        {xpForNextLevel == null ? "Top level" : `${xpIntoLevel} / ${xpForNextLevel} XP`}
+      </span>
+    </div>
+  );
+}
+
+/** "Nov 29–Dec 5", or "Dec 6–12" within one month. */
+function weekRange(weekStart: string): string {
+  const saturday = parseDateOnlyUTC(weekStart);
+  saturday.setUTCDate(saturday.getUTCDate() + 6);
+  const end = utcDateString(saturday);
+  const sameMonth = end.slice(0, 7) === weekStart.slice(0, 7);
+  return `${formatDateOnly(weekStart, { month: "short", day: "numeric" })}–${formatDateOnly(
+    end,
+    sameMonth ? { day: "numeric" } : { month: "short", day: "numeric" },
+  )}`;
+}
+
+/** After last week missed the goal and took the month's pause: a quiet note, not an alarm. */
+function PauseNote({ streak, today }: { streak: StreakData; today: string }) {
+  const paused = streak.lastPausedWeek;
+  if (paused == null || nextWeekStart(paused) !== weekStartOf(today)) return null;
+  const left = streak.pauseUsedThisMonth ? 0 : 1;
+  return (
+    <p className="text-xs text-muted-foreground">
+      Missed {weekRange(paused)} — pause used, {left} left this month.
+    </p>
+  );
+}
+
 /** Weeks in a row the goal was met. */
-export function StreakLine({
-  today,
-  gymDayDates,
-  target,
-}: {
-  today: string;
-  gymDayDates: string[];
-  target: number;
-}) {
-  const streak = weekStreak(gymDayDates, today, target);
+export function StreakLine({ streak }: { streak: number }) {
   return (
     <span className="flex items-center gap-1.5">
       <Flame className={cn("h-3.5 w-3.5", streak > 0 ? "text-amber-400" : "")} />
@@ -163,7 +207,7 @@ export function StreakLine({
 
 /**
  * The habit part of an empty day: how long the current break is, this week's
- * progress against the weekly goal, and weeks in a row on goal. The goal is
+ * progress against the weekly goal, the level, and weeks in a row on goal. The goal is
  * set in Profile; until it is, breaks are judged by the user's usual rhythm
  * and the card points there.
  */
@@ -179,6 +223,7 @@ export function HabitCard({
   typicalGapDays: number | null;
 }) {
   const { data: profile } = useProfile();
+  const { data: streak } = useStreak();
   const saved = profile?.settings?.weeklyTarget;
   const target = isWeeklyTarget(saved) ? saved : null;
   const status = breakStatus(daysSinceLast, target ?? suggestedWeeklyTarget(typicalGapDays));
@@ -187,12 +232,19 @@ export function HabitCard({
     <section aria-label="Training habit" className="glass space-y-4 rounded-xl p-4">
       <BreakLine status={status} today={today} />
       <WeekProgressBlock today={today} gymDayDates={gymDayDates} target={target} />
+      {streak && (
+        <div className="space-y-2">
+          <LevelBar streak={streak} />
+          <PauseNote streak={streak} today={today} />
+        </div>
+      )}
 
       {profile && (
         <div className="flex items-center justify-between gap-2 border-t border-glass-border pt-3 text-xs text-muted-foreground">
           {target != null ? (
             <>
-              <StreakLine today={today} gymDayDates={gymDayDates} target={target} />
+              {/* The server knows the goal history; until it answers, today's goal is close. */}
+              <StreakLine streak={streak?.currentStreak ?? weekStreak(gymDayDates, today, target)} />
               <Link href="/profile" className="flex shrink-0 items-center gap-1 hover:text-cyan" aria-label={`Weekly goal: ${target} days. Change in Profile`}>
                 {target}×/week
                 <ChevronRight className="h-3 w-3" />

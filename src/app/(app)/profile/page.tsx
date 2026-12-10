@@ -1,10 +1,10 @@
 "use client";
 
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
-import { useMomentum } from "@/hooks/use-streak";
-import { StreakLine, TargetPicker, WeekProgressBlock } from "@/components/streak/habit-card";
+import { useMomentum, useStreak } from "@/hooks/use-streak";
+import { LevelBar, StreakLine, TargetPicker, WeekProgressBlock } from "@/components/streak/habit-card";
 import { localDateString } from "@/lib/date";
-import { isWeeklyTarget, restDaysAllowed, suggestedWeeklyTarget } from "@/lib/habit";
+import { isWeeklyTarget, restDaysAllowed, suggestedWeeklyTarget, weekStreak } from "@/lib/habit";
 import { useSession } from "next-auth/react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ export default function ProfilePage() {
   const { data: profile, isLoading } = useProfile();
   const updateProfile = useUpdateProfile();
   const { data: momentum } = useMomentum();
+  const { data: streak } = useStreak();
 
   if (isLoading) {
     return (
@@ -80,6 +81,30 @@ export default function ProfilePage() {
         </div>
       </div>
 
+      {/* Level: earned only by showing up */}
+      {streak && (
+        <section aria-label="Level" className="glass rounded-xl p-5 space-y-4">
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <div>
+              <div className="font-mono text-sm font-bold text-cyan">{streak.level}</div>
+              <div className="text-[10px] text-muted-foreground">LEVEL</div>
+            </div>
+            <div>
+              <div className="font-mono text-sm font-bold">{streak.xp.toLocaleString("en-US")}</div>
+              <div className="text-[10px] text-muted-foreground">TOTAL XP</div>
+            </div>
+            <div>
+              <div className="font-mono text-sm font-bold">{streak.weeksOnGoal}</div>
+              <div className="text-[10px] text-muted-foreground">WEEKS ON GOAL</div>
+            </div>
+          </div>
+          <LevelBar streak={streak} />
+          <p className="text-[11px] text-muted-foreground">
+            10 XP for each gym day, 20 more for each week you meet your goal.
+          </p>
+        </section>
+      )}
+
       {/* Weekly goal */}
       {(() => {
         const saved = profile?.settings?.weeklyTarget;
@@ -101,6 +126,11 @@ export default function ProfilePage() {
                       momentum?.typicalGapDays != null ? `; ${suggestion} would match your recent rhythm` : ""
                     }.`}
               </p>
+              {target != null && streak?.weeklyGoal != null && streak.weeklyGoal !== target && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Streaks and XP use it from Sunday; this week still counts {streak.weeklyGoal}.
+                </p>
+              )}
             </div>
             <TargetPicker
               value={target}
@@ -112,7 +142,7 @@ export default function ProfilePage() {
               <div className="space-y-3 border-t border-glass-border pt-4">
                 <WeekProgressBlock today={today} gymDayDates={gymDayDates} target={target} />
                 <div className="flex justify-center text-xs text-muted-foreground">
-                  <StreakLine today={today} gymDayDates={gymDayDates} target={target} />
+                  <StreakLine streak={streak?.currentStreak ?? weekStreak(gymDayDates, today, target)} />
                 </div>
               </div>
             )}
