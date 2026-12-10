@@ -139,8 +139,9 @@ export function CalendarGrid({
         ))}
       </div>
 
-      {/* Calendar Grid */}
-      <div className="grid grid-cols-7 gap-2">
+      {/* Calendar Grid — always reserve room for 6 week rows (6×43px + 5×8px gaps)
+          so months with 5 rows don't make the content below jump. */}
+      <div className="grid grid-cols-7 content-start gap-2 min-h-[298px]">
         {Array.from({ length: firstDay }).map((_, i) => (
           <div key={`empty-${i}`} />
         ))}
