@@ -19,9 +19,10 @@ import { GET } from "./route";
 //   previous period 2026-10-15 .. 2026-11-11
 type SetRow = { weight: number | null; reps: number | null };
 const s = (weight: number | null, reps: number | null): SetRow => ({ weight, reps });
-const log = (id: string, sets: SetRow[], isTimeBased = false, muscleGroup = "CHEST") => ({
-  exercise: { id, name: `Exercise ${id}`, isTimeBased, muscleGroup },
-  sets,
+// The query returns each log's muscle group and its count of completed sets.
+const log = (id: string, completedSets: SetRow[], muscleGroup = "CHEST") => ({
+  exercise: { muscleGroup },
+  _count: { sets: completedSets.length },
 });
 const session = (date: string, logs: ReturnType<typeof log>[] = [], attended = false) => ({
   date: day(date),
@@ -97,6 +98,12 @@ describe("GET /api/analytics/progress request handling", () => {
     expect((await body("1m")).end).toBe("2026-12-09");
   });
 
+  it("counts only completed sets per log", async () => {
+    await get("1m");
+    const logSelect = findSessions.mock.calls[0][0].select.exerciseLogs.select;
+    expect(logSelect._count).toEqual({ select: { sets: { where: { completed: true } } } });
+  });
+
   it("scopes both queries to the user and the right windows", async () => {
     await get("1m");
     const sessionWhere = findSessions.mock.calls[0][0].where;
@@ -114,38 +121,26 @@ describe("GET /api/analytics/progress request handling", () => {
 
 describe("GET /api/analytics/progress totals", () => {
   it("returns zeros with no data", async () => {
-    const zero = { gymDays: 0, sets: 0, volume: 0, prs: 0 };
+    const zero = { gymDays: 0, prs: 0 };
     const data = await body();
     expect(data.current).toEqual(zero);
     expect(data.previous).toEqual(zero);
   });
 
-  it("totals sets, volume and gym days, bucketed by week", async () => {
+  it("counts gym days per period, bucketed by week", async () => {
     findSessions.mockResolvedValue([
       session("2026-10-20", [log("bench", [s(80, 5)])]), // previous period
       session("2026-11-13", [log("bench", [s(100, 5), s(100, 5)])]), // week 0
       session("2026-11-13", [log("row", [s(50, 10)])]), // same day: one gym day
       session("2026-11-20", [], true), // week 1, attended only
-      session("2026-12-08", [log("plank", [s(null, 60)], true)]), // week 3, time-based
+      session("2026-12-08", [log("plank", [s(null, 60)])]), // week 3
       session("2026-12-09", [log("bench", [])]), // not attended, no sets: not a gym day
     ]);
     const data = await body();
 
-    expect(data.current).toEqual({ gymDays: 3, sets: 4, volume: 1500, prs: 0 });
-    expect(data.previous).toEqual({ gymDays: 1, sets: 1, volume: 400, prs: 0 });
+    expect(data.current).toEqual({ gymDays: 3, prs: 0 });
+    expect(data.previous).toEqual({ gymDays: 1, prs: 0 });
     expect(data.weeklyGymDays).toEqual([1, 1, 0, 1]);
-  });
-
-  it("counts time-based sets but leaves them out of volume", async () => {
-    findSessions.mockResolvedValue([
-      session("2026-12-01", [log("bench", [s(50, 10)]), log("plank", [s(20, 60)], true)]),
-    ]);
-    expect((await body()).current).toMatchObject({ sets: 2, volume: 500 });
-  });
-
-  it("rounds volume for decimal weights", async () => {
-    findSessions.mockResolvedValue([session("2026-12-01", [log("curl", [s(2.5, 3), s(2.5, 4)])])]);
-    expect((await body()).current.volume).toBe(18); // 7.5 + 10 = 17.5
   });
 
   it("splits on the first day of the current period", async () => {
@@ -283,12 +278,12 @@ describe("GET /api/analytics/progress muscle focus", () => {
   it("counts this period's sets per muscle group, most first", async () => {
     findSessions.mockResolvedValue([
       session("2026-11-20", [
-        log("squat", [s(100, 5), s(100, 5), s(100, 5)], false, "LEGS"),
-        log("row", [s(50, 10)], false, "BACK"),
+        log("squat", [s(100, 5), s(100, 5), s(100, 5)], "LEGS"),
+        log("row", [s(50, 10)], "BACK"),
       ]),
       session("2026-12-01", [
-        log("pulldown", [s(60, 10), s(60, 10)], false, "BACK"),
-        log("lunge", [s(20, 10)], false, "LEGS"),
+        log("pulldown", [s(60, 10), s(60, 10)], "BACK"),
+        log("lunge", [s(20, 10)], "LEGS"),
       ]),
     ]);
     expect((await body()).muscleSets).toEqual([
@@ -297,17 +292,10 @@ describe("GET /api/analytics/progress muscle focus", () => {
     ]);
   });
 
-  it("includes time-based exercises", async () => {
-    findSessions.mockResolvedValue([
-      session("2026-12-01", [log("plank", [s(null, 60), s(null, 45)], true, "ABS")]),
-    ]);
-    expect((await body()).muscleSets).toEqual([{ muscleGroup: "ABS", sets: 2 }]);
-  });
-
   it("ignores the previous period", async () => {
     findSessions.mockResolvedValue([
-      session("2026-10-20", [log("bench", [s(80, 5)], false, "CHEST")]),
-      session("2026-12-01", [log("curl", [s(20, 10)], false, "BICEPS")]),
+      session("2026-10-20", [log("bench", [s(80, 5)], "CHEST")]),
+      session("2026-12-01", [log("curl", [s(20, 10)], "BICEPS")]),
     ]);
     expect((await body()).muscleSets).toEqual([{ muscleGroup: "BICEPS", sets: 1 }]);
   });

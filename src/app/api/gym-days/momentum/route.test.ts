@@ -7,7 +7,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: { workoutSession: { findMany } } }));
 
 import { GET } from "./route";
 
-// "Today" is 2026-12-09, so month-to-date is Dec 1-9 vs Nov 1-9.
+// "Today" is 2026-12-09.
 const sessions = (...dates: string[]) => findMany.mockResolvedValue(dates.map((d) => ({ date: day(d) })));
 const get = async () => (await GET()).json();
 
@@ -37,24 +37,10 @@ describe("GET /api/gym-days/momentum", () => {
   it("returns nulls and zeros with no history", async () => {
     sessions();
     expect(await get()).toEqual({
-      sessionsThisMonth: 0,
-      sessionsLastMonth: 0,
       typicalGapDays: null,
       daysSinceLast: null,
       gymDayDates: [],
     });
-  });
-
-  it("compares month-to-date against the same days of last month", async () => {
-    sessions(
-      "2026-11-02", "2026-11-09",              // last month, inside Nov 1-9
-      "2026-11-10", "2026-11-25",              // last month, past the cutoff
-      "2026-12-01", "2026-12-08", "2026-12-09", // this month
-    );
-    const body = await get();
-    expect(body.sessionsLastMonth).toBe(2);
-    expect(body.sessionsThisMonth).toBe(3);
-    expect(body.gymDayDates).toHaveLength(7);
   });
 
   it("uses the median of the gaps (odd count)", async () => {

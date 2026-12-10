@@ -6,7 +6,6 @@ import {
   diffDateOnlyDays,
   localDateString,
   utcDateString,
-  utcMonthToDateRanges,
 } from "@/lib/date";
 
 // How many recent gaps define the user's current training rhythm.
@@ -23,16 +22,7 @@ export async function GET() {
   });
 
   const gymDayDates = allSessions.map((s) => utcDateString(s.date));
-  const { thisMonth, lastMonth } = utcMonthToDateRanges();
   const todayKey = localDateString();
-
-  // Month-to-date on both sides so early in the month isn't compared to a full month.
-  const sessionsThisMonth = allSessions.filter(
-    (s) => s.date >= thisMonth.start && s.date <= thisMonth.end,
-  ).length;
-  const sessionsLastMonth = allSessions.filter(
-    (s) => s.date >= lastMonth.start && s.date <= lastMonth.end,
-  ).length;
 
   // Median of the most recent gaps between distinct gym days, so an old layoff
   // or one long break doesn't skew the user's current rhythm.
@@ -59,8 +49,6 @@ export async function GET() {
   }
 
   return NextResponse.json({
-    sessionsThisMonth,
-    sessionsLastMonth,
     typicalGapDays,
     daysSinceLast,
     gymDayDates,

@@ -29,7 +29,7 @@ export function useWorkoutHistory() {
 
 export type ProgressPeriod = "1m" | "3m" | "6m" | "1y";
 
-export type ProgressTotals = { gymDays: number; sets: number; volume: number; prs: number };
+export type ProgressTotals = { gymDays: number; prs: number };
 
 export type DayBest = { date: string; oneRepMax: number };
 

@@ -7,9 +7,6 @@ import {
   parseDateOnlyUTC,
   utcDateString,
   utcDayRange,
-  utcMonthRange,
-  utcMonthRangeFromDate,
-  utcMonthToDateRanges,
   utcWeekRange,
 } from "./date";
 
@@ -104,60 +101,5 @@ describe("utcWeekRange", () => {
     const { start, end } = utcWeekRange(new Date(2026, 11, 30, 12));
     expect(iso(start)).toBe("2026-12-27T00:00:00.000Z");
     expect(iso(end)).toBe("2027-01-02T23:59:59.999Z");
-  });
-});
-
-describe("utcMonthRange", () => {
-  it("covers a 31-day month", () => {
-    const { start, end } = utcMonthRange(2026, 12);
-    expect(iso(start)).toBe("2026-12-01T00:00:00.000Z");
-    expect(iso(end)).toBe("2026-12-31T23:59:59.999Z");
-  });
-
-  it("handles February in common and leap years", () => {
-    expect(iso(utcMonthRange(2026, 2).end)).toBe("2026-02-28T23:59:59.999Z");
-    expect(iso(utcMonthRange(2028, 2).end)).toBe("2028-02-29T23:59:59.999Z");
-  });
-});
-
-describe("utcMonthRangeFromDate", () => {
-  const ref = new Date(2026, 11, 9, 12);
-
-  it("defaults to the month of the date", () => {
-    expect(iso(utcMonthRangeFromDate(ref).start)).toBe("2026-12-01T00:00:00.000Z");
-  });
-
-  it("shifts by whole months, including across years", () => {
-    expect(iso(utcMonthRangeFromDate(ref, -1).start)).toBe("2026-11-01T00:00:00.000Z");
-    expect(iso(utcMonthRangeFromDate(ref, 1).start)).toBe("2027-01-01T00:00:00.000Z");
-    expect(iso(utcMonthRangeFromDate(ref, 1).end)).toBe("2027-01-31T23:59:59.999Z");
-  });
-});
-
-describe("utcMonthToDateRanges", () => {
-  it("compares day 1..today against day 1..same day last month", () => {
-    const { thisMonth, lastMonth } = utcMonthToDateRanges(new Date(2026, 11, 9, 12));
-    expect(iso(thisMonth.start)).toBe("2026-12-01T00:00:00.000Z");
-    expect(iso(thisMonth.end)).toBe("2026-12-09T23:59:59.999Z");
-    expect(iso(lastMonth.start)).toBe("2026-11-01T00:00:00.000Z");
-    expect(iso(lastMonth.end)).toBe("2026-11-09T23:59:59.999Z");
-  });
-
-  it("clamps to the length of a shorter previous month", () => {
-    const { thisMonth, lastMonth } = utcMonthToDateRanges(new Date(2026, 2, 31, 12));
-    expect(iso(thisMonth.end)).toBe("2026-03-31T23:59:59.999Z");
-    expect(iso(lastMonth.end)).toBe("2026-02-28T23:59:59.999Z");
-  });
-
-  it("rolls January back to December of the previous year", () => {
-    const { lastMonth } = utcMonthToDateRanges(new Date(2027, 0, 15, 12));
-    expect(iso(lastMonth.start)).toBe("2026-12-01T00:00:00.000Z");
-    expect(iso(lastMonth.end)).toBe("2026-12-15T23:59:59.999Z");
-  });
-
-  it("uses the local day, so late evening does not leak into tomorrow", () => {
-    // 2026-12-09 23:30 local is already 2026-12-10 in UTC.
-    const { thisMonth } = utcMonthToDateRanges(new Date(2026, 11, 9, 23, 30));
-    expect(iso(thisMonth.end)).toBe("2026-12-09T23:59:59.999Z");
   });
 });

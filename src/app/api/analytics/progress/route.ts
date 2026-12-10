@@ -18,10 +18,10 @@ function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * DAY_MS);
 }
 
-type PeriodTotals = { gymDays: number; sets: number; volume: number; prs: number };
+type PeriodTotals = { gymDays: number; prs: number };
 
 function emptyTotals(): PeriodTotals {
-  return { gymDays: 0, sets: 0, volume: 0, prs: 0 };
+  return { gymDays: 0, prs: 0 };
 }
 
 export async function GET(req: NextRequest) {
@@ -50,11 +50,8 @@ export async function GET(req: NextRequest) {
         attended: true,
         exerciseLogs: {
           select: {
-            exercise: { select: { isTimeBased: true, muscleGroup: true } },
-            sets: {
-              where: { completed: true },
-              select: { weight: true, reps: true },
-            },
+            exercise: { select: { muscleGroup: true } },
+            _count: { select: { sets: { where: { completed: true } } } },
           },
         },
       },
@@ -94,16 +91,13 @@ export async function GET(req: NextRequest) {
 
     let hasCompletedSet = false;
     for (const log of session.exerciseLogs) {
-      if (log.sets.length === 0) continue;
+      const sets = log._count.sets;
+      if (sets === 0) continue;
       hasCompletedSet = true;
-      totals.sets += log.sets.length;
       if (isCurrent) {
         const group = log.exercise.muscleGroup;
-        muscleSets.set(group, (muscleSets.get(group) ?? 0) + log.sets.length);
+        muscleSets.set(group, (muscleSets.get(group) ?? 0) + sets);
       }
-      // Time-based exercises store seconds in `reps`, so weight × reps isn't volume.
-      if (log.exercise.isTimeBased) continue;
-      for (const set of log.sets) totals.volume += (set.weight ?? 0) * (set.reps ?? 0);
     }
 
     // A gym day is an attended session or one with a completed set (see gymDayWhere).
@@ -172,15 +166,13 @@ export async function GET(req: NextRequest) {
     .slice(0, TOP_LIFTS)
     .map((r) => r.trend);
 
-  const round = (t: PeriodTotals) => ({ ...t, volume: Math.round(t.volume) });
-
   return NextResponse.json({
     period: param,
     weeks,
     start: startKey,
     end: utcDateString(today),
-    current: round(current),
-    previous: round(previous),
+    current,
+    previous,
     weeklyGymDays,
     lifts: liftTrends,
     muscleSets: [...muscleSets.entries()]
