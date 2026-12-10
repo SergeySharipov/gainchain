@@ -7,7 +7,7 @@ import { AI_MODEL_FALLBACK_CHAIN } from "@/constants";
 
 type GeminiError = {
   status?: number;
-  errorDetails?: { "@type": string; retryDelay?: string }[];
+  errorDetails?: { "@type": string; retryDelay?: string; reason?: string }[];
 };
 
 type Ok<T> = { ok: true; data: T };
@@ -56,6 +56,24 @@ async function runWithFallback<T>(
       const geminiErr = e as GeminiError;
       if (geminiErr?.status === 429) {
         return err(quotaResponse(geminiErr));
+      }
+      // A bad/missing key fails identically on every model: stop and say so
+      // instead of reporting it as "overloaded".
+      const keyInvalid = geminiErr?.errorDetails?.some(
+        (d) => d.reason === "API_KEY_INVALID",
+      );
+      if (
+        keyInvalid ||
+        geminiErr?.status === 401 ||
+        geminiErr?.status === 403
+      ) {
+        console.error("[ai] API key rejected:", e);
+        return err(
+          NextResponse.json(
+            { error: "AI is not set up correctly: the Gemini API key was rejected. Check GEMINI_API_KEY." },
+            { status: 503 },
+          ),
+        );
       }
       console.warn(
         `[ai] ${modelId} failed (status ${geminiErr?.status ?? "?"}), trying next model`,
