@@ -1,6 +1,12 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  mutationOptions,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
 
 export type UserProfile = {
@@ -26,10 +32,11 @@ export function useProfile() {
   });
 }
 
-export function useUpdateProfile({ silentError = false } = {}) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
+export function updateProfileMutationOptions(
+  queryClient: QueryClient,
+  { silentError = false } = {},
+) {
+  return mutationOptions({
     mutationFn: (data: Record<string, unknown>) =>
       apiFetch("/api/profile", {
         method: "PATCH",
@@ -57,4 +64,9 @@ export function useUpdateProfile({ silentError = false } = {}) {
       );
     },
   });
+}
+
+export function useUpdateProfile({ silentError = false } = {}) {
+  const queryClient = useQueryClient();
+  return useMutation(updateProfileMutationOptions(queryClient, { silentError }));
 }

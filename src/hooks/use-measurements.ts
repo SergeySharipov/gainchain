@@ -1,6 +1,12 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  mutationOptions,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
 
 export type MeasurementPoint = {
@@ -37,9 +43,8 @@ export function useMeasurementCategories() {
   });
 }
 
-export function useCreateMeasurement() {
-  const queryClient = useQueryClient();
-  return useMutation({
+function createMeasurementMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
     mutationFn: (data: { type: string; value: number; unit: string; date: string }) =>
       apiFetch("/api/measurements", { method: "POST", body: JSON.stringify(data) }),
     meta: { errorMessage: "Couldn't save the entry. Check your connection and try again." },
@@ -47,9 +52,13 @@ export function useCreateMeasurement() {
   });
 }
 
-export function useUpdateMeasurement() {
+export function useCreateMeasurement() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation(createMeasurementMutationOptions(queryClient));
+}
+
+function updateMeasurementMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
     mutationFn: ({ id, value, date }: { id: string; value?: number; date?: string }) =>
       apiFetch(`/api/measurements/${id}`, { method: "PUT", body: JSON.stringify({ value, date }) }),
     meta: { errorMessage: "Couldn't save the entry. Check your connection and try again." },
@@ -57,9 +66,13 @@ export function useUpdateMeasurement() {
   });
 }
 
-export function useDeleteMeasurement() {
+export function useUpdateMeasurement() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation(updateMeasurementMutationOptions(queryClient));
+}
+
+export function deleteMeasurementMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
     mutationFn: (id: string) =>
       apiFetch(`/api/measurements/${id}`, { method: "DELETE" }),
     meta: { errorMessage: "Couldn't delete the entry. Check your connection and try again." },
@@ -85,9 +98,13 @@ export function useDeleteMeasurement() {
   });
 }
 
-export function useCreateCategory() {
+export function useDeleteMeasurement() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation(deleteMeasurementMutationOptions(queryClient));
+}
+
+function createCategoryMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
     mutationFn: (data: { key: string; label: string; unit: string; gainDirection?: GainDirection }) =>
       apiFetch("/api/measurements/categories", { method: "POST", body: JSON.stringify(data) }),
     meta: { errorMessage: "Couldn't save the category. Check your connection and try again." },
@@ -95,9 +112,13 @@ export function useCreateCategory() {
   });
 }
 
-export function useUpdateCategory() {
+export function useCreateCategory() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation(createCategoryMutationOptions(queryClient));
+}
+
+function updateCategoryMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
     mutationFn: ({ id, ...data }: { id: string; label?: string; unit?: string; gainDirection?: GainDirection }) =>
       apiFetch(`/api/measurements/categories/${id}`, { method: "PUT", body: JSON.stringify(data) }),
     meta: { errorMessage: "Couldn't save the category. Check your connection and try again." },
@@ -105,9 +126,13 @@ export function useUpdateCategory() {
   });
 }
 
-export function useDeleteCategory() {
+export function useUpdateCategory() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation(updateCategoryMutationOptions(queryClient));
+}
+
+function deleteCategoryMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
     mutationFn: (id: string) =>
       apiFetch(`/api/measurements/categories/${id}`, { method: "DELETE" }),
     meta: { errorMessage: "Couldn't delete the category. Check your connection and try again." },
@@ -117,4 +142,9 @@ export function useDeleteCategory() {
         queryClient.invalidateQueries({ queryKey: ["measurements"] }),
       ]),
   });
+}
+
+export function useDeleteCategory() {
+  const queryClient = useQueryClient();
+  return useMutation(deleteCategoryMutationOptions(queryClient));
 }

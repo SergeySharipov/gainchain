@@ -4,6 +4,7 @@ import {
   useQuery,
   useMutation,
   useQueryClient,
+  mutationOptions,
   type QueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
@@ -131,10 +132,8 @@ export function useActiveSession(date?: string) {
   return { ...query, createSession };
 }
 
-export function useSetAttended() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
+export function setAttendedMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
     mutationFn: ({ date, attended }: { date: string; attended: boolean }) =>
       apiFetch<WorkoutSessionWithDetails>("/api/workout-sessions", {
         method: "POST",
@@ -161,10 +160,13 @@ export function useSetAttended() {
   });
 }
 
-export function useAddExercise() {
+export function useSetAttended() {
   const queryClient = useQueryClient();
+  return useMutation(setAttendedMutationOptions(queryClient));
+}
 
-  return useMutation({
+export function addExerciseMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
     mutationKey: SESSION_MUTATION_KEY,
     mutationFn: ({
       sessionId,
@@ -194,11 +196,17 @@ export function useAddExercise() {
   });
 }
 
-// Create a new set (completed or planned)
-export function useAddSet(sessionId: string | undefined) {
+export function useAddExercise() {
   const queryClient = useQueryClient();
+  return useMutation(addExerciseMutationOptions(queryClient));
+}
 
-  return useMutation({
+// Create a new set (completed or planned)
+export function addSetMutationOptions(
+  queryClient: QueryClient,
+  sessionId: string | undefined,
+) {
+  return mutationOptions({
     mutationKey: SESSION_MUTATION_KEY,
     mutationFn: ({
       exerciseLogId,
@@ -254,11 +262,17 @@ export function useAddSet(sessionId: string | undefined) {
   });
 }
 
-// Edit an existing set
-export function useUpdateSet(sessionId: string | undefined) {
+export function useAddSet(sessionId: string | undefined) {
   const queryClient = useQueryClient();
+  return useMutation(addSetMutationOptions(queryClient, sessionId));
+}
 
-  return useMutation({
+// Edit an existing set
+export function updateSetMutationOptions(
+  queryClient: QueryClient,
+  sessionId: string | undefined,
+) {
+  return mutationOptions({
     mutationKey: SESSION_MUTATION_KEY,
     mutationFn: ({
       exerciseLogId,
@@ -311,11 +325,17 @@ export function useUpdateSet(sessionId: string | undefined) {
   });
 }
 
-// Delete a set
-export function useDeleteSet(sessionId: string | undefined) {
+export function useUpdateSet(sessionId: string | undefined) {
   const queryClient = useQueryClient();
+  return useMutation(updateSetMutationOptions(queryClient, sessionId));
+}
 
-  return useMutation({
+// Delete a set
+export function deleteSetMutationOptions(
+  queryClient: QueryClient,
+  sessionId: string | undefined,
+) {
+  return mutationOptions({
     mutationKey: SESSION_MUTATION_KEY,
     mutationFn: ({
       exerciseLogId,
@@ -349,11 +369,17 @@ export function useDeleteSet(sessionId: string | undefined) {
   });
 }
 
-// Reorder exercise logs within a session
-export function useReorderExercises(sessionId: string | undefined) {
+export function useDeleteSet(sessionId: string | undefined) {
   const queryClient = useQueryClient();
+  return useMutation(deleteSetMutationOptions(queryClient, sessionId));
+}
 
-  return useMutation({
+// Reorder exercise logs within a session
+export function reorderExercisesMutationOptions(
+  queryClient: QueryClient,
+  sessionId: string | undefined,
+) {
+  return mutationOptions({
     mutationKey: SESSION_MUTATION_KEY,
     mutationFn: (orderedIds: string[]) =>
       apiFetch(`/api/workout-sessions/${sessionId}/exercises`, {
@@ -379,11 +405,17 @@ export function useReorderExercises(sessionId: string | undefined) {
   });
 }
 
-// Replace an exercise in the session (swap to a different exercise)
-export function useReplaceExercise(sessionId: string | undefined) {
+export function useReorderExercises(sessionId: string | undefined) {
   const queryClient = useQueryClient();
+  return useMutation(reorderExercisesMutationOptions(queryClient, sessionId));
+}
 
-  return useMutation({
+// Replace an exercise in the session (swap to a different exercise)
+function replaceExerciseMutationOptions(
+  queryClient: QueryClient,
+  sessionId: string | undefined,
+) {
+  return mutationOptions({
     mutationKey: SESSION_MUTATION_KEY,
     mutationFn: ({
       exerciseLogId,
@@ -410,11 +442,17 @@ export function useReplaceExercise(sessionId: string | undefined) {
   });
 }
 
-// Save a per-day note on an exercise log
-export function useUpdateExerciseNotes(sessionId: string | undefined) {
+export function useReplaceExercise(sessionId: string | undefined) {
   const queryClient = useQueryClient();
+  return useMutation(replaceExerciseMutationOptions(queryClient, sessionId));
+}
 
-  return useMutation({
+// Save a per-day note on an exercise log
+export function updateExerciseNotesMutationOptions(
+  queryClient: QueryClient,
+  sessionId: string | undefined,
+) {
+  return mutationOptions({
     mutationKey: SESSION_MUTATION_KEY,
     mutationFn: ({
       exerciseLogId,
@@ -445,11 +483,17 @@ export function useUpdateExerciseNotes(sessionId: string | undefined) {
   });
 }
 
-// Delete an exercise log from the session
-export function useDeleteExercise(sessionId: string | undefined) {
+export function useUpdateExerciseNotes(sessionId: string | undefined) {
   const queryClient = useQueryClient();
+  return useMutation(updateExerciseNotesMutationOptions(queryClient, sessionId));
+}
 
-  return useMutation({
+// Delete an exercise log from the session
+export function deleteExerciseMutationOptions(
+  queryClient: QueryClient,
+  sessionId: string | undefined,
+) {
+  return mutationOptions({
     mutationKey: SESSION_MUTATION_KEY,
     mutationFn: (exerciseLogId: string) =>
       apiFetch(
@@ -470,4 +514,9 @@ export function useDeleteExercise(sessionId: string | undefined) {
       refetchSessionsWhenIdle(queryClient);
     },
   });
+}
+
+export function useDeleteExercise(sessionId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation(deleteExerciseMutationOptions(queryClient, sessionId));
 }

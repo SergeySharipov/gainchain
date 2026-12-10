@@ -1,6 +1,12 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  mutationOptions,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
 
 export type GoalType = "EXERCISE" | "MEASUREMENT";
@@ -48,9 +54,8 @@ export function useGoals() {
   });
 }
 
-export function useCreateGoal() {
-  const queryClient = useQueryClient();
-  return useMutation({
+function createGoalMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
     mutationFn: (data: CreateGoalInput) =>
       apiFetch("/api/goals", { method: "POST", body: JSON.stringify(data) }),
     meta: { errorMessage: "Couldn't save the goal. Check your connection and try again." },
@@ -58,9 +63,13 @@ export function useCreateGoal() {
   });
 }
 
-export function useUpdateGoal() {
+export function useCreateGoal() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation(createGoalMutationOptions(queryClient));
+}
+
+function updateGoalMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
     mutationFn: ({ id, ...data }: UpdateGoalInput) =>
       apiFetch(`/api/goals/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
     meta: { errorMessage: "Couldn't save the goal. Check your connection and try again." },
@@ -68,9 +77,13 @@ export function useUpdateGoal() {
   });
 }
 
-export function useDeleteGoal() {
+export function useUpdateGoal() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation(updateGoalMutationOptions(queryClient));
+}
+
+export function deleteGoalMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
     mutationFn: (id: string) =>
       apiFetch(`/api/goals/${id}`, { method: "DELETE" }),
     meta: { errorMessage: "Couldn't delete the goal. Check your connection and try again." },
@@ -85,4 +98,9 @@ export function useDeleteGoal() {
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["goals"] }),
   });
+}
+
+export function useDeleteGoal() {
+  const queryClient = useQueryClient();
+  return useMutation(deleteGoalMutationOptions(queryClient));
 }
