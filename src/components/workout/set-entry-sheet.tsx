@@ -32,7 +32,11 @@ function applyKey(entry: Entry, key: string): string | null {
   const [whole, fraction] = text.split(".");
 
   if (key === ".") {
-    if (entry.field !== "weight" || fraction !== undefined) return null;
+    if (entry.field !== "weight") return null;
+    // On a fresh field "." extends the current whole number (135 -> 135.)
+    // rather than replacing it with "0.".
+    if (entry.fresh) return (entry.text.split(".")[0] || "0") + ".";
+    if (fraction !== undefined) return null;
     return (text || "0") + ".";
   }
   if (fraction !== undefined) {
