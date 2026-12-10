@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { YoutubeThumbnail } from "./youtube-thumbnail";
 import {
   Sheet,
   SheetContent,
@@ -12,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ChevronDown, Delete, Minus, Plus, Trash2 } from "lucide-react";
 import type { Difficulty, ExerciseLogWithDetails, ExerciseSet } from "@/types";
-import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
+import { usePreviousSets } from "@/hooks/use-workout-session";
+import { localDateString } from "@/lib/date";
 
 type Field = "weight" | "reps";
 
@@ -142,6 +142,8 @@ const DIFFICULTIES: { value: Difficulty; label: string; color: string }[] = [
 type BodyProps = {
   exerciseLog: ExerciseLogWithDetails;
   targetSet: ExerciseSet | null;
+  /** The completed set in the same position last session, if any. */
+  lastTimeSet?: ExerciseSet;
   onSave: (data: {
     setId?: string;
     weight: number;
@@ -149,7 +151,6 @@ type BodyProps = {
     difficulty?: Difficulty | null;
   }) => void;
   onDelete?: (setId: string) => void;
-  onClose: () => void;
   isPending: boolean;
   isFutureDay: boolean;
   error?: string | null;
@@ -158,9 +159,9 @@ type BodyProps = {
 function SetEntryBody({
   exerciseLog,
   targetSet,
+  lastTimeSet,
   onSave,
   onDelete,
-  onClose,
   isPending,
   isFutureDay,
   error,
@@ -172,15 +173,16 @@ function SetEntryBody({
     .sort((a, b) => a.setNumber - b.setNumber)
     .at(-1);
 
-  const [weight, setWeight] = useState(() =>
-    targetSet ? (targetSet.weight ?? 0) : (lastSet?.weight ?? 0)
-  );
-  const [reps, setReps] = useState(() =>
-    targetSet ? (targetSet.reps ?? 10) : (lastSet?.reps ?? 10)
-  );
+  // A new set starts from today's last set, or else from last session's.
+  const startFrom = targetSet ?? lastSet ?? lastTimeSet;
+  const [weight, setWeight] = useState(() => startFrom?.weight ?? 0);
+  const [reps, setReps] = useState(() => startFrom?.reps ?? 10);
+  // Completing is the usual case, so it is one tap: Normal is pre-picked.
+  // Future days can only plan.
   const [difficulty, setDifficulty] = useState<Difficulty | null>(() =>
-    targetSet ? (targetSet.difficulty ?? null) : null
+    targetSet?.difficulty ?? (isFutureDay ? null : "NORMAL")
   );
+  const canPlan = !isFutureDay && !targetSet?.completed;
 
   const [entry, setEntry] = useState<Entry | null>(null);
 
@@ -226,6 +228,16 @@ function SetEntryBody({
 
   return (
     <div className="space-y-6 px-4 pb-6">
+      {lastTimeSet && (
+        <p className="-mt-2 text-xs text-muted-foreground">
+          Last time:{" "}
+          <span className="font-mono text-foreground">
+            {lastTimeSet.weight ? `${lastTimeSet.weight} lb × ` : ""}
+            {lastTimeSet.reps ?? 0}
+            {timeBased ? "s" : ""}
+          </span>
+        </p>
+      )}
       <div className="flex items-center justify-between">
         <span className="text-sm text-muted-foreground w-12">LB</span>
         <div className="flex items-center gap-3">
@@ -329,29 +341,30 @@ function SetEntryBody({
         </p>
       )}
 
-      <div className="flex flex-col gap-6 pt-2">
-        <div className="flex gap-3">
+      <div className="flex flex-col gap-3 pt-2">
+        <Button
+          className="w-full bg-cyan text-navy hover:bg-cyan/90 font-bold disabled:opacity-40"
+          onClick={() => handleSave(!difficulty)}
+          disabled={isPending}
+        >
+          {isPending
+            ? "Saving…"
+            : difficulty
+              ? isEditMode && targetSet?.completed
+                ? "Save"
+                : "Complete set"
+              : "Plan set"}
+        </Button>
+        {canPlan && difficulty && (
           <Button
             variant="ghost"
-            className="flex-1 text-muted-foreground"
-            onClick={onClose}
-          >
-            CANCEL
-          </Button>
-          <Button
-            className="flex-1 bg-cyan text-navy hover:bg-cyan/90 font-bold disabled:opacity-40"
-            onClick={() => handleSave(!difficulty)}
+            className="w-full text-muted-foreground"
+            onClick={() => handleSave(true)}
             disabled={isPending}
           >
-            {isPending
-              ? "SAVING..."
-              : difficulty
-                ? isEditMode && targetSet?.completed
-                  ? "SAVE"
-                  : "COMPLETE SET"
-                : "PLAN SET"}
+            Save as planned
           </Button>
-        </div>
+        )}
         {isEditMode && onDelete && (
           <Button
             variant="ghost"
@@ -359,7 +372,7 @@ function SetEntryBody({
             onClick={() => onDelete(targetSet.id)}
           >
             <Trash2 className="h-4 w-4 mr-2" />
-            DELETE SET
+            Delete set
           </Button>
         )}
       </div>
@@ -377,6 +390,7 @@ export function SetEntrySheet({
   isPending,
   isFutureDay = false,
   error,
+  viewDate,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -395,29 +409,26 @@ export function SetEntrySheet({
   viewDate?: string;
 }) {
   const isEditMode = targetSet != null;
-  const nextSetNumber = exerciseLog
-    ? exerciseLog.sets.filter((s) => s.completed).length + 1
-    : 1;
+  const sets = exerciseLog?.sets ?? [];
+  // The server numbers a new set one past the highest existing number.
+  const nextSetNumber = Math.max(0, ...sets.map((s) => s.setNumber)) + 1;
+  // Same query and key as the exercise card, so this is normally cached.
+  const { data: previous } = usePreviousSets(
+    exerciseLog?.exercise.id ?? "",
+    viewDate ?? localDateString(),
+  );
+  const position = isEditMode
+    ? [...sets].sort((a, b) => a.setNumber - b.setNumber).findIndex((s) => s.id === targetSet.id)
+    : sets.length;
+  const candidate = position >= 0 ? previous?.sets[position] : undefined;
+  const lastTimeSet = candidate?.completed ? candidate : undefined;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom">
         <SheetHeader className="pb-4">
-          <SheetTitle className="text-foreground flex items-center gap-2">
-            <YoutubeThumbnail
-              thumbnailUrl={exerciseLog?.exercise.thumbnailUrl}
-              alt={exerciseLog?.exercise.name ?? ""}
-              containerClassName="flex items-center justify-center rounded"
-              className="w-6 h-6 rounded object-cover"
-              ringClassName={
-                exerciseLog?.exercise.muscleGroup
-                  ? MUSCLE_GROUP_CONFIG[exerciseLog.exercise.muscleGroup]
-                      ?.ringColor
-                  : undefined
-              }
-            />
-            Set #{isEditMode ? targetSet.setNumber : nextSetNumber} -{" "}
-            {exerciseLog?.exercise.name}
+          <SheetTitle className="text-foreground">
+            Set {isEditMode ? targetSet.setNumber : nextSetNumber} · {exerciseLog?.exercise.name}
           </SheetTitle>
         </SheetHeader>
 
@@ -426,9 +437,9 @@ export function SetEntrySheet({
             key={open ? (targetSet?.id ?? "new") : "closed"}
             exerciseLog={exerciseLog}
             targetSet={targetSet}
+            lastTimeSet={lastTimeSet}
             onSave={onSave}
             onDelete={onDelete}
-            onClose={() => onOpenChange(false)}
             isPending={isPending}
             isFutureDay={isFutureDay}
             error={error}
