@@ -2,10 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { isDateOnly, parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
+import { nextWorkout } from "@/lib/next-workout";
+
+// Enough sessions to see a full rotation of any common split, twice.
+const HISTORY_SESSIONS = 12;
 
 /**
- * The user's most recent workout before `before` (default: their today) in
- * which they completed at least one set, with its exercises in order; null if
+ * The workout to suggest for `before` (default: the user's today): of their
+ * recent workouts with a completed set, the one whose muscle groups have gone
+ * untrained longest (see nextWorkout), with its exercises in order; null if
  * there is none.
  */
 export async function GET(req: NextRequest) {
@@ -18,13 +23,14 @@ export async function GET(req: NextRequest) {
   }
   const before = parseDateOnlyUTC(beforeParam ?? requestToday(req));
 
-  const session = await prisma.workoutSession.findFirst({
+  const sessions = await prisma.workoutSession.findMany({
     where: {
       userId: userId!,
       date: { lt: before },
       exerciseLogs: { some: { sets: { some: { completed: true } } } },
     },
     orderBy: { date: "desc" },
+    take: HISTORY_SESSIONS,
     select: {
       date: true,
       exerciseLogs: {
@@ -34,10 +40,12 @@ export async function GET(req: NextRequest) {
     },
   });
 
-  if (!session) return NextResponse.json(null);
-
-  return NextResponse.json({
-    date: utcDateString(session.date),
-    exercises: session.exerciseLogs.map((log) => log.exercise),
-  });
+  return NextResponse.json(
+    nextWorkout(
+      sessions.map((s) => ({
+        date: utcDateString(s.date),
+        exercises: s.exerciseLogs.map((log) => log.exercise),
+      })),
+    ),
+  );
 }

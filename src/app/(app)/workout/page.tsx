@@ -401,7 +401,7 @@ function WorkoutPageContent() {
         pendingExerciseIds.length === 0 ? (
           <div>
             {isToday && (
-              <TodayPanel today={attendedDate} onRepeat={handleAddMultipleExercises} />
+              <TodayPanel today={attendedDate} onAdd={handleAddMultipleExercises} />
             )}
             <div
               className={cn(

@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronRight, Repeat2, Trophy, Zap } from "lucide-react";
+import { ChevronRight, ListPlus, Trophy, Zap } from "lucide-react";
 import { WeekTracker } from "@/components/streak/week-tracker";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGoals } from "@/hooks/use-goals";
-import { useLastWorkout } from "@/hooks/use-last-workout";
+import { useNextWorkout } from "@/hooks/use-next-workout";
 import { useMomentum } from "@/hooks/use-streak";
 import { formatDateOnly } from "@/lib/date";
 import { goalName, withUnit } from "@/lib/goal-progress";
@@ -67,34 +67,34 @@ function MomentumLine({ momentum }: { momentum: Momentum }) {
 
 /**
  * What an empty today shows instead of a blank page: how the user's week is
- * going, their last workout to repeat in one tap, and the goal they're closest to.
+ * going, the past workout whose muscles are most overdue, to add in one tap, and the goal they're closest to.
  */
 export function TodayPanel({
   today,
-  onRepeat,
+  onAdd,
 }: {
   today: string;
-  onRepeat: (exerciseIds: string[]) => Promise<void>;
+  onAdd: (exerciseIds: string[]) => Promise<void>;
 }) {
   const momentumQuery = useMomentum();
-  const { data: last } = useLastWorkout(today);
+  const { data: next } = useNextWorkout(today);
   const { data: goals } = useGoals();
-  const [repeating, setRepeating] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const momentum = momentumQuery.data;
   const week = weekGymDays(momentum?.gymDayDates ?? [], today);
   const weekCount = week.filter(Boolean).length;
   const goal = goals ? closestGoal(goals, today) : null;
 
-  const handleRepeat = async () => {
-    if (!last) return;
-    setRepeating(true);
+  const handleAdd = async () => {
+    if (!next) return;
+    setAdding(true);
     try {
-      await onRepeat(last.exercises.map((e) => e.id));
+      await onAdd(next.exercises.map((e) => e.id));
     } catch {
       // The mutation cache shows the error toast.
     } finally {
-      setRepeating(false);
+      setAdding(false);
     }
   };
 
@@ -117,16 +117,16 @@ export function TodayPanel({
         </section>
       ) : null}
 
-      {last && last.exercises.length > 0 && (
-        <section aria-label="Last workout" className="glass rounded-xl p-4">
+      {next && next.exercises.length > 0 && (
+        <section aria-label="Suggested workout" className="glass rounded-xl p-4">
           <div className="mb-2 flex items-baseline justify-between gap-2">
-            <h3 className="text-sm font-semibold">Repeat last workout</h3>
+            <h3 className="text-sm font-semibold">Up next</h3>
             <span className="text-xs text-muted-foreground">
-              {formatDateOnly(last.date, { weekday: "short", month: "short", day: "numeric" })}
+              Most overdue · last done {formatDateOnly(next.date, { weekday: "short", month: "short", day: "numeric" })}
             </span>
           </div>
           <div className="mb-2 flex flex-wrap gap-1.5">
-            {[...new Set(last.exercises.map((e) => e.muscleGroup))].map((g) => {
+            {[...new Set(next.exercises.map((e) => e.muscleGroup))].map((g) => {
               const c = MUSCLE_GROUP_CONFIG[g];
               return (
                 <span
@@ -139,17 +139,17 @@ export function TodayPanel({
             })}
           </div>
           <p className="mb-3 line-clamp-2 text-xs text-muted-foreground">
-            {last.exercises.map((e) => e.name).join(" · ")}
+            {next.exercises.map((e) => e.name).join(" · ")}
           </p>
           <Button
             variant="outline"
             className="w-full border-cyan/40 text-cyan hover:bg-cyan/10"
-            disabled={repeating}
-            onClick={handleRepeat}
+            disabled={adding}
+            onClick={handleAdd}
           >
-            <Repeat2 className="mr-1.5 h-4 w-4" />
-            Add these {last.exercises.length}{" "}
-            {last.exercises.length === 1 ? "exercise" : "exercises"}
+            <ListPlus className="mr-1.5 h-4 w-4" />
+            Add these {next.exercises.length}{" "}
+            {next.exercises.length === 1 ? "exercise" : "exercises"}
           </Button>
         </section>
       )}
