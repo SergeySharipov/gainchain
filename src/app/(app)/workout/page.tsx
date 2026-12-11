@@ -164,6 +164,7 @@ function WorkoutPageContent() {
   const [muscleFilter, setMuscleFilter] = useState<MuscleGroup | null>(null);
   const [replaceTarget, setReplaceTarget] = useState<ExerciseLogWithDetails | null>(null);
   const [replaceKeepSets, setReplaceKeepSets] = useState(false);
+  const [removeAllOpen, setRemoveAllOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<ExerciseLogWithDetails | null>(null);
 
   const pointerSensor = useSensor(PointerSensor, {
@@ -381,6 +382,11 @@ function WorkoutPageContent() {
         onCalendarClick={() => setCalendarOpen(true)}
         onAiFeedbackClick={() => setFeedbackOpen(true)}
         onGoToToday={() => selectDate(localDateString())}
+        onRemoveAll={
+          session && session.exerciseLogs.length > 0
+            ? () => setRemoveAllOpen(true)
+            : undefined
+        }
         viewDate={viewDate}
         restDuration={rest.duration}
         onRestDurationChange={rest.setDuration}
@@ -565,6 +571,32 @@ function WorkoutPageContent() {
         error={saveError}
         viewDate={viewDate}
       />
+
+      <Dialog open={removeAllOpen} onOpenChange={setRemoveAllOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remove all exercises?</DialogTitle>
+            <DialogDescription>
+              This deletes every exercise and set from this day. It can&apos;t be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setRemoveAllOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                deleteExercise.reset();
+                session?.exerciseLogs.forEach((log) => deleteExercise.mutate(log.id));
+                setRemoveAllOpen(false);
+              }}
+            >
+              Remove all
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={!!removeTarget}

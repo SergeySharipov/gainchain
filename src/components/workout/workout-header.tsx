@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, Brain, Hourglass } from "lucide-react";
+import { Calendar, Brain, Hourglass, MoreVertical, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +16,7 @@ export function WorkoutHeader({
   onCalendarClick,
   onAiFeedbackClick,
   onGoToToday,
+  onRemoveAll,
   viewDate,
   restDuration,
   onRestDurationChange,
@@ -23,6 +24,7 @@ export function WorkoutHeader({
   onCalendarClick?: () => void;
   onAiFeedbackClick?: () => void;
   onGoToToday?: () => void;
+  onRemoveAll?: () => void;
   viewDate?: string;
   restDuration?: number;
   onRestDurationChange?: (sec: number) => void;
@@ -99,6 +101,22 @@ export function WorkoutHeader({
         >
           <Calendar className="h-5 w-5" />
         </Button>
+        {onRemoveAll && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="More"
+              className="inline-flex size-9 items-center justify-center rounded-full text-foreground hover:bg-white/[0.06]"
+            >
+              <MoreVertical className="h-5 w-5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={onRemoveAll} className="text-destructive">
+                <Trash2 className="h-4 w-4" />
+                Remove all
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
     </header>
   );
