@@ -290,7 +290,7 @@ function SetEntryBody({
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-red-400 text-center">
+        <p role="alert" className="text-sm text-destructive text-center">
           {error}
         </p>
       )}
@@ -322,7 +322,7 @@ function SetEntryBody({
         {isEditMode && onDelete && (
           <Button
             variant="ghost"
-            className="w-full text-red-400 hover:bg-red-400/10 hover:text-red-400 disabled:opacity-40"
+            className="w-full text-destructive hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
             onClick={() => onDelete(targetSet.id)}
           >
             <Trash2 className="h-4 w-4 mr-2" />

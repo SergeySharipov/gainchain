@@ -132,7 +132,7 @@ export function AiAutoPlanSheet({
 
           {phase === "error" && (
             <>
-              <p className="text-xs text-red-400">{error}</p>
+              <p className="text-xs text-destructive">{error}</p>
               <button
                 onClick={generate}
                 className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm active:scale-[0.98] transition-transform"
@@ -197,7 +197,7 @@ export function AiAutoPlanSheet({
                 })}
               </div>
 
-              {error && <p className="text-xs text-red-400">{error}</p>}
+              {error && <p className="text-xs text-destructive">{error}</p>}
 
               <div className="flex gap-3">
                 <button

@@ -105,7 +105,7 @@ export function AiGenerateSheet({
                 maxLength={500}
               />
               {error && (
-                <p className="text-xs text-red-400">{error}</p>
+                <p className="text-xs text-destructive">{error}</p>
               )}
               <button
                 onClick={handleGenerate}
@@ -176,7 +176,7 @@ export function AiGenerateSheet({
                 })}
               </div>
 
-              {error && <p className="text-xs text-red-400">{error}</p>}
+              {error && <p className="text-xs text-destructive">{error}</p>}
 
               <div className="flex gap-3">
                 <button

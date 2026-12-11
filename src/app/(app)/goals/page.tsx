@@ -53,14 +53,14 @@ function formatDeadline(dateStr: string): string {
 
 const statusColors: Record<GoalStatus, string> = {
   achieved: "bg-primary",
-  overdue: "bg-red-500",
+  overdue: "bg-destructive",
   warning: "bg-amber-400",
   active: "bg-primary",
 };
 
 const statusTextColors: Record<GoalStatus, string> = {
   achieved: "text-primary",
-  overdue: "text-red-400",
+  overdue: "text-destructive",
   warning: "text-amber-400",
   active: "text-primary",
 };
@@ -124,7 +124,7 @@ function GoalRow({
             type="button"
             aria-label="Delete goal"
             onClick={() => onDelete(goal.id)}
-            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-red-400 hover:bg-red-400/10"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -270,7 +270,7 @@ function GoalSectionView({
 
   const heading = (
     <>
-      {section === "attention" && <span className="h-1.5 w-1.5 rounded-full bg-red-400" />}
+      {section === "attention" && <span className="h-1.5 w-1.5 rounded-full bg-destructive" />}
       <span>{sectionTitles[section]}</span>
       <span className="tabular-nums">{goals.length}</span>
     </>

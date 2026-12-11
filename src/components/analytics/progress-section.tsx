@@ -29,7 +29,7 @@ const PERIODS: { value: ProgressPeriod; label: string; stats: ExerciseStatsPerio
 
 function trendClass(diff: number) {
   if (diff > 0) return "text-primary";
-  if (diff < 0) return "text-red-400";
+  if (diff < 0) return "text-destructive";
   return "text-muted-foreground";
 }
 
@@ -146,7 +146,7 @@ function shortDate(dateKey: string): string {
 function recencyClass(days: number) {
   if (days <= 4) return "text-primary";
   if (days <= 7) return "text-amber-400";
-  return "text-red-400";
+  return "text-destructive";
 }
 
 /**

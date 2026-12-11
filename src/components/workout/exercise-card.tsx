@@ -178,7 +178,7 @@ export function ExerciseCard({
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={onDelete}
-                className="text-red-400 focus:text-red-400 focus:bg-red-400/10"
+                className="text-destructive focus:text-destructive focus:bg-destructive/10"
               >
                 <Trash2 className="h-4 w-4 mr-2" />
                 Remove

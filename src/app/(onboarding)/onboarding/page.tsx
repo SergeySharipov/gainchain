@@ -69,7 +69,7 @@ function OnboardingForm({
             </p>
           </div>
 
-          {error && <p className="text-sm text-red-400 text-left">{error}</p>}
+          {error && <p className="text-sm text-destructive text-left">{error}</p>}
 
           <Button
             type="submit"

@@ -142,7 +142,7 @@ export function MeasurementCategorySheet({ open, onOpenChange, editCategory }: P
                       ? value === "good"
                         ? "bg-primary/15 border-primary/40 text-primary"
                         : value === "bad"
-                        ? "bg-red-500/15 border-red-500/40 text-red-400"
+                        ? "bg-destructive/15 border-destructive/40 text-destructive"
                         : "bg-white/15 border-white/30 text-foreground"
                       : "bg-white/[0.04] border-white/[0.08] text-muted-foreground"
                   }`}

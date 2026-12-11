@@ -191,7 +191,7 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-red-400">{error}</p>
+                  <p className="text-sm text-destructive">{error}</p>
                   <Button variant="outline" size="sm" onClick={generate} className="gap-1.5">
                     <RefreshCw className="h-3.5 w-3.5" />
                     Try again

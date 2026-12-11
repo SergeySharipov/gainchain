@@ -102,7 +102,7 @@ function BreakLine({ status }: { status: BreakStatus }) {
       );
     case "overdue":
       return (
-        <div className="flex items-start gap-2 rounded-lg border border-red-400/25 bg-red-400/5 px-3 py-2 text-red-400">
+        <div className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-destructive">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
             <div className="text-sm font-semibold">{plural(status.restDays, "day")} off: that&apos;s a long break</div>

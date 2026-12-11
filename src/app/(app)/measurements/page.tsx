@@ -110,7 +110,7 @@ export default function MeasurementsPage() {
           <Skeleton key={i} className="h-52 w-full bg-white/[0.05] rounded-xl" />
         ))
       ) : categoriesError ? (
-        <div className="bg-card rounded-xl p-6 text-sm text-red-300">
+        <div className="bg-card rounded-xl p-6 text-sm text-destructive">
           Failed to load categories: {categoriesErrorValue.message}
         </div>
       ) : categoriesWithColor.length === 0 ? (
@@ -179,8 +179,8 @@ export default function MeasurementsPage() {
                         delta === 0 || category.gainDirection === "neutral"
                           ? "text-muted-foreground"
                           : category.gainDirection === "good"
-                          ? delta > 0 ? "text-primary" : "text-red-400"
-                          : delta > 0 ? "text-red-400" : "text-primary"
+                          ? delta > 0 ? "text-primary" : "text-destructive"
+                          : delta > 0 ? "text-destructive" : "text-primary"
                       }`}
                     >
                       {delta > 0 ? "+" : ""}
@@ -289,7 +289,7 @@ export default function MeasurementsPage() {
                   <button
                     type="button"
                     onClick={() => deleteEntry.mutate(entry.id)}
-                    className="p-1.5 rounded-md text-muted-foreground hover:text-red-400 hover:bg-red-400/10"
+                    className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>

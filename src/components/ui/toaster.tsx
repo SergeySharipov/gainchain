@@ -19,7 +19,7 @@ export function Toaster() {
         <div
           key={toast.id}
           role="alert"
-          className="pointer-events-auto flex w-full max-w-[480px] items-center gap-2 rounded-xl border border-red-400/30 bg-[#2a0f14]/95 py-2 pl-3 pr-1.5 text-sm text-red-300 shadow-lg backdrop-blur"
+          className="pointer-events-auto flex w-full max-w-[480px] items-center gap-2 rounded-xl border border-destructive/30 bg-[#2a0f14]/95 py-2 pl-3 pr-1.5 text-sm text-destructive shadow-lg backdrop-blur"
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span className="flex-1">{toast.message}</span>
@@ -27,7 +27,7 @@ export function Toaster() {
             type="button"
             onClick={() => dismissToast(toast.id)}
             aria-label="Dismiss"
-            className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-red-400/15"
+            className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-destructive/15"
           >
             <X className="h-4 w-4" />
           </button>

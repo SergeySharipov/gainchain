@@ -17,7 +17,7 @@ export function MeasurementGoalLine({ goal }: { goal: Goal }) {
     status === "achieved"
       ? "text-primary"
       : status === "overdue"
-        ? "text-red-400"
+        ? "text-destructive"
         : status === "warning"
           ? "text-amber-400"
           : "text-muted-foreground";
@@ -25,7 +25,7 @@ export function MeasurementGoalLine({ goal }: { goal: Goal }) {
     status === "achieved"
       ? "bg-primary"
       : status === "overdue"
-        ? "bg-red-500"
+        ? "bg-destructive"
         : status === "warning"
           ? "bg-amber-400"
           : "bg-primary";
