@@ -130,7 +130,7 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
           </SheetTitle>
         </SheetHeader>
 
-        <div className="overflow-y-auto flex-1 px-4 scrollbar-slim">
+        <div className="overflow-y-auto flex-1 px-4">
           {/* Loading last saved */}
           {loading && !data && (
             <div className="flex flex-col items-center justify-center py-12 gap-3">
