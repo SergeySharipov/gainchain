@@ -39,7 +39,7 @@ export function WorkoutHeader({
   });
 
   return (
-    <header className="page-bar flex items-center justify-between px-4 pt-5 pb-3">
+    <header className="page-bar flex h-9 box-content items-center justify-between px-4 pt-5 pb-3">
       <div className="flex items-center gap-2">
         <h1 className="whitespace-nowrap text-lg font-bold leading-tight">{dateStr}</h1>
         {isToday && (

@@ -672,11 +672,11 @@ export default function GoalsPage() {
 
   return (
     <div className="p-4 space-y-4">
-      <header className="page-bar -mx-4 -mt-4 px-4 pt-5 pb-3 flex items-start justify-between">
-        <div>
-          <h1 className="flex h-9 items-center text-lg font-bold leading-tight">Goals</h1>
+      <header className="page-bar -mx-4 -mt-4 px-4 pt-5 pb-3 flex h-9 box-content items-center justify-between">
+        <div className="flex items-baseline gap-2">
+          <h1 className="text-lg font-bold leading-tight">Goals</h1>
           {!isLoading && totalGoals > 0 && (
-            <p className="text-xs text-muted-foreground -mt-1">
+            <p className="text-xs text-muted-foreground">
               {achievedGoals} of {totalGoals} achieved
             </p>
           )}
