@@ -226,6 +226,7 @@ function WorkoutPageContent() {
     : session?.exerciseLogs;
 
   const handleOpenAddSet = (exerciseLog: ExerciseLogWithDetails) => {
+    rest.stop();
     setActiveExerciseLog(exerciseLog);
     setTargetSet(null);
     addSet.reset();
@@ -237,6 +238,8 @@ function WorkoutPageContent() {
     exerciseLog: ExerciseLogWithDetails,
     set: ExerciseSet
   ) => {
+    // Rest is over once the next set is started; no need to skip it by hand.
+    rest.stop();
     setActiveExerciseLog(exerciseLog);
     setTargetSet(set);
     updateSet.reset();
@@ -501,7 +504,7 @@ function WorkoutPageContent() {
             }}
           >
             <Flag className="mr-1.5 h-4 w-4" />
-            Finish workout
+            Show summary
           </Button>
         )}
       </div>
