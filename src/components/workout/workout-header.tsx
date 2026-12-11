@@ -41,7 +41,7 @@ export function WorkoutHeader({
   return (
     <header className="page-bar flex items-center justify-between px-4 pt-5 pb-3">
       <div className="flex items-center gap-2">
-        <h1 className="whitespace-nowrap text-2xl font-bold leading-tight">{dateStr}</h1>
+        <h1 className="whitespace-nowrap text-lg font-bold leading-tight">{dateStr}</h1>
         {isToday && (
           <span className="whitespace-nowrap rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
             Today

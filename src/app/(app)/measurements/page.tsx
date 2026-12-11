@@ -94,7 +94,7 @@ export default function MeasurementsPage() {
   return (
     <div className="p-4 space-y-4">
       <header className="page-bar -mx-4 -mt-4 px-4 pt-5 pb-3 flex items-center justify-between">
-        <h1 className="text-[26px] font-bold leading-tight">Body</h1>
+        <h1 className="text-lg font-bold leading-tight">Body</h1>
         <button
           type="button"
           onClick={() => setCategorySheet({ open: true, editCategory: null })}
