@@ -19,11 +19,11 @@
   --color-muscle-back: #3b82f6;
   --color-muscle-biceps: #ef4444;
   --color-muscle-chest: #f97316;
-  --color-muscle-legs: #22c55e;
+  --color-muscle-legs: #4fcb12;
   --color-muscle-shoulders: #a855f7;
   --color-muscle-abs: #eab308;
   --color-muscle-triceps: #06b6d4;
-  --color-muscle-calves: #84cc16;
+  --color-muscle-calves: #c8a06a;
   --color-muscle-forearms: #ec4899;
   --color-muscle-traps: #14b8a6;
   --color-muscle-cardio: #6b7280;
@@ -136,16 +136,16 @@
   --tw-ring-color: #06b6d4;
 }
 .text-muscle-calves {
-  color: #84cc16;
+  color: #c8a06a;
 }
 .bg-muscle-calves {
-  background-color: #84cc16;
+  background-color: #c8a06a;
 }
 .border-muscle-calves {
-  border-color: #84cc16;
+  border-color: #c8a06a;
 }
 .ring-muscle-calves {
-  --tw-ring-color: #84cc16;
+  --tw-ring-color: #c8a06a;
 }
 .text-muscle-forearms {
   color: #ec4899;

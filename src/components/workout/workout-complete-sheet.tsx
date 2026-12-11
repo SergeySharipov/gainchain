@@ -209,7 +209,7 @@ export function WorkoutCompleteSheet({
                         <span>{p.exerciseName}</span>
                         <span className="tabular-nums">
                           <span className="font-bold">{prLabel(p)}</span>{" "}
-                          <span className="text-xs text-green-400">
+                          <span className="text-xs text-primary">
                             +{prGain(p)}
                           </span>
                         </span>

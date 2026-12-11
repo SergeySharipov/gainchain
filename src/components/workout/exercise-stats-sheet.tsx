@@ -194,7 +194,7 @@ export function ExerciseStatsSheet({
                       {card.label}
                     </div>
                     <div className="flex items-baseline gap-1">
-                      <span className="tabular-nums text-lg font-bold text-green-400">{card.value}</span>
+                      <span className="tabular-nums text-lg font-bold text-primary">{card.value}</span>
                       {card.unit && (
                         <span className="text-xs text-muted-foreground">{card.unit}</span>
                       )}

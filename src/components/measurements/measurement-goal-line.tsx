@@ -15,7 +15,7 @@ export function MeasurementGoalLine({ goal }: { goal: Goal }) {
   const Arrow = direction === "down" ? ArrowDown : ArrowUp;
   const tone =
     status === "achieved"
-      ? "text-green-400"
+      ? "text-primary"
       : status === "overdue"
         ? "text-red-400"
         : status === "warning"
@@ -23,7 +23,7 @@ export function MeasurementGoalLine({ goal }: { goal: Goal }) {
           : "text-muted-foreground";
   const bar =
     status === "achieved"
-      ? "bg-green-500"
+      ? "bg-primary"
       : status === "overdue"
         ? "bg-red-500"
         : status === "warning"
