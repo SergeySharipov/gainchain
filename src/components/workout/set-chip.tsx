@@ -9,8 +9,8 @@ const difficultyMark: Record<string, { label: string }> = {
 };
 
 const difficultyColors: Record<string, string> = {
-  WARMUP: "border-activity-blue/50 text-activity-blue",
-  NORMAL: "border-primary/30 text-primary",
+  WARMUP: "border-muted-foreground/50 text-muted-foreground",
+  NORMAL: "border-primary/60 text-primary",
   HARD: "border-destructive/70 text-destructive",
 };
 

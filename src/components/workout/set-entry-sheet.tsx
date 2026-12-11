@@ -59,7 +59,7 @@ function ValueButton({
 const WEIGHT_STEP = 5;
 
 const DIFFICULTIES: { value: Difficulty; label: string; color: string }[] = [
-  { value: "WARMUP", label: "Warmup", color: "bg-activity-blue" },
+  { value: "WARMUP", label: "Warmup", color: "bg-muted-foreground" },
   { value: "NORMAL", label: "Normal", color: "bg-primary" },
   { value: "HARD", label: "Hard", color: "bg-destructive" },
 ];

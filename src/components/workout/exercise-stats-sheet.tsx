@@ -35,11 +35,11 @@ type Metric = {
 };
 
 const METRICS: Metric[] = [
-  { key: "oneRepMax", label: "Estimated one rep max", unit: "lb", color: "#eca00c" },
+  { key: "oneRepMax", label: "Estimated one rep max", unit: "lb", color: "#00e5ff" },
   { key: "volume", label: "Workout volume", unit: "lb", color: "#0a9dfb" },
   { key: "maxWeight", label: "Max weight", unit: "lb", color: "#a046ef" },
   { key: "maxReps", label: "Max reps", color: "#ff5ca8" },
-  { key: "totalSets", label: "Total sets", color: "#2ad1c9" },
+  { key: "totalSets", label: "Total sets", color: "#eca00c" },
   { key: "totalReps", label: "Total reps", color: "#ffd60a" },
 ];
 
