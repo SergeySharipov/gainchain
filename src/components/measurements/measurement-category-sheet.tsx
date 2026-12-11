@@ -140,7 +140,7 @@ export function MeasurementCategorySheet({ open, onOpenChange, editCategory }: P
                   className={`flex flex-col items-center gap-0.5 px-3 py-2.5 rounded-xl text-sm border transition-colors ${
                     gainDirection === value
                       ? value === "good"
-                        ? "bg-primary/15 border-primary/40 text-primary"
+                        ? "bg-success/15 border-success/40 text-success"
                         : value === "bad"
                         ? "bg-destructive/15 border-destructive/40 text-destructive"
                         : "bg-white/15 border-white/30 text-foreground"

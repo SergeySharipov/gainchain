@@ -179,8 +179,8 @@ export default function MeasurementsPage() {
                         delta === 0 || category.gainDirection === "neutral"
                           ? "text-muted-foreground"
                           : category.gainDirection === "good"
-                          ? delta > 0 ? "text-primary" : "text-destructive"
-                          : delta > 0 ? "text-destructive" : "text-primary"
+                          ? delta > 0 ? "text-success" : "text-destructive"
+                          : delta > 0 ? "text-destructive" : "text-success"
                       }`}
                     >
                       {delta > 0 ? "+" : ""}

@@ -22,7 +22,7 @@ export function WeekLine() {
       {streak.currentStreak > 0 && (
         <>
           {" · "}
-          <span className="inline-flex items-center gap-1 align-middle text-amber-400">
+          <span className="inline-flex items-center gap-1 align-middle text-primary">
             <Flame className="h-3 w-3" aria-hidden />
             {plural(streak.currentStreak, "week")}
           </span>
@@ -60,7 +60,7 @@ export function WeekDone({ today, isToday }: { today: string; isToday: boolean }
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="text-sm font-semibold">{headline}</h3>
         {currentStreak > 0 && (
-          <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-amber-400">
+          <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
             <Flame className="h-3.5 w-3.5" aria-hidden />
             {plural(currentStreak, "week")} in a row
           </span>

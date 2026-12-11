@@ -35,11 +35,11 @@ type Metric = {
 };
 
 const METRICS: Metric[] = [
-  { key: "oneRepMax", label: "Estimated one rep max", unit: "lb", color: "#4fcb12" },
+  { key: "oneRepMax", label: "Estimated one rep max", unit: "lb", color: "#eca00c" },
   { key: "volume", label: "Workout volume", unit: "lb", color: "#0a9dfb" },
   { key: "maxWeight", label: "Max weight", unit: "lb", color: "#a046ef" },
   { key: "maxReps", label: "Max reps", color: "#ff5ca8" },
-  { key: "totalSets", label: "Total sets", color: "#ff9f0a" },
+  { key: "totalSets", label: "Total sets", color: "#2ad1c9" },
   { key: "totalReps", label: "Total reps", color: "#ffd60a" },
 ];
 
@@ -194,7 +194,7 @@ export function ExerciseStatsSheet({
                       {card.label}
                     </div>
                     <div className="flex items-baseline gap-1">
-                      <span className="tabular-nums text-lg font-bold text-primary">{card.value}</span>
+                      <span className="tabular-nums text-lg font-bold">{card.value}</span>
                       {card.unit && (
                         <span className="text-xs text-muted-foreground">{card.unit}</span>
                       )}

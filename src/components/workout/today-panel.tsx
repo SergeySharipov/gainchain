@@ -103,7 +103,7 @@ export function TodayPanel({
           aria-label={`Goal: ${goalName(goal.goal)}, ${Math.round(goal.pct)}% done`}
           className="bg-card flex items-center gap-3 rounded-xl p-4"
         >
-          <Trophy className="h-5 w-5 shrink-0 text-amber-400" />
+          <Trophy className="h-5 w-5 shrink-0 text-primary" />
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="truncate text-sm font-medium">{goalName(goal.goal)}</div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">

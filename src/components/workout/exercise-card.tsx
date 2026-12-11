@@ -144,7 +144,7 @@ export function ExerciseCard({
                 )}
               </h3>
               {exercise.notes && (
-                <p className="text-xs text-amber-400 mt-0.5">⚠ {exercise.notes}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">⚠ {exercise.notes}</p>
               )}
             </div>
           </div>
@@ -204,7 +204,7 @@ export function ExerciseCard({
           <div
             className={cn(
               "flex items-center gap-1 px-1 text-[11px]",
-              goalLine.reached ? "text-amber-400" : "text-muted-foreground/70",
+              goalLine.reached ? "text-success" : "text-muted-foreground/70",
             )}
           >
             {goalLine.reached ? (

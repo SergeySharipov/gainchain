@@ -52,16 +52,16 @@ function formatDeadline(dateStr: string): string {
 }
 
 const statusColors: Record<GoalStatus, string> = {
-  achieved: "bg-primary",
+  achieved: "bg-success",
   overdue: "bg-destructive",
-  warning: "bg-amber-400",
+  warning: "bg-destructive",
   active: "bg-primary",
 };
 
 const statusTextColors: Record<GoalStatus, string> = {
-  achieved: "text-primary",
+  achieved: "text-success",
   overdue: "text-destructive",
-  warning: "text-amber-400",
+  warning: "text-destructive",
   active: "text-primary",
 };
 

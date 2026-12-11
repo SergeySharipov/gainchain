@@ -19,7 +19,7 @@ function Diff({ current, previous }: { current: number | null | undefined; previ
   const diff = current - previous;
   if (diff === 0) return null;
   return (
-    <span className={cn("text-[10px] font-normal ml-0.5", diff > 0 ? "text-primary" : "text-destructive")}>
+    <span className={cn("text-[10px] font-normal ml-0.5", diff > 0 ? "text-success" : "text-destructive")}>
       {diff > 0 ? `+${diff}` : diff}
     </span>
   );

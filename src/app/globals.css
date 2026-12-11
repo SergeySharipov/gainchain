@@ -10,10 +10,9 @@
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-heading: var(--font-sans);
 
-  /* Activity colors, taken from Samsung Health's rings and bars */
-  --color-activity-green: #4fcb12;
+  /* Green and red are kept for gains and losses; nothing else uses them */
+  --color-success: var(--success);
   --color-activity-blue: #0a9dfb;
-  --color-activity-purple: #a046ef;
 
   /* Muscle group colors */
   --color-muscle-back: #3b82f6;
@@ -21,7 +20,7 @@
   --color-muscle-chest: #f97316;
   --color-muscle-legs: #4fcb12;
   --color-muscle-shoulders: #a855f7;
-  --color-muscle-abs: #eab308;
+  --color-muscle-abs: #f5d90a;
   --color-muscle-triceps: #06b6d4;
   --color-muscle-calves: #c8a06a;
   --color-muscle-forearms: #ec4899;
@@ -67,7 +66,7 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Always dark: Samsung Health's black canvas, grey surfaces, green accent */
+/* Always dark: Samsung Health's black canvas and grey surfaces, the logo's orange */
 :root {
   --background: #000000;
   --foreground: #f5f5f7;
@@ -75,7 +74,7 @@
   --card-foreground: #f5f5f7;
   --popover: #1f1f21;
   --popover-foreground: #f5f5f7;
-  --primary: #4fcb12;
+  --primary: #eca00c;
   --primary-foreground: #000000;
   --secondary: #2d2c2e;
   --secondary-foreground: #f5f5f7;
@@ -83,24 +82,25 @@
   --muted-foreground: #9b9a9d;
   --accent: #2d2c2e;
   --accent-foreground: #f5f5f7;
+  --success: #4fcb12;
   --destructive: #ff5a4e;
   --border: #2d2c2e;
   --input: #2d2c2e;
-  --ring: #4fcb12;
-  --chart-1: #4fcb12;
+  --ring: #eca00c;
+  --chart-1: #eca00c;
   --chart-2: #0a9dfb;
   --chart-3: #a046ef;
-  --chart-4: #ff9f0a;
+  --chart-4: #4fcb12;
   --chart-5: #ff5a4e;
   --radius: 1.125rem;
   --sidebar: #171719;
   --sidebar-foreground: #f5f5f7;
-  --sidebar-primary: #4fcb12;
+  --sidebar-primary: #eca00c;
   --sidebar-primary-foreground: #000000;
   --sidebar-accent: #2d2c2e;
   --sidebar-accent-foreground: #f5f5f7;
   --sidebar-border: #2d2c2e;
-  --sidebar-ring: #4fcb12;
+  --sidebar-ring: #eca00c;
 }
 
 @layer base {

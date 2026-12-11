@@ -196,7 +196,7 @@ export function WorkoutCompleteSheet({
 
               {prs.length > 0 && (
                 <section aria-label="Personal records">
-                  <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-amber-400">
+                  <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-primary">
                     <Trophy className="h-4 w-4" />
                     {prs.length === 1 ? "New PR" : `${prs.length} new PRs`}
                   </h3>
@@ -209,7 +209,7 @@ export function WorkoutCompleteSheet({
                         <span>{p.exerciseName}</span>
                         <span className="tabular-nums">
                           <span className="font-bold">{prLabel(p)}</span>{" "}
-                          <span className="text-xs text-primary">
+                          <span className="text-xs text-success">
                             +{prGain(p)}
                           </span>
                         </span>

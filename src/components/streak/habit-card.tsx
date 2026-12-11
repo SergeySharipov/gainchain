@@ -92,7 +92,7 @@ function BreakLine({ status }: { status: BreakStatus }) {
       );
     case "due":
       return (
-        <div className="flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-400/5 px-3 py-2 text-amber-400">
+        <div className="flex items-start gap-2 rounded-lg bg-primary/10 px-3 py-2 text-primary">
           <Zap className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
             <div className="text-sm font-semibold">{plural(status.restDays, "rest day")}: today&apos;s the day</div>
@@ -181,7 +181,7 @@ function PauseNote({ streak, today }: { streak: StreakData; today: string }) {
 export function StreakLine({ streak }: { streak: number }) {
   return (
     <span className="flex items-center gap-1.5">
-      <Flame className={cn("h-3.5 w-3.5", streak > 0 ? "text-amber-400" : "")} />
+      <Flame className={cn("h-3.5 w-3.5", streak > 0 ? "text-primary" : "")} />
       {streak > 0 ? `${plural(streak, "week")} in a row on goal` : "Hit your goal this week to start a streak"}
     </span>
   );
@@ -192,7 +192,7 @@ function GoalBadge({ target, streak }: { target: number | null; streak: number }
   return (
     <div className="flex shrink-0 items-center gap-2">
       {streak > 0 && (
-        <span className="flex items-center gap-0.5 text-sm font-semibold tabular-nums text-amber-400">
+        <span className="flex items-center gap-0.5 text-sm font-semibold tabular-nums text-primary">
           <Flame className="h-4 w-4" aria-hidden />
           {streak}
           <span className="sr-only"> {streak === 1 ? "week" : "weeks"} in a row on goal</span>

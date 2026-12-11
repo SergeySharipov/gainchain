@@ -15,19 +15,19 @@ export function MeasurementGoalLine({ goal }: { goal: Goal }) {
   const Arrow = direction === "down" ? ArrowDown : ArrowUp;
   const tone =
     status === "achieved"
-      ? "text-primary"
+      ? "text-success"
       : status === "overdue"
         ? "text-destructive"
         : status === "warning"
-          ? "text-amber-400"
+          ? "text-destructive"
           : "text-muted-foreground";
   const bar =
     status === "achieved"
-      ? "bg-primary"
+      ? "bg-success"
       : status === "overdue"
         ? "bg-destructive"
         : status === "warning"
-          ? "bg-amber-400"
+          ? "bg-destructive"
           : "bg-primary";
 
   return (
@@ -37,7 +37,7 @@ export function MeasurementGoalLine({ goal }: { goal: Goal }) {
       className="block space-y-1.5 rounded-lg bg-white/[0.03] px-3 py-2"
     >
       <div className="flex items-center gap-1.5 text-xs">
-        <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden />
+        <Trophy className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
         <span className="flex items-center gap-1 font-medium">
           Goal
           {goal.startValue != null && <Arrow className="h-3 w-3 text-muted-foreground" aria-hidden />}
