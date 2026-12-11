@@ -20,7 +20,7 @@
   --color-muscle-legs: #4fcb12;
   --color-muscle-shoulders: #a855f7;
   --color-muscle-abs: #f5d90a;
-  --color-muscle-triceps: #06b6d4;
+  --color-muscle-triceps: #8b8cff;
   --color-muscle-calves: #c8a06a;
   --color-muscle-forearms: #ec4899;
   --color-muscle-traps: #14b8a6;
@@ -123,16 +123,16 @@
 
 /* Muscle group utility classes (explicit for Tailwind scanner) */
 .text-muscle-triceps {
-  color: #06b6d4;
+  color: #8b8cff;
 }
 .bg-muscle-triceps {
-  background-color: #06b6d4;
+  background-color: #8b8cff;
 }
 .border-muscle-triceps {
-  border-color: #06b6d4;
+  border-color: #8b8cff;
 }
 .ring-muscle-triceps {
-  --tw-ring-color: #06b6d4;
+  --tw-ring-color: #8b8cff;
 }
 .text-muscle-calves {
   color: #c8a06a;
