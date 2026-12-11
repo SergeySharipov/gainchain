@@ -40,9 +40,9 @@ function signed(value: number) {
 /** `diff` is the change vs the previous period, or null when there is nothing to compare with. */
 function Tile({ label, value, diff }: { label: string; value: string; diff: number | null }) {
   return (
-    <div className="glass rounded-xl p-3 space-y-1">
+    <div className="bg-card rounded-xl p-3 space-y-1">
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="font-mono text-lg font-bold">{value}</div>
+      <div className="tabular-nums text-lg font-bold">{value}</div>
       <div className={cn("text-xs", diff == null ? "text-muted-foreground" : trendClass(diff))}>
         {diff == null ? (
           "—"
@@ -50,7 +50,7 @@ function Tile({ label, value, diff }: { label: string; value: string; diff: numb
           "no change"
         ) : (
           <>
-            <span className="font-mono">{signed(diff)}</span> vs before
+            <span className="tabular-nums">{signed(diff)}</span> vs before
           </>
         )}
       </div>
@@ -174,7 +174,7 @@ function MuscleBalance({
   const max = Math.max(1, ...rows.map((r) => r.sets));
 
   return (
-    <div className="glass rounded-xl p-4 space-y-2.5">
+    <div className="bg-card rounded-xl p-4 space-y-2.5">
       {rows.map(({ group, sets, daysSince }) => {
         const config = MUSCLE_GROUP_CONFIG[group as MuscleGroup];
         return (
@@ -182,13 +182,13 @@ function MuscleBalance({
             <span className="w-20 shrink-0 truncate">{config?.label ?? group}</span>
             <div className="flex-1 h-2 rounded-full bg-white/[0.06] overflow-hidden">
               <div
-                className={cn("h-full rounded-full", config?.bgColor ?? "bg-cyan")}
+                className={cn("h-full rounded-full", config?.bgColor ?? "bg-primary")}
                 style={{ width: `${(sets / max) * 100}%` }}
               />
             </div>
             <span
               className={cn(
-                "w-8 shrink-0 text-right font-mono",
+                "w-8 shrink-0 text-right tabular-nums",
                 sets === 0 ? "text-amber-400" : "text-muted-foreground",
               )}
             >
@@ -196,7 +196,7 @@ function MuscleBalance({
             </span>
             <span
               className={cn(
-                "w-14 shrink-0 text-right font-mono",
+                "w-14 shrink-0 text-right tabular-nums",
                 daysSince == null ? "text-muted-foreground" : recencyClass(daysSince),
               )}
             >
@@ -221,13 +221,13 @@ function StrengthTrends({
 }) {
   if (lifts.length === 0) {
     return (
-      <div className="glass rounded-xl p-4 space-y-2 text-xs text-muted-foreground">
+      <div className="bg-card rounded-xl p-4 space-y-2 text-xs text-muted-foreground">
         <p>No weighted lift in this period has an earlier session to compare with yet.</p>
         {onShowLonger && (
           <button
             type="button"
             onClick={onShowLonger}
-            className="text-cyan font-medium hover:underline"
+            className="text-primary font-medium hover:underline"
           >
             Show the last year
           </button>
@@ -237,7 +237,7 @@ function StrengthTrends({
   }
 
   return (
-    <div className="glass rounded-xl divide-y divide-white/[0.05]">
+    <div className="bg-card rounded-xl divide-y divide-white/[0.05]">
       {lifts.map((lift) => {
         const start = Math.round(lift.start.oneRepMax);
         const end = Math.round(lift.end.oneRepMax);
@@ -263,7 +263,7 @@ function StrengthTrends({
               </div>
             </div>
             <Sparkline points={lift.points} diff={diff} />
-            <div className={cn("text-right shrink-0 w-14 font-mono", trendClass(diff))}>
+            <div className={cn("text-right shrink-0 w-14 tabular-nums", trendClass(diff))}>
               <div className="text-sm font-semibold">{signed(diff)}</div>
               <div className="text-[10px]">{signed(pct)}%</div>
             </div>
@@ -306,9 +306,9 @@ export function ProgressSection() {
               aria-checked={p.value === period}
               onClick={() => setPeriod(p.value)}
               className={cn(
-                "min-w-11 rounded-md px-2.5 py-1.5 text-xs font-mono font-semibold transition-colors",
+                "min-w-11 rounded-md px-2.5 py-1.5 text-xs tabular-nums font-semibold transition-colors",
                 p.value === period
-                  ? "bg-cyan text-navy"
+                  ? "bg-foreground text-background"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -324,7 +324,7 @@ export function ProgressSection() {
           <Skeleton className="h-28 w-full bg-white/[0.05]" />
         </div>
       ) : empty ? (
-        <div className="glass rounded-xl p-4 text-xs text-muted-foreground">
+        <div className="bg-card rounded-xl p-4 text-xs text-muted-foreground">
           No workouts in the last {data.weeks * 2} weeks.
         </div>
       ) : (

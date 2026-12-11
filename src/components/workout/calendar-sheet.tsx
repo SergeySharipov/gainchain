@@ -48,7 +48,7 @@ export function CalendarSheet({
                 variant="outline"
                 size="sm"
                 onClick={goToToday}
-                className="absolute left-1/2 -translate-x-1/2 bg-transparent text-cyan border-cyan hover:bg-transparent hover:text-cyan text-xs h-7 px-3"
+                className="absolute left-1/2 -translate-x-1/2 bg-transparent text-primary border-primary hover:bg-transparent hover:text-primary text-xs h-7 px-3"
               >
                 Today
               </Button>

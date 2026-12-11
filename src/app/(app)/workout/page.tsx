@@ -360,7 +360,7 @@ function WorkoutPageContent() {
         </p>
         <Button
           onClick={() => refetch()}
-          className="bg-cyan text-navy hover:bg-cyan/90 font-semibold"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
         >
           Retry
         </Button>
@@ -425,12 +425,12 @@ function WorkoutPageContent() {
               )}
               <button
                 onClick={() => setPickerOpen(true)}
-                className="px-6 py-2 rounded-full bg-cyan text-navy font-semibold text-sm"
+                className="h-10 px-6 rounded-full bg-primary text-primary-foreground font-semibold text-sm"
               >
                 {isToday ? "Start with an exercise" : "Add First Exercise"}
               </button>
               {session?.attended ? (
-                <p className="mt-4 text-sm text-cyan">
+                <p className="mt-4 text-sm text-primary">
                   ✓ Gym day recorded{" "}
                   <button
                     onClick={() => setAttended.mutate({ date: attendedDate, attended: false })}
@@ -444,7 +444,7 @@ function WorkoutPageContent() {
                 <button
                   onClick={() => setAttended.mutate({ date: attendedDate, attended: true })}
                   disabled={setAttended.isPending}
-                  className="mt-3 px-6 py-2 rounded-full border border-cyan text-cyan font-semibold text-sm"
+                  className="mt-3 h-10 px-6 rounded-full bg-secondary text-foreground font-semibold text-sm active:bg-white/15"
                 >
                   Mark as gym day
                 </button>
@@ -487,8 +487,8 @@ function WorkoutPageContent() {
 
         {session?.exerciseLogs.some((l) => l.sets.some((s) => s.completed)) && (
           <Button
-            variant="outline"
-            className="w-full border-cyan/40 text-cyan hover:bg-cyan/10"
+            variant="secondary"
+            className="h-11 w-full rounded-full text-base"
             onClick={() => {
               rest.stop();
               setCompleteOpen(true);

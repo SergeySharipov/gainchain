@@ -119,7 +119,7 @@ export function CalendarGrid({
         <Button variant="ghost" size="icon" onClick={prevMonth}>
           <ChevronLeft className="h-5 w-5" />
         </Button>
-        <span className="font-semibold text-sm uppercase tracking-wider">
+        <span className="font-semibold text-sm">
           {monthName} {currentYear}
         </span>
         <Button variant="ghost" size="icon" onClick={nextMonth}>
@@ -164,8 +164,8 @@ export function CalendarGrid({
               onClick={() => onSelectDate(dateStr)}
               className={cn(
                 "min-h-[43px] flex flex-col items-center py-2 rounded-lg transition-colors relative",
-                isSelected && "bg-cyan text-navy font-bold",
-                isToday && "ring-2 ring-cyan ring-inset",
+                isSelected && "bg-primary/20 font-bold text-foreground",
+                isToday && "ring-1 ring-primary ring-inset",
                 !isSelected && "hover:bg-white/5",
               )}
             >

@@ -22,9 +22,9 @@ export function WeekTracker({ weekDays, todayIndex }: { weekDays: boolean[]; tod
             aria-label={`${DAY_NAMES[i]}${isToday ? ", today" : ""}${isLogged ? ", trained" : ""}`}
             className={cn(
               "flex h-9 w-9 items-center justify-center rounded-full text-xs transition-all",
-              isLogged && "bg-cyan font-bold text-navy",
-              !isLogged && isToday && "pulse-ring border-2 border-cyan font-semibold text-cyan",
-              !isLogged && !isToday && "border border-glass-border font-medium text-muted-foreground",
+              isLogged && "bg-primary font-bold text-primary-foreground",
+              !isLogged && isToday && "border-2 border-primary font-semibold text-primary",
+              !isLogged && !isToday && "border border-border font-medium text-muted-foreground",
             )}
           >
             <span aria-hidden>{isLogged ? "✓" : letter}</span>

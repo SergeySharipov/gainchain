@@ -10,8 +10,8 @@ export default function AnalyticsPage() {
 
   return (
     <div className="p-4 space-y-6">
-      <header className="page-bar -mx-4 -mt-4 px-4 py-3">
-        <h1 className="text-xl font-semibold">Analytics</h1>
+      <header className="page-bar -mx-4 -mt-4 px-4 pt-5 pb-3">
+        <h1 className="text-[26px] font-bold leading-tight">Analytics</h1>
       </header>
 
       <ProgressSection />

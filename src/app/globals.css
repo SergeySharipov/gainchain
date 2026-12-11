@@ -6,22 +6,14 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-dm-sans);
-  --font-mono: var(--font-space-mono);
-  --font-heading: var(--font-dm-sans);
+  /* One UI type: on a Samsung phone system-ui is Samsung's own font. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: var(--font-sans);
 
-  /* GainChain custom colors */
-  --color-navy: #050d1a;
-  --color-navy-light: #0a1a2e;
-  --color-navy-card: #0d2137;
-  --color-cyan: #00e5ff;
-  --color-cyan-dim: #00e5ff33;
-  --color-amber: #f59e0b;
-  --color-amber-dim: #f59e0b33;
-  --color-violet: #7c3aed;
-  --color-violet-dim: #7c3aed33;
-  --color-glass-border: rgba(255, 255, 255, 0.08);
-  --color-glass-bg: rgba(13, 33, 55, 0.6);
+  /* Activity colors, taken from Samsung Health's rings and bars */
+  --color-activity-green: #4fcb12;
+  --color-activity-blue: #0a9dfb;
+  --color-activity-purple: #a046ef;
 
   /* Muscle group colors */
   --color-muscle-back: #3b82f6;
@@ -75,45 +67,45 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Always dark theme for GainChain */
+/* Always dark: Samsung Health's black canvas, grey surfaces, green accent */
 :root {
-  --background: #050d1a;
-  --foreground: #e2e8f0;
-  --card: rgba(13, 33, 55, 0.6);
-  --card-foreground: #e2e8f0;
-  --popover: #0d2137;
-  --popover-foreground: #e2e8f0;
-  --primary: #00e5ff;
-  --primary-foreground: #050d1a;
-  --secondary: #0a1a2e;
-  --secondary-foreground: #e2e8f0;
-  --muted: #0a1a2e;
-  --muted-foreground: #8091a8;
-  --accent: #0a1a2e;
-  --accent-foreground: #e2e8f0;
-  --destructive: #ef4444;
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.1);
-  --ring: #00e5ff;
-  --chart-1: #00e5ff;
-  --chart-2: #f59e0b;
-  --chart-3: #7c3aed;
-  --chart-4: #22c55e;
-  --chart-5: #ef4444;
-  --radius: 0.75rem;
-  --sidebar: #0a1a2e;
-  --sidebar-foreground: #e2e8f0;
-  --sidebar-primary: #00e5ff;
-  --sidebar-primary-foreground: #050d1a;
-  --sidebar-accent: #0d2137;
-  --sidebar-accent-foreground: #e2e8f0;
-  --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-ring: #00e5ff;
+  --background: #000000;
+  --foreground: #f5f5f7;
+  --card: #171719;
+  --card-foreground: #f5f5f7;
+  --popover: #1f1f21;
+  --popover-foreground: #f5f5f7;
+  --primary: #4fcb12;
+  --primary-foreground: #000000;
+  --secondary: #2d2c2e;
+  --secondary-foreground: #f5f5f7;
+  --muted: #2d2c2e;
+  --muted-foreground: #9b9a9d;
+  --accent: #2d2c2e;
+  --accent-foreground: #f5f5f7;
+  --destructive: #ff5a4e;
+  --border: #2d2c2e;
+  --input: #2d2c2e;
+  --ring: #4fcb12;
+  --chart-1: #4fcb12;
+  --chart-2: #0a9dfb;
+  --chart-3: #a046ef;
+  --chart-4: #ff9f0a;
+  --chart-5: #ff5a4e;
+  --radius: 1.125rem;
+  --sidebar: #171719;
+  --sidebar-foreground: #f5f5f7;
+  --sidebar-primary: #4fcb12;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #2d2c2e;
+  --sidebar-accent-foreground: #f5f5f7;
+  --sidebar-border: #2d2c2e;
+  --sidebar-ring: #4fcb12;
 }
 
 @layer base {
   body {
-    @apply bg-navy text-foreground;
+    @apply bg-background text-foreground;
   }
   html {
     @apply font-sans;
@@ -122,20 +114,12 @@
   }
 }
 
-/* Glass morphism utility */
-.glass {
-  background: rgba(13, 33, 55, 0.6);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
 /* Each tab's top bar: stays put while the page scrolls under it. */
 .page-bar {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(5, 13, 26, 0.85);
-  backdrop-filter: blur(16px);
+  background: var(--background);
 }
 
 /* Muscle group utility classes (explicit for Tailwind scanner) */
@@ -223,22 +207,6 @@
 *::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.2);
   border-radius: 9999px;
-}
-
-/* Pulsing animation for streak */
-@keyframes pulse-ring {
-  0% {
-    box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.4);
-  }
-  70% {
-    box-shadow: 0 0 0 8px rgba(0, 229, 255, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(0, 229, 255, 0);
-  }
-}
-.pulse-ring {
-  animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 /* AI scanning line */

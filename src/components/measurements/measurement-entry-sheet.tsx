@@ -92,13 +92,13 @@ function MeasurementSheetBody({
           aria-pressed={padOpen}
           onClick={togglePad}
           className={cn(
-            "flex w-full items-center rounded-xl border bg-white/[0.06] px-4 py-3 text-left font-mono text-lg outline-none transition-colors",
-            padOpen ? "border-cyan text-cyan" : "border-white/[0.08] text-foreground",
+            "flex w-full items-center rounded-xl border bg-white/[0.06] px-4 py-3 text-left tabular-nums text-lg outline-none transition-colors",
+            padOpen ? "border-primary text-primary" : "border-white/[0.08] text-foreground",
           )}
         >
           {value || <span className="text-muted-foreground">0</span>}
           {padOpen && (
-            <span aria-hidden className="ml-0.5 h-5 w-0.5 animate-pulse bg-cyan" />
+            <span aria-hidden className="ml-0.5 h-5 w-0.5 animate-pulse bg-primary" />
           )}
           <span className="ml-auto text-sm text-muted-foreground">{unit}</span>
         </button>

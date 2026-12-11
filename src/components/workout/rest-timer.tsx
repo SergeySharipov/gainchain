@@ -24,14 +24,14 @@ export function RestTimer({
 }) {
   const pct = Math.min(100, Math.max(0, (remaining / Math.max(total, 1)) * 100));
   return (
-    <div className="pointer-events-none fixed inset-x-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-40">
+    <div className="pointer-events-none fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40">
       <div className="mx-auto max-w-[480px]">
         <div
           role="timer"
           aria-live="off"
           className={cn(
-            "pointer-events-auto relative flex h-12 items-center gap-1 overflow-hidden rounded-full glass border pl-2 pr-1 shadow-lg",
-            finished ? "border-green-400/60" : "border-glass-border",
+            "pointer-events-auto relative flex h-12 items-center gap-1 overflow-hidden rounded-full bg-secondary border pl-2 pr-1 shadow-lg",
+            finished ? "border-primary" : "border-transparent",
             // Align left, leaving room for the add FAB on the right.
             "w-[calc(100%-4rem)]",
           )}
@@ -45,13 +45,13 @@ export function RestTimer({
             <Minus className="h-4 w-4" />
           </button>
           <div className="flex flex-1 flex-col items-center leading-none">
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {finished ? "Go!" : "Rest"}
             </span>
             <span
               className={cn(
-                "font-mono text-lg font-bold tabular-nums",
-                finished ? "text-green-400" : "text-cyan",
+                "tabular-nums text-lg font-bold",
+                finished ? "text-primary" : "text-foreground",
               )}
             >
               {fmt(remaining)}
@@ -78,7 +78,7 @@ export function RestTimer({
             className="absolute inset-x-0 bottom-0 h-0.5 bg-white/[0.06]"
           >
             <div
-              className="h-full bg-cyan transition-[width] duration-300"
+              className="h-full bg-primary transition-[width] duration-300"
               style={{ width: `${pct}%` }}
             />
           </div>

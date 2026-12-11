@@ -26,19 +26,19 @@ export function UndoToast({
   return (
     <div
       className={cn(
-        "pointer-events-none fixed inset-x-3 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-50",
+        "pointer-events-none fixed inset-x-3 bottom-[calc(8.25rem+env(safe-area-inset-bottom))] z-50",
         className,
       )}
     >
       <div
         role="status"
-        className="pointer-events-auto mx-auto flex max-w-[480px] items-center justify-between gap-3 rounded-full glass border border-glass-border py-1.5 pl-4 pr-1.5 shadow-lg"
+        className="pointer-events-auto mx-auto flex max-w-[480px] items-center justify-between gap-3 rounded-full bg-secondary py-1.5 pl-4 pr-1.5 shadow-lg"
       >
         <span className="text-sm">{message}</span>
         <button
           type="button"
           onClick={onUndo}
-          className="flex h-9 items-center gap-1.5 rounded-full bg-cyan/15 px-3 text-sm font-semibold text-cyan hover:bg-cyan/25"
+          className="flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-primary hover:bg-white/10"
         >
           <Undo2 className="h-4 w-4" />
           Undo

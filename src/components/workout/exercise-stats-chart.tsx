@@ -15,10 +15,9 @@ type Props = {
   data: ExerciseStatsChartPoint[];
   metricKey: keyof ExerciseStatsChartPoint;
   color: string;
-  gradientId: string;
 };
 
-export default function ExerciseStatsChart({ data, metricKey, color, gradientId }: Props) {
+export default function ExerciseStatsChart({ data, metricKey, color }: Props) {
   const chartData = data.map((d) => ({
     date: formatDateOnly(d.date, {
       month: "short",
@@ -30,43 +29,37 @@ export default function ExerciseStatsChart({ data, metricKey, color, gradientId 
   return (
     <ResponsiveContainer width="100%" height={180}>
       <AreaChart data={chartData} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity={0.3} />
-            <stop offset="100%" stopColor={color} stopOpacity={0} />
-          </linearGradient>
-        </defs>
         <XAxis
           dataKey="date"
-          tick={{ fill: "#64748b", fontSize: 10 }}
-          axisLine={{ stroke: "#1e293b" }}
+          tick={{ fill: "#9b9a9d", fontSize: 10 }}
+          axisLine={{ stroke: "#38373a" }}
           tickLine={false}
           interval="preserveStartEnd"
         />
         <YAxis
-          tick={{ fill: "#64748b", fontSize: 10 }}
+          tick={{ fill: "#9b9a9d", fontSize: 10 }}
           axisLine={false}
           tickLine={false}
           domain={["auto", "auto"]}
         />
         <Tooltip
           contentStyle={{
-            background: "#0d2137",
-            border: "1px solid rgba(255,255,255,0.08)",
-            borderRadius: "8px",
+            background: "#2d2c2e",
+            border: "none",
+            borderRadius: "14px",
             fontSize: "12px",
-            fontFamily: "var(--font-space-mono)",
+            fontVariantNumeric: "tabular-nums",
           }}
-          labelStyle={{ color: "#e2e8f0" }}
+          labelStyle={{ color: "#f5f5f7" }}
           formatter={(value) => [value ?? 0, ""]}
         />
         <Area
           type="monotone"
           dataKey="value"
-          stroke={color}
-          fill={`url(#${gradientId})`}
+          stroke="#5a595c"
+          fill="none"
           strokeWidth={2}
-          dot={false}
+          dot={{ fill: color, stroke: "none", r: 3.5 }}
           activeDot={{ fill: color, r: 4 }}
         />
       </AreaChart>

@@ -32,16 +32,15 @@ type Metric = {
   label: string;
   unit?: string;
   color: string;
-  gradientId: string;
 };
 
 const METRICS: Metric[] = [
-  { key: "oneRepMax", label: "Estimated one rep max", unit: "lb", color: "#22c55e", gradientId: "grad-orm" },
-  { key: "volume", label: "Workout volume", unit: "lb", color: "#00e5ff", gradientId: "grad-vol" },
-  { key: "maxWeight", label: "Max weight", unit: "lb", color: "#a78bfa", gradientId: "grad-mw" },
-  { key: "maxReps", label: "Max reps", color: "#f472b6", gradientId: "grad-mr" },
-  { key: "totalSets", label: "Total sets", color: "#fb923c", gradientId: "grad-ts" },
-  { key: "totalReps", label: "Total reps", color: "#facc15", gradientId: "grad-tr" },
+  { key: "oneRepMax", label: "Estimated one rep max", unit: "lb", color: "#4fcb12" },
+  { key: "volume", label: "Workout volume", unit: "lb", color: "#0a9dfb" },
+  { key: "maxWeight", label: "Max weight", unit: "lb", color: "#a046ef" },
+  { key: "maxReps", label: "Max reps", color: "#ff5ca8" },
+  { key: "totalSets", label: "Total sets", color: "#ff9f0a" },
+  { key: "totalReps", label: "Total reps", color: "#ffd60a" },
 ];
 
 const PERIODS: { value: ExerciseStatsPeriod; label: string }[] = [
@@ -145,7 +144,7 @@ export function ExerciseStatsSheet({
 
         {/* Metric selector + chart */}
         <div className="px-4 space-y-3">
-          <div className="glass rounded-xl p-3 space-y-3">
+          <div className="bg-card rounded-xl p-3 space-y-3">
             <div className="flex items-center justify-between">
               <DropdownMenu>
                 <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium hover:opacity-80">
@@ -179,7 +178,6 @@ export function ExerciseStatsSheet({
                 data={chartData}
                 metricKey={metric.key}
                 color={metric.color}
-                gradientId={metric.gradientId}
               />
             )}
           </div>
@@ -191,12 +189,12 @@ export function ExerciseStatsSheet({
                   <Skeleton key={i} className="h-[80px] bg-white/[0.05] rounded-xl" />
                 ))
               : summaryCards.map((card) => (
-                  <div key={card.label} className="glass rounded-xl p-3 space-y-1">
-                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground leading-tight">
+                  <div key={card.label} className="bg-card rounded-xl p-3 space-y-1">
+                    <div className="text-xs text-muted-foreground leading-tight">
                       {card.label}
                     </div>
                     <div className="flex items-baseline gap-1">
-                      <span className="font-mono text-lg font-bold text-green-400">{card.value}</span>
+                      <span className="tabular-nums text-lg font-bold text-green-400">{card.value}</span>
                       {card.unit && (
                         <span className="text-xs text-muted-foreground">{card.unit}</span>
                       )}

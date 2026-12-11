@@ -60,7 +60,7 @@ function ExercisePickerBody({
           placeholder="Search exercises..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="pl-9 bg-white/[0.05] border-glass-border"
+          className="pl-9 bg-white/[0.05] border-border"
         />
       </div>
 
@@ -71,8 +71,8 @@ function ExercisePickerBody({
           className={cn(
             "px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all",
             !filterGroup
-              ? "bg-cyan text-navy"
-              : "text-muted-foreground border border-glass-border",
+              ? "bg-foreground text-background"
+              : "text-foreground border border-border",
           )}
         >
           All
@@ -104,7 +104,7 @@ function ExercisePickerBody({
           <div key={group}>
             <h4
               className={cn(
-                "text-xs font-bold uppercase tracking-wider mb-2",
+                "text-xs font-bold mb-2",
                 MUSCLE_GROUP_CONFIG[group as MuscleGroup]?.color,
               )}
             >

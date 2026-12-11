@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { dmSans, spaceMono } from "@/lib/fonts";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
@@ -23,7 +22,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#050d1a",
+  themeColor: "#000000",
   colorScheme: "dark",
 };
 
@@ -35,7 +34,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${dmSans.variable} ${spaceMono.variable} h-full antialiased`}
+      className="h-full antialiased"
     >
       <body className="min-h-full flex flex-col">
         <ServiceWorkerRegister />

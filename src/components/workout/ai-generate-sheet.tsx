@@ -86,7 +86,7 @@ export function AiGenerateSheet({
       >
         <SheetHeader>
           <SheetTitle className="text-foreground flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-cyan" />
+            <Sparkles className="h-4 w-4 text-primary" />
             Enter an AI prompt
           </SheetTitle>
         </SheetHeader>
@@ -98,7 +98,7 @@ export function AiGenerateSheet({
                 Describe your workout goal, available equipment, or target muscles.
               </p>
               <textarea
-                className="w-full bg-white/[0.05] border border-glass-border rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-1 focus:ring-cyan/50 min-h-[100px]"
+                className="w-full bg-white/[0.05] border border-border rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-1 focus:ring-primary/50 min-h-[100px]"
                 placeholder="e.g. Push day chest and triceps, moderate weight, I have dumbbells and a barbell"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
@@ -110,7 +110,7 @@ export function AiGenerateSheet({
               <button
                 onClick={handleGenerate}
                 disabled={!prompt.trim()}
-                className="w-full py-3 rounded-xl bg-cyan text-navy font-semibold text-sm disabled:opacity-40 active:scale-[0.98] transition-transform"
+                className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm disabled:opacity-40 active:scale-[0.98] transition-transform"
               >
                 Generate
               </button>
@@ -119,7 +119,7 @@ export function AiGenerateSheet({
 
           {phase === "loading" && (
             <div className="flex flex-col items-center justify-center py-10 gap-3">
-              <Loader2 className="h-8 w-8 text-cyan animate-spin" />
+              <Loader2 className="h-8 w-8 text-primary animate-spin" />
               <p className="text-sm text-muted-foreground">
                 Building your workout plan…
               </p>
@@ -153,7 +153,7 @@ export function AiGenerateSheet({
                   return (
                     <div
                       key={ex.exerciseId}
-                      className="bg-white/[0.04] border border-glass-border rounded-xl px-4 py-3 space-y-2"
+                      className="bg-white/[0.04] border border-border rounded-xl px-4 py-3 space-y-2"
                     >
                       <div className="flex items-center gap-2">
                         <Dumbbell
@@ -165,7 +165,7 @@ export function AiGenerateSheet({
                         {ex.sets.map((set, i) => (
                           <span
                             key={i}
-                            className="text-xs bg-white/[0.06] border border-glass-border rounded-lg px-2.5 py-1 text-muted-foreground"
+                            className="text-xs bg-white/[0.06] border border-border rounded-lg px-2.5 py-1 text-muted-foreground"
                           >
                             {set.weight > 0 ? `${set.weight} lb × ` : ""}{set.reps} reps
                           </span>
@@ -185,14 +185,14 @@ export function AiGenerateSheet({
                     setGenerated([]);
                     setError(null);
                   }}
-                  className="flex-1 py-3 rounded-xl border border-glass-border text-sm text-muted-foreground active:scale-[0.98] transition-transform"
+                  className="flex-1 py-3 rounded-xl border border-border text-sm text-muted-foreground active:scale-[0.98] transition-transform"
                 >
                   Regenerate
                 </button>
                 <button
                   onClick={handleAddAll}
                   disabled={adding}
-                  className="flex-1 py-3 rounded-xl bg-cyan text-navy font-semibold text-sm disabled:opacity-50 active:scale-[0.98] transition-transform flex items-center justify-center gap-1.5"
+                  className="flex-1 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm disabled:opacity-50 active:scale-[0.98] transition-transform flex items-center justify-center gap-1.5"
                 >
                   {adding ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

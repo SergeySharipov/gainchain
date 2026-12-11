@@ -17,7 +17,7 @@ export function WeekLine() {
   if (!streak || streak.weeklyGoal == null) return null;
 
   return (
-    <p className="px-4 pb-1 text-center font-mono text-xs tabular-nums text-muted-foreground">
+    <p className="px-4 pb-1 text-center tabular-nums text-xs text-muted-foreground">
       {streak.meetsWeeklyGoal ? "Weekly goal met" : `${streak.daysThisWeek} of ${streak.weeklyGoal} this week`}
       {streak.currentStreak > 0 && (
         <>
@@ -56,7 +56,7 @@ export function WeekDone({ today, isToday }: { today: string; isToday: boolean }
       : null;
 
   return (
-    <section aria-label="Weekly goal" className="glass space-y-1 rounded-xl px-4 py-3">
+    <section aria-label="Weekly goal" className="bg-card space-y-1 rounded-xl px-4 py-3">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="text-sm font-semibold">{headline}</h3>
         {currentStreak > 0 && (

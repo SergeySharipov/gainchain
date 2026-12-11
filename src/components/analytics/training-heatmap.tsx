@@ -16,7 +16,7 @@ const DAY_LABELS: [number, string][] = [
   [3, "W"],
   [5, "F"],
 ];
-const TRAINED_COLOR = "var(--color-cyan, #22d3ee)";
+const TRAINED_COLOR = "var(--color-primary)";
 const EMPTY_COLOR = "rgba(255,255,255,0.06)";
 const TEXT_COLOR = "var(--muted-foreground)";
 
@@ -115,7 +115,7 @@ const gymDays = (n: number) => (n === 1 ? "gym day" : "gym days");
 function Count({ n }: { n: number }) {
   return (
     <span className="text-xs text-muted-foreground">
-      <span className="font-mono text-cyan">{n}</span> {gymDays(n)}
+      <span className="tabular-nums text-primary">{n}</span> {gymDays(n)}
     </span>
   );
 }
@@ -157,11 +157,11 @@ export function TrainingHeatmap({ gymDayDates }: { gymDayDates: string[] }) {
       </div>
 
       {allYears ? (
-        <div className="glass rounded-xl p-4 space-y-4">
+        <div className="bg-card rounded-xl p-4 space-y-4">
           {years.map(({ year, grid }) => (
             <div key={year} className="space-y-1">
               <div className="flex items-baseline justify-between">
-                <span className="font-mono text-xs font-semibold">{year}</span>
+                <span className="tabular-nums text-xs font-semibold">{year}</span>
                 <Count n={grid.count} />
               </div>
               <Grid
@@ -176,7 +176,7 @@ export function TrainingHeatmap({ gymDayDates }: { gymDayDates: string[] }) {
         <button
           type="button"
           onClick={() => setAllYears(true)}
-          className="glass rounded-xl p-4 w-full text-left space-y-2"
+          className="bg-card rounded-xl p-4 w-full text-left space-y-2"
           aria-label={`${rolling.count} ${gymDays(rolling.count)} in the last 12 months. Show all years`}
         >
           <Count n={rolling.count} />

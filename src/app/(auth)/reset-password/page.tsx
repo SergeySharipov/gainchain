@@ -27,7 +27,7 @@ function ResetPasswordForm() {
           This password reset link is invalid or has expired.
         </p>
         <Link href="/forgot-password">
-          <Button variant="outline" className="w-full border-glass-border mt-2">
+          <Button variant="outline" className="w-full border-border mt-2">
             Request a new link
           </Button>
         </Link>
@@ -120,7 +120,7 @@ function ResetPasswordForm() {
         <Button
           type="submit"
           disabled={loading}
-          className="w-full bg-cyan text-navy hover:bg-cyan/90 font-semibold h-12 text-base"
+          className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold h-12 text-base"
         >
           {loading ? "Updating…" : "Reset Password"}
         </Button>
@@ -131,21 +131,21 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="min-h-screen bg-navy flex items-center justify-center p-6">
+    <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-8 text-center">
         <div className="space-y-2">
-          <h1 className="text-4xl font-bold font-mono text-cyan">GainChain</h1>
+          <h1 className="text-4xl font-bold tracking-tight">GainChain</h1>
           <p className="text-muted-foreground text-sm">Train. Earn. Evolve.</p>
         </div>
 
-        <div className="glass rounded-2xl p-8 space-y-6">
+        <div className="bg-card rounded-2xl p-8 space-y-6">
           <Suspense fallback={<p className="text-muted-foreground text-sm">Loading…</p>}>
             <ResetPasswordForm />
           </Suspense>
         </div>
 
         <p className="text-sm text-muted-foreground">
-          <Link href="/sign-in" className="text-cyan hover:underline">
+          <Link href="/sign-in" className="text-primary hover:underline">
             Back to sign in
           </Link>
         </p>

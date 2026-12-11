@@ -125,7 +125,7 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
       >
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
-            <Brain className="h-4 w-4 text-cyan" />
+            <Brain className="h-4 w-4 text-primary" />
             AI Feedback
           </SheetTitle>
         </SheetHeader>
@@ -134,7 +134,7 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
           {/* Loading last saved */}
           {loading && !data && (
             <div className="flex flex-col items-center justify-center py-12 gap-3">
-              <div className="h-6 w-6 border-2 border-cyan/30 border-t-cyan rounded-full animate-spin" />
+              <div className="h-6 w-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
               <p className="text-xs text-muted-foreground">Loading...</p>
             </div>
           )}
@@ -159,7 +159,7 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
           {/* Generating spinner */}
           {generating && (
             <div className="flex flex-col items-center justify-center py-12 gap-3">
-              <div className="h-8 w-8 border-2 border-cyan/30 border-t-cyan rounded-full animate-spin" />
+              <div className="h-8 w-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
               <p className="text-sm text-muted-foreground">
                 Reviewing your week, lifts &amp; goals...
               </p>
@@ -175,7 +175,7 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
               {error === "quota_exceeded" ? (
                 <>
                   <p className="text-sm text-muted-foreground">API rate limit reached.</p>
-                  <p className="text-2xl font-mono font-bold text-cyan tabular-nums">
+                  <p className="text-2xl tabular-nums font-bold text-primary">
                     {retryIn !== null ? `${retryIn}s` : "..."}
                   </p>
                   <p className="text-xs text-muted-foreground">Auto-retrying when ready</p>
@@ -207,7 +207,7 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
               <div className="text-[11px] text-muted-foreground mb-3">
                 Generated {timeAgo(data.createdAt)}
               </div>
-              <div className="text-sm leading-relaxed space-y-3 [&_strong]:text-cyan [&_strong]:font-semibold [&_ul]:mt-1 [&_ul]:space-y-1 [&_li]:ml-4 [&_li]:list-disc [&_p]:leading-relaxed">
+              <div className="text-sm leading-relaxed space-y-3 [&_strong]:text-primary [&_strong]:font-semibold [&_ul]:mt-1 [&_ul]:space-y-1 [&_li]:ml-4 [&_li]:list-disc [&_p]:leading-relaxed">
                 <ReactMarkdown>{data.message}</ReactMarkdown>
               </div>
             </div>

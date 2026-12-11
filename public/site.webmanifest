@@ -16,7 +16,7 @@
     }
   ],
   "start_url": "/workout",
-  "theme_color": "#050d1a",
-  "background_color": "#050d1a",
+  "theme_color": "#000000",
+  "background_color": "#000000",
   "display": "standalone"
 }

@@ -12,7 +12,7 @@ export function PendingExerciseCard({ exerciseId }: { exerciseId: string }) {
     <div
       role="status"
       aria-label={`Adding ${exercise?.name ?? "exercise"}`}
-      className="glass rounded-xl p-2 opacity-70"
+      className="bg-card rounded-xl p-2 opacity-70"
     >
       <div className="flex items-center gap-3 pl-6">
         <div className="m-1 h-10 w-12 animate-pulse rounded-lg bg-white/[0.05]" />
@@ -22,7 +22,7 @@ export function PendingExerciseCard({ exerciseId }: { exerciseId: string }) {
           </h3>
           <p className="mt-0.5 text-xs text-muted-foreground">Adding…</p>
         </div>
-        <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin text-cyan" />
+        <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin text-primary" />
       </div>
     </div>
   );

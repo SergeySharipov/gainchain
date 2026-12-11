@@ -38,14 +38,14 @@ export default function SignInPage() {
   }
 
   return (
-    <div className="min-h-screen bg-navy flex items-center justify-center p-6">
+    <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-8 text-center">
         <div className="space-y-2">
-          <h1 className="text-4xl font-bold font-mono text-cyan">GainChain</h1>
+          <h1 className="text-4xl font-bold tracking-tight">GainChain</h1>
           <p className="text-muted-foreground text-sm">Train. Earn. Evolve.</p>
         </div>
 
-        <div className="glass rounded-2xl p-8 space-y-6">
+        <div className="bg-card rounded-2xl p-8 space-y-6">
           <div className="space-y-1 text-left">
             <h2 className="text-lg font-semibold text-foreground">Welcome back</h2>
             <p className="text-sm text-muted-foreground">Sign in to track your gains</p>
@@ -70,7 +70,7 @@ export default function SignInPage() {
                 <Label htmlFor="password">Password</Label>
                 <Link
                   href="/forgot-password"
-                  className="text-xs text-cyan hover:underline"
+                  className="text-xs text-primary hover:underline"
                 >
                   Forgot password?
                 </Link>
@@ -93,7 +93,7 @@ export default function SignInPage() {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full bg-cyan text-navy hover:bg-cyan/90 font-semibold h-12 text-base"
+              className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold h-12 text-base"
             >
               {loading ? "Signing in…" : "Sign In"}
             </Button>
@@ -101,10 +101,10 @@ export default function SignInPage() {
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-glass-border" />
+              <span className="w-full border-t border-border" />
             </div>
             <div className="relative flex justify-center text-xs text-muted-foreground">
-              <span className="bg-navy-card px-2">or</span>
+              <span className="bg-card px-2">or</span>
             </div>
           </div>
 
@@ -112,7 +112,7 @@ export default function SignInPage() {
             type="button"
             variant="outline"
             onClick={() => signIn("google", { callbackUrl: ROUTES.HOME })}
-            className="w-full border-glass-border h-11"
+            className="w-full border-border h-11"
           >
             Continue with Google
           </Button>
@@ -120,7 +120,7 @@ export default function SignInPage() {
 
         <p className="text-sm text-muted-foreground">
           Don&apos;t have an account?{" "}
-          <Link href="/sign-up" className="text-cyan hover:underline">
+          <Link href="/sign-up" className="text-primary hover:underline">
             Sign up
           </Link>
         </p>

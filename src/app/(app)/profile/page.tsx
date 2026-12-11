@@ -33,12 +33,12 @@ export default function ProfilePage() {
 
   return (
     <div className="p-4 space-y-6">
-      <header className="page-bar -mx-4 -mt-4 px-4 py-3">
-        <h1 className="text-xl font-semibold">Profile</h1>
+      <header className="page-bar -mx-4 -mt-4 px-4 pt-5 pb-3">
+        <h1 className="text-[26px] font-bold leading-tight">Profile</h1>
       </header>
 
       {/* User Card */}
-      <div className="glass rounded-xl p-5 space-y-4">
+      <div className="bg-card rounded-xl p-5 space-y-4">
         <div>
           <h2 className="font-semibold text-lg">
             {session?.user?.name ?? "Athlete"}
@@ -60,7 +60,7 @@ export default function ProfilePage() {
         const rest = target != null ? restDaysAllowed(target) : 0;
         const suggestion = suggestedWeeklyTarget(momentum?.typicalGapDays ?? null);
         return (
-          <div className="glass rounded-xl p-5 space-y-4">
+          <div className="bg-card rounded-xl p-5 space-y-4">
             <div>
               <h3 className="font-semibold text-sm">Weekly goal</h3>
               <p className="text-xs text-muted-foreground">
@@ -85,7 +85,7 @@ export default function ProfilePage() {
               }
             />
             {target != null && momentum && (
-              <div className="space-y-3 border-t border-glass-border pt-4">
+              <div className="space-y-3 border-t border-border pt-4">
                 <WeekProgressBlock today={today} gymDayDates={gymDayDates} target={target} />
                 <div className="flex justify-center text-xs text-muted-foreground">
                   <StreakLine streak={streak?.currentStreak ?? weekStreak(gymDayDates, today, target)} />

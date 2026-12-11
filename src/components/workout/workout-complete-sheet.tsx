@@ -144,11 +144,11 @@ export function WorkoutCompleteSheet({
 
               <div className="grid grid-cols-2 gap-2">
                 {tiles.map((t) => (
-                  <div key={t.label} className="glass rounded-xl px-3 py-2.5">
-                    <div className="font-mono text-xl font-bold tabular-nums">
+                  <div key={t.label} className="bg-card rounded-xl px-3 py-2.5">
+                    <div className="tabular-nums text-xl font-bold">
                       {t.value}
                     </div>
-                    <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       {t.label}
                     </div>
                   </div>
@@ -207,7 +207,7 @@ export function WorkoutCompleteSheet({
                         className="flex items-baseline justify-between text-sm"
                       >
                         <span>{p.exerciseName}</span>
-                        <span className="font-mono tabular-nums">
+                        <span className="tabular-nums">
                           <span className="font-bold">{prLabel(p)}</span>{" "}
                           <span className="text-xs text-green-400">
                             +{prGain(p)}
@@ -221,13 +221,13 @@ export function WorkoutCompleteSheet({
 
               <section aria-label="Exercises">
                 <h3 className="mb-1.5 text-sm font-semibold">Exercises</h3>
-                <ul className="divide-y divide-glass-border">
+                <ul className="divide-y divide-border">
                   {rows.map((r) => (
                     <li key={r.log.id} className="py-2">
                       <div className="text-sm font-medium">
                         {r.log.exercise.name}
                       </div>
-                      <div className="font-mono text-xs text-muted-foreground tabular-nums">
+                      <div className="tabular-nums text-xs text-muted-foreground">
                         {r.sets} sets
                         {r.top?.weight
                           ? ` · top ${r.top.weight} lb × ${r.top.reps ?? 0}`
@@ -254,7 +254,7 @@ export function WorkoutCompleteSheet({
             </Button>
           )}
           <Button
-            className="flex-1 bg-cyan font-semibold text-navy hover:bg-cyan/90"
+            className="flex-1 bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
             onClick={() => onOpenChange(false)}
           >
             Done

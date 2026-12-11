@@ -67,14 +67,14 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="min-h-screen bg-navy flex items-center justify-center p-6">
+    <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-8 text-center">
         <div className="space-y-2">
-          <h1 className="text-4xl font-bold font-mono text-cyan">GainChain</h1>
+          <h1 className="text-4xl font-bold tracking-tight">GainChain</h1>
           <p className="text-muted-foreground text-sm">Train. Earn. Evolve.</p>
         </div>
 
-        <div className="glass rounded-2xl p-8 space-y-6">
+        <div className="bg-card rounded-2xl p-8 space-y-6">
           <div className="space-y-1 text-left">
             <h2 className="text-lg font-semibold text-foreground">Create account</h2>
             <p className="text-sm text-muted-foreground">Start tracking your gains today</p>
@@ -126,7 +126,7 @@ export default function SignUpPage() {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full bg-cyan text-navy hover:bg-cyan/90 font-semibold h-12 text-base"
+              className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold h-12 text-base"
             >
               {loading ? "Creating account…" : "Create Account"}
             </Button>
@@ -134,10 +134,10 @@ export default function SignUpPage() {
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-glass-border" />
+              <span className="w-full border-t border-border" />
             </div>
             <div className="relative flex justify-center text-xs text-muted-foreground">
-              <span className="bg-navy-card px-2">or</span>
+              <span className="bg-card px-2">or</span>
             </div>
           </div>
 
@@ -145,7 +145,7 @@ export default function SignUpPage() {
             type="button"
             variant="outline"
             onClick={() => signIn("google", { callbackUrl: ROUTES.ONBOARDING })}
-            className="w-full border-glass-border h-11"
+            className="w-full border-border h-11"
           >
             Continue with Google
           </Button>
@@ -153,7 +153,7 @@ export default function SignUpPage() {
 
         <p className="text-sm text-muted-foreground">
           Already have an account?{" "}
-          <Link href="/sign-in" className="text-cyan hover:underline">
+          <Link href="/sign-in" className="text-primary hover:underline">
             Sign in
           </Link>
         </p>

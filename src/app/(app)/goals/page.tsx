@@ -55,14 +55,14 @@ const statusColors: Record<GoalStatus, string> = {
   achieved: "bg-green-500",
   overdue: "bg-red-500",
   warning: "bg-amber-400",
-  active: "bg-cyan",
+  active: "bg-primary",
 };
 
 const statusTextColors: Record<GoalStatus, string> = {
   achieved: "text-green-400",
   overdue: "text-red-400",
   warning: "text-amber-400",
-  active: "text-cyan",
+  active: "text-primary",
 };
 
 /** Ways to push a missed deadline out, counted from today. */
@@ -136,7 +136,7 @@ function GoalRow({
           <span className="text-muted-foreground">
             {currentValueLabel(goal.metric)}{" "}
             <span className={cn("font-medium", slippedBy == null ? statusTextColors[status] : "text-foreground")}>
-              <span className="font-mono">{goal.currentValue}</span> {goalUnit(goal)}
+              <span className="tabular-nums">{goal.currentValue}</span> {goalUnit(goal)}
             </span>
             {!achieved && remaining != null && <> · {withUnit(remaining, goal)} to go</>}
             {slippedBy != null && <> · {withUnit(slippedBy, goal)} off target</>}
@@ -209,7 +209,7 @@ type RowHandlers = {
 function GoalCardView({ card, ...handlers }: { card: GoalCard } & RowHandlers) {
   if (card.kind === "measurement") {
     return (
-      <div className="glass rounded-xl p-4">
+      <div className="bg-card rounded-xl p-4">
         <div className="flex items-center gap-2 mb-3">
           <Target className="h-4 w-4 text-violet-400 shrink-0" />
           <div>
@@ -225,9 +225,9 @@ function GoalCardView({ card, ...handlers }: { card: GoalCard } & RowHandlers) {
   }
 
   return (
-    <div className="glass rounded-xl p-4">
+    <div className="bg-card rounded-xl p-4">
       <div className="flex items-center gap-2 mb-3">
-        <Target className="h-4 w-4 text-cyan shrink-0" />
+        <Target className="h-4 w-4 text-primary shrink-0" />
         <div>
           <p className="text-sm font-semibold">{card.exerciseName}</p>
           {card.muscleGroup && (
@@ -272,11 +272,11 @@ function GoalSectionView({
     <>
       {section === "attention" && <span className="h-1.5 w-1.5 rounded-full bg-red-400" />}
       <span>{sectionTitles[section]}</span>
-      <span className="font-mono normal-case tracking-normal">{goals.length}</span>
+      <span className="tabular-nums">{goals.length}</span>
     </>
   );
   const headingClass =
-    "flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground";
+    "flex items-center gap-1.5 text-xs font-medium text-muted-foreground";
 
   return (
     <section className="space-y-3">
@@ -377,7 +377,7 @@ function AddGoalBody({
       <div className="overflow-y-auto flex-1 px-4 space-y-5 py-2">
           {/* Goal type toggle */}
           <div>
-            <p className="text-xs text-muted-foreground mb-2 font-medium uppercase tracking-wide">
+            <p className="text-xs text-muted-foreground mb-2 font-medium">
               Type
             </p>
             <div className="flex gap-2">
@@ -389,7 +389,7 @@ function AddGoalBody({
                   className={cn(
                     "flex-1 py-2 rounded-lg text-sm font-medium transition-colors",
                     goalType === t
-                      ? "bg-cyan text-navy"
+                      ? "bg-foreground text-background"
                       : "bg-white/[0.06] text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -402,11 +402,11 @@ function AddGoalBody({
           {/* Exercise picker */}
           {goalType === "EXERCISE" && (
             <div>
-              <p className="text-xs text-muted-foreground mb-2 font-medium uppercase tracking-wide">
+              <p className="text-xs text-muted-foreground mb-2 font-medium">
                 Exercise
               </p>
               {selectedExercise ? (
-                <div className="flex items-center justify-between glass rounded-lg px-3 py-2.5">
+                <div className="flex items-center justify-between bg-card rounded-lg px-3 py-2.5">
                   <div>
                     <p className="text-sm font-medium">{selectedExercise.name}</p>
                     <p className="text-xs text-muted-foreground capitalize">
@@ -428,9 +428,9 @@ function AddGoalBody({
                     value={exerciseSearch}
                     onChange={(e) => setExerciseSearch(e.target.value)}
                     placeholder="Search exercises..."
-                    className="w-full bg-white/[0.06] border border-glass-border rounded-lg px-3 py-2.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-cyan/50"
+                    className="w-full bg-white/[0.06] border border-border rounded-lg px-3 py-2.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
                   />
-                  <div className="max-h-40 overflow-y-auto rounded-lg divide-y divide-white/[0.04] border border-glass-border">
+                  <div className="max-h-40 overflow-y-auto rounded-lg divide-y divide-white/[0.04] border border-border">
                     {filteredExercises.map((ex) => (
                       <button
                         key={ex.id}
@@ -456,10 +456,10 @@ function AddGoalBody({
           {/* Measurement category picker */}
           {goalType === "MEASUREMENT" && (
             <div>
-              <p className="text-xs text-muted-foreground mb-2 font-medium uppercase tracking-wide">
+              <p className="text-xs text-muted-foreground mb-2 font-medium">
                 Measurement
               </p>
-              <div className="divide-y divide-white/[0.04] border border-glass-border rounded-lg">
+              <div className="divide-y divide-white/[0.04] border border-border rounded-lg">
                 {categories.map((cat) => (
                   <button
                     key={cat.id}
@@ -468,7 +468,7 @@ function AddGoalBody({
                     className={cn(
                       "w-full flex items-center justify-between px-3 py-2.5 text-left transition-colors",
                       selectedMeasurementKey === cat.key
-                        ? "bg-cyan/10 text-cyan"
+                        ? "bg-primary/10 text-primary"
                         : "hover:bg-white/[0.04]",
                     )}
                   >
@@ -488,7 +488,7 @@ function AddGoalBody({
           {/* Metric (exercise only) */}
           {goalType === "EXERCISE" && (
             <div>
-              <p className="text-xs text-muted-foreground mb-2 font-medium uppercase tracking-wide">
+              <p className="text-xs text-muted-foreground mb-2 font-medium">
                 Metric
               </p>
               <div className="flex gap-2">
@@ -500,7 +500,7 @@ function AddGoalBody({
                     className={cn(
                       "flex-1 py-2 rounded-lg text-sm font-medium transition-colors",
                       metric === m
-                        ? "bg-cyan text-navy"
+                        ? "bg-foreground text-background"
                         : "bg-white/[0.06] text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -513,7 +513,7 @@ function AddGoalBody({
 
           {/* Target value */}
           <div>
-            <p className="text-xs text-muted-foreground mb-2 font-medium uppercase tracking-wide">
+            <p className="text-xs text-muted-foreground mb-2 font-medium">
               Target{" "}
               {goalType === "EXERCISE"
                 ? metric === "REPS"
@@ -529,20 +529,20 @@ function AddGoalBody({
               value={targetValue}
               onChange={(e) => setTargetValue(e.target.value)}
               placeholder="e.g. 14"
-              className="w-full bg-white/[0.06] border border-glass-border rounded-lg px-3 py-2.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-cyan/50"
+              className="w-full bg-white/[0.06] border border-border rounded-lg px-3 py-2.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
             />
           </div>
 
           {/* Deadline */}
           <div>
-            <p className="text-xs text-muted-foreground mb-2 font-medium uppercase tracking-wide">
+            <p className="text-xs text-muted-foreground mb-2 font-medium">
               Deadline (optional)
             </p>
             <input
               type="date"
               value={deadline}
               onChange={(e) => setDeadline(e.target.value)}
-              className="w-full bg-white/[0.06] border border-glass-border rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-cyan/50 [color-scheme:dark]"
+              className="w-full bg-white/[0.06] border border-border rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50 [color-scheme:dark]"
             />
           </div>
         </div>
@@ -552,7 +552,7 @@ function AddGoalBody({
           type="button"
           onClick={handleSubmit}
           disabled={!canSubmit || isPending}
-          className="w-full bg-cyan text-navy font-semibold py-3 rounded-xl text-sm disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
+          className="w-full bg-primary text-primary-foreground font-semibold py-3 rounded-xl text-sm disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
         >
           {isPending ? "Saving…" : isEditing ? "Update Goal" : "Save Goal"}
         </button>
@@ -672,9 +672,9 @@ export default function GoalsPage() {
 
   return (
     <div className="p-4 space-y-4">
-      <header className="page-bar -mx-4 -mt-4 px-4 py-3 flex items-center justify-between">
+      <header className="page-bar -mx-4 -mt-4 px-4 pt-5 pb-3 flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold">Goals</h1>
+          <h1 className="text-[26px] font-bold leading-tight">Goals</h1>
           {!isLoading && totalGoals > 0 && (
             <p className="text-xs text-muted-foreground mt-0.5">
               {achievedGoals} of {totalGoals} achieved
@@ -684,7 +684,7 @@ export default function GoalsPage() {
         <button
           type="button"
           onClick={() => { setEditGoal(null); setSheetOpen(true); }}
-          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground bg-white/[0.06] px-3 py-1.5 rounded-lg"
+          className="flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm font-semibold text-foreground active:bg-white/15"
         >
           <Plus className="h-3.5 w-3.5" />
           New goal
@@ -702,7 +702,7 @@ export default function GoalsPage() {
 
       {/* Empty state */}
       {!isLoading && totalGoals === 0 && (
-        <div className="glass rounded-xl p-8 flex flex-col items-center gap-3 text-center">
+        <div className="bg-card rounded-xl p-8 flex flex-col items-center gap-3 text-center">
           <Trophy className="h-8 w-8 text-muted-foreground/40" />
           <div>
             <p className="text-sm font-medium">No goals yet</p>
@@ -713,7 +713,7 @@ export default function GoalsPage() {
           <button
             type="button"
             onClick={() => { setEditGoal(null); setSheetOpen(true); }}
-            className="flex items-center gap-1.5 text-sm text-cyan hover:text-cyan/80 mt-1"
+            className="flex items-center gap-1.5 text-sm text-primary hover:text-primary/80 mt-1"
           >
             <Plus className="h-4 w-4" />
             Add your first goal
@@ -741,7 +741,7 @@ export default function GoalsPage() {
           message="Goal deleted"
           onUndo={handleUndoDelete}
           onDismiss={commitPendingDelete}
-          className="bottom-[calc(7rem+env(safe-area-inset-bottom))]"
+          className="bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
         />
       )}
 

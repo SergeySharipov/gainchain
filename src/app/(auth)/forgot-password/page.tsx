@@ -35,14 +35,14 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-navy flex items-center justify-center p-6">
+    <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-8 text-center">
         <div className="space-y-2">
-          <h1 className="text-4xl font-bold font-mono text-cyan">GainChain</h1>
+          <h1 className="text-4xl font-bold tracking-tight">GainChain</h1>
           <p className="text-muted-foreground text-sm">Train. Earn. Evolve.</p>
         </div>
 
-        <div className="glass rounded-2xl p-8 space-y-6">
+        <div className="bg-card rounded-2xl p-8 space-y-6">
           {submitted ? (
             <div className="space-y-4 text-left">
               <h2 className="text-lg font-semibold text-foreground">Check your email</h2>
@@ -50,7 +50,7 @@ export default function ForgotPasswordPage() {
                 If an account exists for <span className="text-foreground">{email}</span>, we sent a password reset link. Check your inbox (and spam folder).
               </p>
               <Link href="/sign-in">
-                <Button variant="outline" className="w-full border-glass-border mt-2">
+                <Button variant="outline" className="w-full border-border mt-2">
                   Back to sign in
                 </Button>
               </Link>
@@ -85,7 +85,7 @@ export default function ForgotPasswordPage() {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-cyan text-navy hover:bg-cyan/90 font-semibold h-12 text-base"
+                  className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold h-12 text-base"
                 >
                   {loading ? "Sending…" : "Send Reset Link"}
                 </Button>
@@ -95,7 +95,7 @@ export default function ForgotPasswordPage() {
         </div>
 
         <p className="text-sm text-muted-foreground">
-          <Link href="/sign-in" className="text-cyan hover:underline">
+          <Link href="/sign-in" className="text-primary hover:underline">
             Back to sign in
           </Link>
         </p>

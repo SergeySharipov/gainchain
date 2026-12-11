@@ -90,7 +90,7 @@ function ExerciseSelector({
             <p className="text-muted-foreground text-sm">No exercises on this day</p>
             <button
               onClick={onBack}
-              className="mt-3 text-sm text-cyan hover:text-cyan/80 transition-colors"
+              className="mt-3 text-sm text-primary hover:text-primary/80 transition-colors"
             >
               Choose another day
             </button>
@@ -117,12 +117,12 @@ function ExerciseSelector({
                     className={cn(
                       "w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors",
                       isSelected
-                        ? "bg-cyan border-cyan"
+                        ? "bg-primary border-primary"
                         : "border-white/30",
                     )}
                   >
                     {isSelected && (
-                      <Check className="h-3 w-3 text-navy" strokeWidth={3} />
+                      <Check className="h-3 w-3 text-primary-foreground" strokeWidth={3} />
                     )}
                   </div>
                   <span className="text-sm flex-1 text-left">{ex.name}</span>
@@ -136,7 +136,7 @@ function ExerciseSelector({
 
           <div className="pt-4">
             <Button
-              className="w-full bg-cyan text-navy font-semibold hover:bg-cyan/90"
+              className="w-full bg-primary text-primary-foreground font-semibold hover:bg-primary/90"
               disabled={selected.size === 0}
               onClick={() => onAdd(Array.from(selected))}
             >

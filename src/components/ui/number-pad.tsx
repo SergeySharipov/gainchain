@@ -43,7 +43,7 @@ export function applyPadKey(
 }
 
 const KEY_CLASS =
-  "flex h-12 items-center justify-center rounded-xl bg-white/[0.05] font-mono text-xl font-bold text-foreground transition-colors active:bg-white/[0.12] disabled:opacity-30";
+  "flex h-12 items-center justify-center rounded-xl bg-white/[0.05] tabular-nums text-xl font-bold text-foreground transition-colors active:bg-white/[0.12] disabled:opacity-30";
 
 /** An in-sheet number pad, so the phone's keyboard never covers the sheet. */
 export function NumberPad({
@@ -78,7 +78,7 @@ export function NumberPad({
       <button
         type="button"
         aria-label="Hide number pad"
-        className={cn(KEY_CLASS, "row-span-2 h-auto text-cyan")}
+        className={cn(KEY_CLASS, "row-span-2 h-auto text-primary")}
         onClick={onDone}
       >
         <ChevronDown className="h-5 w-5" />

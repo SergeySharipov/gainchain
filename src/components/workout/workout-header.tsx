@@ -37,11 +37,11 @@ export function WorkoutHeader({
   });
 
   return (
-    <header className="page-bar flex items-center justify-between px-4 py-3">
+    <header className="page-bar flex items-center justify-between px-4 pt-5 pb-3">
       <div className="flex items-center gap-2">
-        <span className="text-sm font-medium">{dateStr}</span>
+        <h1 className="whitespace-nowrap text-2xl font-bold leading-tight">{dateStr}</h1>
         {isToday && (
-          <span className="bg-cyan/20 text-cyan text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+          <span className="whitespace-nowrap rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
             Today
           </span>
         )}
@@ -49,21 +49,21 @@ export function WorkoutHeader({
           <button
             type="button"
             onClick={onGoToToday}
-            className="bg-white/[0.08] text-muted-foreground hover:bg-white/[0.12] text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider"
+            className="flex h-8 items-center whitespace-nowrap rounded-full bg-secondary px-3 text-xs font-semibold text-foreground active:bg-white/15"
           >
             Show today
           </button>
         )}
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center">
         {onRestDurationChange && (
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="Rest timer duration"
               className={cn(
-                "inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-white/[0.05]",
-                restDuration ? "text-cyan" : "text-muted-foreground",
+                "inline-flex size-9 items-center justify-center rounded-full hover:bg-white/[0.06]",
+                restDuration ? "text-primary" : "text-foreground",
               )}
             >
               <Hourglass className="h-4 w-4" />
@@ -73,7 +73,7 @@ export function WorkoutHeader({
                 <DropdownMenuItem
                   key={sec}
                   onClick={() => onRestDurationChange(sec)}
-                  className={sec === restDuration ? "text-cyan" : undefined}
+                  className={sec === restDuration ? "text-primary" : undefined}
                 >
                   {sec === 0 ? "Rest timer off" : `Rest ${sec}s`}
                 </DropdownMenuItem>
@@ -83,8 +83,8 @@ export function WorkoutHeader({
         )}
         <Button
           variant="ghost"
-          size="icon"
-          className="text-muted-foreground"
+          size="icon-lg"
+          className="rounded-full text-foreground"
           aria-label="AI feedback"
           onClick={onAiFeedbackClick}
         >
@@ -92,8 +92,8 @@ export function WorkoutHeader({
         </Button>
         <Button
           variant="ghost"
-          size="icon"
-          className="text-muted-foreground"
+          size="icon-lg"
+          className="rounded-full text-foreground"
           aria-label="Choose date"
           onClick={onCalendarClick}
         >

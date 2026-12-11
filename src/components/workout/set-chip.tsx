@@ -9,9 +9,9 @@ const difficultyMark: Record<string, { label: string }> = {
 };
 
 const difficultyColors: Record<string, string> = {
-  WARMUP: "border-blue-500/30 text-blue-400",
-  NORMAL: "border-cyan/30 text-cyan",
-  HARD: "border-red-500/70 text-red-400",
+  WARMUP: "border-activity-blue/50 text-activity-blue",
+  NORMAL: "border-primary/30 text-primary",
+  HARD: "border-destructive/70 text-destructive",
 };
 
 function Diff({ current, previous }: { current: number | null | undefined; previous: number | null | undefined }) {
@@ -46,19 +46,19 @@ export function SetChip({
       className={cn(
         "relative flex flex-col items-start px-1.5 py-1.5 rounded-lg border transition-colors hover:bg-white/[0.06]",
         isPlanned
-          ? "border-dashed border-glass-border bg-transparent opacity-60"
+          ? "border-dashed border-border bg-transparent opacity-60"
           : cn(
               "bg-white/[0.03]",
-              difficultyColors[set.difficulty ?? ""]?.split(" ")[0] ?? "border-glass-border",
+              difficultyColors[set.difficulty ?? ""]?.split(" ")[0] ?? "border-border",
             ),
       )}
     >
-      <span className="font-mono text-xs font-bold text-white">
+      <span className="tabular-nums text-xs font-bold text-white">
         {set.weight != null && set.weight > 0 ? set.weight : "-"}
         <span className="text-[11px] font-normal text-muted-foreground"> LB</span>
         <Diff current={set.weight} previous={previousSet?.weight} />
       </span>
-      <span className="font-mono text-xs text-white">
+      <span className="tabular-nums text-xs text-white">
         {set.reps ?? "-"}
         <span className="text-[11px] font-normal text-muted-foreground"> {isTimeBased ? "SEC" : "REP"}</span>
         <Diff current={set.reps} previous={previousSet?.reps} />
@@ -73,7 +73,7 @@ export function AddSetChip({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label="Add set"
-      className="flex items-center justify-center w-[55px] h-full min-h-[46px] rounded-lg border border-dashed border-glass-border text-muted-foreground hover:text-cyan hover:border-cyan/30 transition-colors"
+      className="flex items-center justify-center w-[55px] h-full min-h-[46px] rounded-lg border border-dashed border-border text-muted-foreground hover:text-primary hover:border-primary/30 transition-colors"
     >
       <span className="text-lg">+</span>
     </button>

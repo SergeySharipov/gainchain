@@ -61,7 +61,7 @@ export function TodayPanel({
       ) : null}
 
       {next && next.exercises.length > 0 && (
-        <section aria-label="Suggested workout" className="glass rounded-xl p-4">
+        <section aria-label="Suggested workout" className="bg-card rounded-xl p-4">
           <div className="mb-2 flex items-baseline justify-between gap-2">
             <h3 className="text-sm font-semibold">Up next</h3>
             <span className="text-xs text-muted-foreground">
@@ -85,8 +85,8 @@ export function TodayPanel({
             {next.exercises.map((e) => e.name).join(" · ")}
           </p>
           <Button
-            variant="outline"
-            className="w-full border-cyan/40 text-cyan hover:bg-cyan/10"
+            variant="secondary"
+            className="h-10 w-full rounded-full"
             disabled={adding}
             onClick={handleAdd}
           >
@@ -101,15 +101,15 @@ export function TodayPanel({
         <Link
           href="/goals"
           aria-label={`Goal: ${goalName(goal.goal)}, ${Math.round(goal.pct)}% done`}
-          className="glass flex items-center gap-3 rounded-xl p-4"
+          className="bg-card flex items-center gap-3 rounded-xl p-4"
         >
           <Trophy className="h-5 w-5 shrink-0 text-amber-400" />
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="truncate text-sm font-medium">{goalName(goal.goal)}</div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-              <div className="h-full rounded-full bg-cyan" style={{ width: `${goal.pct}%` }} />
+              <div className="h-full rounded-full bg-primary" style={{ width: `${goal.pct}%` }} />
             </div>
-            <div className="font-mono text-xs tabular-nums text-muted-foreground">
+            <div className="tabular-nums text-xs text-muted-foreground">
               {withUnit(goal.goal.currentValue!, goal.goal)} of {withUnit(goal.goal.targetValue, goal.goal)}
             </div>
           </div>

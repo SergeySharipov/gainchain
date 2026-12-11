@@ -43,13 +43,13 @@ function ValueButton({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "flex w-20 items-center justify-center border-b font-mono text-2xl font-bold outline-none transition-colors",
-        active ? "border-cyan text-cyan" : "border-cyan/30 text-foreground",
+        "flex w-20 items-center justify-center border-b tabular-nums text-2xl font-bold outline-none transition-colors",
+        active ? "border-primary text-primary" : "border-primary/30 text-foreground",
       )}
     >
       {display || <span className="text-muted-foreground">0</span>}
       {active && (
-        <span aria-hidden className="ml-0.5 h-6 w-0.5 animate-pulse bg-cyan" />
+        <span aria-hidden className="ml-0.5 h-6 w-0.5 animate-pulse bg-primary" />
       )}
     </button>
   );
@@ -59,9 +59,9 @@ function ValueButton({
 const WEIGHT_STEP = 5;
 
 const DIFFICULTIES: { value: Difficulty; label: string; color: string }[] = [
-  { value: "WARMUP", label: "WARMUP", color: "bg-blue-500" },
-  { value: "NORMAL", label: "NORMAL", color: "bg-cyan" },
-  { value: "HARD", label: "HARD", color: "bg-red-500" },
+  { value: "WARMUP", label: "Warmup", color: "bg-activity-blue" },
+  { value: "NORMAL", label: "Normal", color: "bg-primary" },
+  { value: "HARD", label: "Hard", color: "bg-destructive" },
 ];
 
 type BodyProps = {
@@ -165,7 +165,7 @@ function SetEntryBody({
         <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <p>
             Last time:{" "}
-            <span className="font-mono text-foreground">
+            <span className="tabular-nums text-foreground">
               {lastTimeSet.weight ? `${lastTimeSet.weight} lb × ` : ""}
               {lastTimeSet.reps ?? 0}
               {timeBased ? "s" : ""}
@@ -179,11 +179,11 @@ function SetEntryBody({
                 setReps(beat.reps);
                 setEntry(null);
               }}
-              className="rounded-full border border-cyan/40 px-2.5 py-1 font-medium text-cyan hover:bg-cyan/10"
+              className="rounded-full border border-primary/40 px-2.5 py-1 font-medium text-primary hover:bg-primary/10"
               aria-label={`Fill in ${beat.weight ? `${beat.weight} pounds, ` : ""}${beat.reps}${timeBased ? " seconds" : " reps"} to beat last time`}
             >
               Beat it:{" "}
-              <span className="font-mono">
+              <span className="tabular-nums">
                 {beat.weight ? `${beat.weight} lb × ` : ""}
                 {beat.reps}
                 {timeBased ? "s" : ""}
@@ -204,7 +204,7 @@ function SetEntryBody({
           <Button
             variant="outline"
             size="icon"
-            className="h-10 w-10 rounded-full border-glass-border"
+            className="h-10 w-10 rounded-full border-border"
             aria-label="Decrease weight"
             onClick={() => step("weight", Math.max(0, round2(weight - WEIGHT_STEP)))}
           >
@@ -213,7 +213,7 @@ function SetEntryBody({
           <Button
             variant="outline"
             size="icon"
-            className="h-10 w-10 rounded-full border-glass-border"
+            className="h-10 w-10 rounded-full border-border"
             aria-label="Increase weight"
             onClick={() => step("weight", round2(weight + WEIGHT_STEP))}
           >
@@ -236,7 +236,7 @@ function SetEntryBody({
           <Button
             variant="outline"
             size="icon"
-            className="h-10 w-10 rounded-full border-glass-border"
+            className="h-10 w-10 rounded-full border-border"
             aria-label={timeBased ? "Decrease seconds" : "Decrease reps"}
             onClick={() =>
               step(
@@ -250,7 +250,7 @@ function SetEntryBody({
           <Button
             variant="outline"
             size="icon"
-            className="h-10 w-10 rounded-full border-glass-border"
+            className="h-10 w-10 rounded-full border-border"
             aria-label={timeBased ? "Increase seconds" : "Increase reps"}
             onClick={() => step("reps", reps + (timeBased ? 5 : 1))}
           >
@@ -277,10 +277,10 @@ function SetEntryBody({
                 setDifficulty(difficulty === d.value ? null : d.value)
               }
               className={cn(
-                "px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all",
+                "h-9 px-4 rounded-full text-sm font-semibold transition-all",
                 difficulty === d.value
-                  ? `${d.color} text-navy`
-                  : "bg-white/[0.05] text-muted-foreground hover:text-foreground",
+                  ? `${d.color} text-primary-foreground`
+                  : "bg-secondary text-muted-foreground hover:text-foreground",
               )}
             >
               {d.label}
@@ -297,7 +297,7 @@ function SetEntryBody({
 
       <div className="flex flex-col gap-3 pt-2">
         <Button
-          className="w-full bg-cyan text-navy hover:bg-cyan/90 font-bold disabled:opacity-40"
+          className="h-12 w-full rounded-full bg-primary text-base text-primary-foreground hover:bg-primary/90 font-bold disabled:opacity-40"
           onClick={() => handleSave(!difficulty)}
           disabled={isPending}
         >

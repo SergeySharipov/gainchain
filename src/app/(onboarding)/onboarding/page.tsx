@@ -42,14 +42,14 @@ function OnboardingForm({
   const rest = restDaysAllowed(target);
 
   return (
-    <div className="min-h-screen bg-navy flex items-center justify-center p-6">
+    <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-8 text-center">
         <div className="space-y-2">
-          <h1 className="text-4xl font-bold font-mono text-cyan">GainChain</h1>
+          <h1 className="text-4xl font-bold tracking-tight">GainChain</h1>
           <p className="text-muted-foreground text-sm">Showing up is the whole game</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="glass rounded-2xl p-8 space-y-6">
+        <form onSubmit={handleSubmit} className="bg-card rounded-2xl p-8 space-y-6">
           <div className="space-y-1 text-left">
             <h2 className="text-lg font-semibold text-foreground">
               How many days a week will you train?
@@ -74,7 +74,7 @@ function OnboardingForm({
           <Button
             type="submit"
             disabled={updateProfile.isPending}
-            className="w-full bg-cyan text-navy hover:bg-cyan/90 font-semibold h-12 text-base"
+            className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold h-12 text-base"
           >
             {updateProfile.isPending ? "Saving…" : "Let's go"}
           </Button>
@@ -88,9 +88,9 @@ export default function OnboardingPage() {
   const { data: profile, isLoading } = useProfile();
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-navy flex items-center justify-center p-6">
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
         <div className="w-full max-w-sm space-y-8 text-center">
-          <h1 className="text-4xl font-bold font-mono text-cyan">GainChain</h1>
+          <h1 className="text-4xl font-bold tracking-tight">GainChain</h1>
           <Skeleton className="h-72 w-full rounded-2xl bg-white/[0.05]" />
         </div>
       </div>

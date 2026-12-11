@@ -28,7 +28,7 @@ export function MeasurementGoalLine({ goal }: { goal: Goal }) {
         ? "bg-red-500"
         : status === "warning"
           ? "bg-amber-400"
-          : "bg-cyan";
+          : "bg-primary";
 
   return (
     <Link
@@ -41,7 +41,7 @@ export function MeasurementGoalLine({ goal }: { goal: Goal }) {
         <span className="flex items-center gap-1 font-medium">
           Goal
           {goal.startValue != null && <Arrow className="h-3 w-3 text-muted-foreground" aria-hidden />}
-          <span className="font-mono">{withUnit(goal.targetValue, goal)}</span>
+          <span className="tabular-nums">{withUnit(goal.targetValue, goal)}</span>
         </span>
         <span className={cn("ml-auto", tone)}>
           {achieved

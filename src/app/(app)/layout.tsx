@@ -6,7 +6,7 @@ import { MobileContainer } from "@/components/layout/mobile-container";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <Providers>
-      <MobileContainer className="pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
+      <MobileContainer className="pb-[calc(5rem+env(safe-area-inset-bottom))]">
         <HydrationGate>{children}</HydrationGate>
       </MobileContainer>
       <BottomNav />

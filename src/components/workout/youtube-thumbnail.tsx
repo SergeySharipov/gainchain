@@ -44,7 +44,7 @@ export function YoutubeThumbnail({
   const wrapperClass = cn(
     containerClassName,
     ringClassName &&
-      `ring-1 ring-offset-2 ring-offset-navy-card ${ringClassName}`,
+      `ring-1 ring-offset-2 ring-offset-popover ${ringClassName}`,
   );
 
   if (!videoId) {

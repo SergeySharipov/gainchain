@@ -115,7 +115,7 @@ export function AiAutoPlanSheet({
       >
         <SheetHeader>
           <SheetTitle className="text-foreground flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-cyan" />
+            <Sparkles className="h-4 w-4 text-primary" />
             Plan today&apos;s workout
           </SheetTitle>
         </SheetHeader>
@@ -123,7 +123,7 @@ export function AiAutoPlanSheet({
         <div className="px-4 pb-6 space-y-4">
           {phase === "loading" && (
             <div className="flex flex-col items-center justify-center py-10 gap-3">
-              <Loader2 className="h-8 w-8 text-cyan animate-spin" />
+              <Loader2 className="h-8 w-8 text-primary animate-spin" />
               <p className="text-sm text-muted-foreground">
                 Analyzing your history and building a plan…
               </p>
@@ -135,7 +135,7 @@ export function AiAutoPlanSheet({
               <p className="text-xs text-red-400">{error}</p>
               <button
                 onClick={generate}
-                className="w-full py-3 rounded-xl bg-cyan text-navy font-semibold text-sm active:scale-[0.98] transition-transform"
+                className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm active:scale-[0.98] transition-transform"
               >
                 Try again
               </button>
@@ -175,7 +175,7 @@ export function AiAutoPlanSheet({
                   return (
                     <div
                       key={ex.exerciseId}
-                      className="bg-white/[0.04] border border-glass-border rounded-xl px-4 py-3 space-y-2"
+                      className="bg-white/[0.04] border border-border rounded-xl px-4 py-3 space-y-2"
                     >
                       <div className="flex items-center gap-2">
                         <Dumbbell className={cn("h-4 w-4", config?.color)} />
@@ -185,7 +185,7 @@ export function AiAutoPlanSheet({
                         {ex.sets.map((set, i) => (
                           <span
                             key={i}
-                            className="text-xs bg-white/[0.06] border border-glass-border rounded-lg px-2.5 py-1 text-muted-foreground"
+                            className="text-xs bg-white/[0.06] border border-border rounded-lg px-2.5 py-1 text-muted-foreground"
                           >
                             {set.weight > 0 ? `${set.weight} lb × ` : ""}
                             {set.reps} reps
@@ -202,14 +202,14 @@ export function AiAutoPlanSheet({
               <div className="flex gap-3">
                 <button
                   onClick={generate}
-                  className="flex-1 py-3 rounded-xl border border-glass-border text-sm text-muted-foreground active:scale-[0.98] transition-transform"
+                  className="flex-1 py-3 rounded-xl border border-border text-sm text-muted-foreground active:scale-[0.98] transition-transform"
                 >
                   {source === "history" ? "Ask AI instead" : "Regenerate"}
                 </button>
                 <button
                   onClick={handleAddAll}
                   disabled={adding}
-                  className="flex-1 py-3 rounded-xl bg-cyan text-navy font-semibold text-sm disabled:opacity-50 active:scale-[0.98] transition-transform flex items-center justify-center gap-1.5"
+                  className="flex-1 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm disabled:opacity-50 active:scale-[0.98] transition-transform flex items-center justify-center gap-1.5"
                 >
                   {adding ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

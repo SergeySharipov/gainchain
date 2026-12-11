@@ -47,8 +47,8 @@ export function TargetPicker({
           className={cn(
             "h-9 flex-1 rounded-lg border text-sm font-semibold tabular-nums transition-colors",
             n === value
-              ? "border-cyan bg-cyan text-navy"
-              : "border-glass-border text-muted-foreground hover:border-cyan/50",
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border text-muted-foreground hover:border-primary/50",
           )}
         >
           {n}
@@ -200,7 +200,7 @@ function GoalBadge({ target, streak }: { target: number | null; streak: number }
       )}
       <Link
         href="/profile"
-        className="flex min-h-8 items-center gap-1 rounded-full border border-cyan/30 bg-cyan/10 py-1 pr-2 pl-3 text-xs font-medium text-cyan transition-colors hover:bg-cyan/20 active:bg-cyan/20"
+        className="flex min-h-8 items-center gap-1 rounded-full border border-primary/30 bg-primary/10 py-1 pr-2 pl-3 text-xs font-medium text-primary transition-colors hover:bg-primary/20 active:bg-primary/20"
         aria-label={
           target != null
             ? `Weekly goal: ${target} days. Change in Profile`
@@ -243,7 +243,7 @@ export function HabitCard({
     target == null ? 0 : (streak?.currentStreak ?? weekStreak(gymDayDates, today, target));
 
   return (
-    <section aria-label="Training habit" className="glass space-y-3 rounded-xl p-4">
+    <section aria-label="Training habit" className="bg-card space-y-3 rounded-xl p-4">
       {alert && <BreakLine status={status} />}
       <div
         className={cn(

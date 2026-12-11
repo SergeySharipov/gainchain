@@ -93,12 +93,12 @@ export default function MeasurementsPage() {
 
   return (
     <div className="p-4 space-y-4">
-      <header className="page-bar -mx-4 -mt-4 px-4 py-3 flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Body Measurements</h1>
+      <header className="page-bar -mx-4 -mt-4 px-4 pt-5 pb-3 flex items-center justify-between">
+        <h1 className="text-[26px] font-bold leading-tight">Body Measurements</h1>
         <button
           type="button"
           onClick={() => setCategorySheet({ open: true, editCategory: null })}
-          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground bg-white/[0.06] px-3 py-1.5 rounded-lg"
+          className="flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm font-semibold text-foreground active:bg-white/15"
         >
           <Plus className="h-3.5 w-3.5" />
           New category
@@ -110,11 +110,11 @@ export default function MeasurementsPage() {
           <Skeleton key={i} className="h-52 w-full bg-white/[0.05] rounded-xl" />
         ))
       ) : categoriesError ? (
-        <div className="glass rounded-xl p-6 text-sm text-red-300">
+        <div className="bg-card rounded-xl p-6 text-sm text-red-300">
           Failed to load categories: {categoriesErrorValue.message}
         </div>
       ) : categoriesWithColor.length === 0 ? (
-        <div className="glass rounded-xl p-6 text-sm text-muted-foreground">
+        <div className="bg-card rounded-xl p-6 text-sm text-muted-foreground">
           Create a category to start logging body measurements.
         </div>
       ) : (
@@ -136,7 +136,7 @@ export default function MeasurementsPage() {
             : null;
 
           return (
-            <div key={category.id} className="glass rounded-xl p-4 space-y-3">
+            <div key={category.id} className="bg-card rounded-xl p-4 space-y-3">
               {/* Header row */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -168,15 +168,14 @@ export default function MeasurementsPage() {
               {latest && (
                 <div className="flex items-baseline gap-2">
                   <span
-                    className="font-mono text-3xl font-bold tracking-tight"
-                    style={{ color: category.color }}
+                    className="tabular-nums text-4xl font-bold tracking-tight"
                   >
                     {latest.value}
                   </span>
                   <span className="text-sm text-muted-foreground">{category.unit}</span>
                   {delta !== null && (
                     <span
-                      className={`text-sm font-mono ${
+                      className={`text-sm tabular-nums ${
                         delta === 0 || category.gainDirection === "neutral"
                           ? "text-muted-foreground"
                           : category.gainDirection === "good"
@@ -201,7 +200,6 @@ export default function MeasurementsPage() {
                 <MeasurementChart
                   data={sorted}
                   color={category.color}
-                  gradientId={`grad-${category.key}`}
                 />
               ) : sorted.length === 0 ? (
                 <button
@@ -270,7 +268,7 @@ export default function MeasurementsPage() {
                       year: "numeric",
                     })}
                   </span>
-                  <span className="font-mono text-sm font-medium">
+                  <span className="tabular-nums text-sm font-medium">
                     {entry.value}
                     <span className="text-xs text-muted-foreground ml-1">
                       {entry.unit}

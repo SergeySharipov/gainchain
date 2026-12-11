@@ -1,12 +1,12 @@
 export const MEASUREMENT_CATEGORY_COLORS = [
-  "#60a5fa", // blue
-  "#f87171", // red
-  "#34d399", // green
-  "#facc15", // yellow
-  "#a78bfa", // violet
-  "#fb923c", // orange
-  "#f472b6", // pink
-  "#00e5ff", // cyan
+  "#4fcb12", // green
+  "#0a9dfb", // blue
+  "#a046ef", // purple
+  "#ff9f0a", // orange
+  "#ff5a4e", // red
+  "#ffd60a", // yellow
+  "#ff5ca8", // pink
+  "#2ad1c9", // teal
 ] as const;
 
 export function getMeasurementCategoryColor(index: number) {

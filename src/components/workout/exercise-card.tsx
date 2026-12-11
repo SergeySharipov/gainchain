@@ -96,7 +96,7 @@ export function ExerciseCard({
         ref={sortableProps?.setNodeRef}
         style={sortableProps?.style}
         className={cn(
-          "glass rounded-xl p-2 space-y-1.5 transition-all",
+          "bg-card rounded-xl p-2 space-y-1.5 transition-all",
           isSelected ? `ring-2 ${config.ringColor}` : "ring-1 ring-transparent",
           sortableProps?.isDragging && "opacity-50 z-50",
         )}
@@ -135,7 +135,7 @@ export function ExerciseCard({
                     type="button"
                     onClick={onSelect}
                     aria-pressed={isSelected}
-                    className="block w-full cursor-pointer text-left rounded-sm focus-visible:outline-2 focus-visible:outline-cyan"
+                    className="block w-full cursor-pointer text-left rounded-sm focus-visible:outline-2 focus-visible:outline-primary"
                   >
                     {exercise.name}
                   </button>
@@ -230,7 +230,7 @@ export function ExerciseCard({
             rows={2}
             placeholder="Note for today (e.g. seat setting, how it felt)"
             aria-label={`${exercise.name} note`}
-            className="w-full rounded-md bg-white/[0.05] px-2 py-1.5 text-base sm:text-xs outline-none focus-visible:ring-1 focus-visible:ring-cyan resize-none"
+            className="w-full rounded-md bg-white/[0.05] px-2 py-1.5 text-base sm:text-xs outline-none focus-visible:ring-1 focus-visible:ring-primary resize-none"
           />
         ) : (
           exerciseLog.notes && (
