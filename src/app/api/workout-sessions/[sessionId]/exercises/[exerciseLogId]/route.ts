@@ -63,14 +63,43 @@ export async function PATCH(
 
   // Swap the exercise; unless keepSets is set, the old sets are dropped with it
   const keepSets = body.keepSets === true;
+
+  // Like adding an exercise, a swap that drops the old sets preloads the new
+  // exercise's sets from the last time it was done.
+  const lastLog = keepSets
+    ? null
+    : await prisma.exerciseLog.findFirst({
+        where: {
+          exerciseId: newExerciseId,
+          session: { userId: userId!, date: { lt: session.date } },
+          sets: { some: {} },
+        },
+        include: { sets: { orderBy: { setNumber: "asc" } } },
+        orderBy: { session: { date: "desc" } },
+      });
+  const templateSets = lastLog?.sets ?? [];
+
   const updated = await prisma.$transaction(async (tx) => {
     if (!keepSets) {
       await tx.exerciseSet.deleteMany({ where: { exerciseLogId } });
+      if (templateSets.length > 0) {
+        await tx.exerciseSet.createMany({
+          data: templateSets.map((set, index) => ({
+            exerciseLogId,
+            setNumber: index + 1,
+            weight: set.weight,
+            reps: set.reps,
+            difficulty: null,
+            completed: false,
+            timestamp: new Date(),
+          })),
+        });
+      }
     }
     return tx.exerciseLog.update({
       where: { id: exerciseLogId },
       data: { exerciseId: newExerciseId },
-      include: { exercise: true, sets: true },
+      include: { exercise: true, sets: { orderBy: { setNumber: "asc" } } },
     });
   });
 

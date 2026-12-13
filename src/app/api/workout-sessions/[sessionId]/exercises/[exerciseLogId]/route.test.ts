@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getRequest, jsonRequest, params, signedIn, signedOut, TEST_USER_ID } from "../../../../../../../test/route-helpers";
 
 const m = vi.hoisted(() => {
-  const tx = { exerciseSet: { deleteMany: vi.fn() }, exerciseLog: { update: vi.fn() } };
+  const tx = { exerciseSet: { deleteMany: vi.fn(), createMany: vi.fn() }, exerciseLog: { update: vi.fn() } };
   return {
     tx,
     requireAuth: vi.fn(),
@@ -123,6 +123,17 @@ describe("PATCH swap exercise", () => {
     expect(m.tx.exerciseSet.deleteMany).toHaveBeenCalledWith({ where: { exerciseLogId: "log1" } });
     expect(m.tx.exerciseLog.update.mock.calls[0][0]).toMatchObject({ where: { id: "log1" }, data: { exerciseId: "e2" } });
     expect(m.logUpdate).not.toHaveBeenCalled();
+  });
+
+  it("preloads the new exercise's last sets as a plan", async () => {
+    m.logFindFirst.mockResolvedValueOnce({ id: "log1", sessionId: "s1" }).mockResolvedValueOnce({
+      sets: [{ weight: 60, reps: 8 }, { weight: 65, reps: 6 }],
+    });
+    await patch({ newExerciseId: "e2" });
+    expect(m.tx.exerciseSet.createMany.mock.calls[0][0].data).toMatchObject([
+      { exerciseLogId: "log1", setNumber: 1, weight: 60, reps: 8, completed: false },
+      { exerciseLogId: "log1", setNumber: 2, weight: 65, reps: 6, completed: false },
+    ]);
   });
 
   it("keeps the sets when keepSets is true", async () => {
