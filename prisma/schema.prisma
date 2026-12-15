@@ -17,6 +17,8 @@ model User {
   passwordChangedAt     DateTime?
   dateOfBirth           DateTime?             @db.Date
   heightCm              Float?
+  /// Picks the reference group for strength comparisons; strength norms are split by sex.
+  sex                   Sex?
   /// What the user is training for, in their own words; the AI coach weighs its feedback by it.
   focus                 String?
   settings              Json                  @default("{\"weightUnit\": \"lb\", \"showAICoach\": true}")
@@ -214,6 +216,11 @@ enum MuscleGroup {
   FOREARMS
   TRAPS
   CARDIO
+}
+
+enum Sex {
+  MALE
+  FEMALE
 }
 
 enum Difficulty {

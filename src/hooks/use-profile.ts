@@ -16,6 +16,7 @@ export type UserProfile = {
   image: string | null;
   dateOfBirth: string | null;
   heightCm: number | null;
+  sex: "MALE" | "FEMALE" | null;
   /** What the user is training for, in their own words. */
   focus: string | null;
   settings: { weeklyTarget?: number };
@@ -34,6 +35,8 @@ export function updateProfileMutationOptions(
   { silentError = false } = {},
 ) {
   return mutationOptions({
+    // One save at a time, in order, so an earlier one can't land last and win.
+    scope: { id: "profile" },
     mutationFn: (data: Record<string, unknown>) =>
       apiFetch("/api/profile", {
         method: "PATCH",
@@ -63,6 +66,10 @@ export function updateProfileMutationOptions(
       if ("settings" in data) {
         queryClient.invalidateQueries({ queryKey: ["streak"] });
         queryClient.invalidateQueries({ queryKey: ["analytics"] });
+      }
+      // Sex and age pick the group a strength comparison is made against.
+      if ("sex" in data || "dateOfBirth" in data) {
+        queryClient.invalidateQueries({ queryKey: ["analytics", "strength-comparison"] });
       }
     },
   });

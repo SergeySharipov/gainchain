@@ -5,6 +5,7 @@ export const ROUTES = {
   FORGOT_PASSWORD: "/forgot-password",
   RESET_PASSWORD: "/reset-password",
   PROFILE: "/profile",
+  MEASUREMENTS: "/measurements",
   GOALS: "/goals",
   ONBOARDING: "/onboarding",
 } as const;
@@ -25,8 +26,9 @@ export const QUERY_CONFIG = {
 } as const;
 
 export const VALIDATION = {
+  /** Ages a date of birth may give; the profile form and API share them. */
   AGE_MIN: 10,
-  AGE_MAX: 100,
+  AGE_MAX: 120,
   HEIGHT_CM_MIN: 100,
   HEIGHT_CM_MAX: 250,
   PASSWORD_MIN_LENGTH: 8,

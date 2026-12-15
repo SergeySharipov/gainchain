@@ -4,6 +4,7 @@ import { isWeeklyTarget, nextWeekStart, weekStartOf, type GoalChange } from "@/l
 import { requireAuth } from "@/lib/auth-utils";
 import { parseDateOnlyUTC, requestToday } from "@/lib/date";
 import { VALIDATION } from "@/constants";
+import { isAllowedDateOfBirth } from "@/lib/date-of-birth";
 
 const PROFILE_SELECT = {
   id: true,
@@ -12,6 +13,7 @@ const PROFILE_SELECT = {
   image: true,
   dateOfBirth: true,
   heightCm: true,
+  sex: true,
   focus: true,
   settings: true,
   createdAt: true,
@@ -59,23 +61,15 @@ export async function PATCH(req: NextRequest) {
 
   if ("dateOfBirth" in body) {
     if (body.dateOfBirth !== null) {
-      const dob = new Date(body.dateOfBirth);
-      if (isNaN(dob.getTime())) {
+      if (!isAllowedDateOfBirth(body.dateOfBirth, requestToday(req))) {
         return NextResponse.json(
-          { error: "dateOfBirth must be a valid date" },
+          {
+            error: `dateOfBirth must be a YYYY-MM-DD date for an age between ${VALIDATION.AGE_MIN} and ${VALIDATION.AGE_MAX}`,
+          },
           { status: 400 }
         );
       }
-      const now = new Date();
-      const ageMs = now.getTime() - dob.getTime();
-      const ageYears = ageMs / (1000 * 60 * 60 * 24 * 365.25);
-      if (ageYears < 10 || ageYears > 120) {
-        return NextResponse.json(
-          { error: "dateOfBirth must correspond to an age between 10 and 120" },
-          { status: 400 }
-        );
-      }
-      data.dateOfBirth = dob;
+      data.dateOfBirth = parseDateOnlyUTC(body.dateOfBirth);
     } else {
       data.dateOfBirth = null;
     }
@@ -94,6 +88,16 @@ export async function PATCH(req: NextRequest) {
     } else {
       data.heightCm = null;
     }
+  }
+
+  if ("sex" in body) {
+    if (body.sex !== null && body.sex !== "MALE" && body.sex !== "FEMALE") {
+      return NextResponse.json(
+        { error: "sex must be MALE, FEMALE or null" },
+        { status: 400 }
+      );
+    }
+    data.sex = body.sex;
   }
 
   if ("focus" in body) {

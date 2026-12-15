@@ -373,13 +373,12 @@ export function updateSetMutationOptions(
         })),
       ),
     onError: (_error, _variables, snapshot) => restoreSessions(queryClient, snapshot),
-    onSuccess: (_, variables) => {
-      // Editing a set can lower or undo a goal's best, so refetch either way.
+    onSuccess: () => {
+      // Editing a set can lower or undo a goal's best or a lift's stats, even
+      // when it turns a completed set back into a planned one, so refetch either way.
       queryClient.invalidateQueries({ queryKey: ["goals"] });
+      queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
       refreshHabit(queryClient);
-      if (variables.difficulty) {
-        queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
-      }
     },
     onSettled: () => {
       refetchSessionsWhenIdle(queryClient);
@@ -576,6 +575,8 @@ export function deleteExerciseMutationOptions(
     onError: (_error, _variables, snapshot) => restoreSessions(queryClient, snapshot),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [CALENDAR_BASE] });
+      // The removed exercise's sets no longer count toward PRs, trends or stats.
+      queryClient.invalidateQueries({ queryKey: [ANALYTICS_BASE] });
       refreshHabit(queryClient);
     },
     onSettled: () => {

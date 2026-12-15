@@ -43,9 +43,13 @@ export function useMeasurementCategories() {
   });
 }
 
-/** A measurement goal's progress is the latest entry, so entries changing moves it too. */
+/**
+ * A measurement goal's progress is the latest entry, so entries changing moves
+ * it too, and the latest weight places the user in a strength comparison.
+ */
 function refreshMeasurements(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: ["goals"] });
+  queryClient.invalidateQueries({ queryKey: ["analytics", "strength-comparison"] });
   return queryClient.invalidateQueries({ queryKey: ["measurements"] });
 }
 
@@ -148,6 +152,7 @@ function deleteCategoryMutationOptions(queryClient: QueryClient) {
         queryClient.invalidateQueries({ queryKey: ["measurements"] }),
         // The server deletes the category's goals with it.
         queryClient.invalidateQueries({ queryKey: ["goals"] }),
+        queryClient.invalidateQueries({ queryKey: ["analytics", "strength-comparison"] }),
       ]),
   });
 }
