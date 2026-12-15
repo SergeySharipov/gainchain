@@ -43,7 +43,7 @@ function ValueButton({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "flex w-20 items-center justify-center border-b tabular-nums text-2xl font-bold outline-none transition-colors",
+        "flex w-20 items-center justify-center border-b tabular-nums text-2xl font-bold transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-primary",
         active ? "border-primary text-primary" : "border-primary/30 text-foreground",
       )}
     >

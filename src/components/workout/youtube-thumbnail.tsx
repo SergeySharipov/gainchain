@@ -19,7 +19,6 @@ export function YoutubeThumbnail({
   containerClassName,
   ringClassName,
   fallback = "🏋️",
-  onImageClick,
 }: {
   thumbnailUrl: string | null | undefined;
   alt: string;
@@ -27,7 +26,6 @@ export function YoutubeThumbnail({
   containerClassName?: string;
   ringClassName?: string;
   fallback?: string;
-  onImageClick?: () => void;
 }) {
   const [frame, setFrame] = useState(1);
 
@@ -56,10 +54,7 @@ export function YoutubeThumbnail({
   }
 
   return (
-    <div
-      className={wrapperClass}
-      onClick={onImageClick ? (e) => { e.stopPropagation(); onImageClick(); } : undefined}
-    >
+    <div className={wrapperClass}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={`https://img.youtube.com/vi/${videoId}/${frame}.jpg`}

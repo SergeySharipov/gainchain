@@ -111,17 +111,9 @@ function ExercisePickerBody({
               {MUSCLE_GROUP_CONFIG[group as MuscleGroup]?.label}
             </h4>
             <div className="space-y-1">
-              {exercises.map((ex) => (
-                <button
-                  key={ex.id}
-                  onClick={() => {
-                    onSelect(ex.id);
-                    onOpenChange(false);
-                    setSearch("");
-                    setFilterGroup(null);
-                  }}
-                  className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-white/[0.05] transition-colors flex items-center gap-3"
-                >
+              {exercises.map((ex) => {
+                const videoId = extractVideoId(ex.thumbnailUrl);
+                const thumbnail = (
                   <YoutubeThumbnail
                     thumbnailUrl={ex.thumbnailUrl}
                     alt={ex.name}
@@ -131,20 +123,41 @@ function ExercisePickerBody({
                       MUSCLE_GROUP_CONFIG[ex.muscleGroup as MuscleGroup]
                         ?.ringColor
                     }
-                    onImageClick={
-                      extractVideoId(ex.thumbnailUrl)
-                        ? () => {
-                            onVideoOpen(
-                              extractVideoId(ex.thumbnailUrl)!,
-                              ex.name,
-                            );
-                          }
-                        : undefined
-                    }
                   />
-                  <span className="text-sm">{ex.name}</span>
-                </button>
-              ))}
+                );
+                // Two sibling buttons, since a button can't hold another: the
+                // thumbnail opens the video, the rest of the row picks the exercise.
+                return (
+                  <div
+                    key={ex.id}
+                    className="px-3 rounded-lg hover:bg-white/[0.05] transition-colors flex items-center gap-3"
+                  >
+                    {videoId && (
+                      <button
+                        type="button"
+                        onClick={() => onVideoOpen(videoId, ex.name)}
+                        aria-label={`Watch ${ex.name} video`}
+                        className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+                      >
+                        {thumbnail}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelect(ex.id);
+                        onOpenChange(false);
+                        setSearch("");
+                        setFilterGroup(null);
+                      }}
+                      className="flex-1 min-w-0 py-2.5 text-left flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      {!videoId && thumbnail}
+                      <span className="text-sm">{ex.name}</span>
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         ))}
