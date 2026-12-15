@@ -11,6 +11,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import { WeekDone } from "@/components/streak/week-summary";
+import { useStreak } from "@/hooks/use-streak";
+import { winLine } from "@/lib/win";
 import { formatDateOnly, localDateString } from "@/lib/date";
 import { useSessionSummary, type SessionPr } from "@/hooks/use-workout-session";
 import { computePacing, fmtDuration } from "./session-summary";
@@ -41,6 +43,7 @@ export function WorkoutCompleteSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const { data: summary } = useSessionSummary(session?.id, open);
+  const { data: streak } = useStreak();
   const [copied, setCopied] = useState(false);
 
   if (!session) return null;
@@ -140,6 +143,18 @@ export function WorkoutCompleteSheet({
             </p>
           ) : (
             <>
+              <p className="text-center text-base font-semibold text-primary">
+                {winLine({
+                  isToday: sessionDate === localDateString(),
+                  weeklyGoal: streak?.weeklyGoal ?? null,
+                  daysThisWeek: streak?.daysThisWeek ?? 0,
+                  currentStreak: streak?.currentStreak ?? 0,
+                  prCount: prs.length,
+                  sets: totals.sets,
+                  elapsedMs: pacing?.elapsed ?? null,
+                })}
+              </p>
+
               <WeekDone today={localDateString()} isToday={sessionDate === localDateString()} />
 
               <div className="grid grid-cols-2 gap-2">

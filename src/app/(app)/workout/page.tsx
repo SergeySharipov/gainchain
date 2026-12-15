@@ -31,7 +31,8 @@ import { FabAddExercise } from "@/components/workout/fab-add-exercise";
 import { WorkoutCompleteSheet } from "@/components/workout/workout-complete-sheet";
 import { UndoToast } from "@/components/workout/undo-toast";
 import { PendingExerciseCard } from "@/components/workout/pending-exercise-card";
-import { showErrorToast } from "@/lib/toast";
+import { showErrorToast, showSuccessToast } from "@/lib/toast";
+import { showedUpMessage } from "@/lib/win";
 import { RestTimer } from "@/components/workout/rest-timer";
 import { useRestTimer } from "@/hooks/use-rest-timer";
 import { ExercisePickerSheet } from "@/components/workout/exercise-picker-sheet";
@@ -247,6 +248,14 @@ function WorkoutPageContent() {
     setSetEntryOpen(true);
   };
 
+  // The day's first completed set is the moment "I showed up" becomes true, so
+  // acknowledge it then. A day already marked attended was acknowledged.
+  const celebrateFirstSet = useCallback(() => {
+    if (!session || session.attended) return;
+    const hasCompleted = session.exerciseLogs.some((l) => l.sets.some((s) => s.completed));
+    if (!hasCompleted) showSuccessToast(showedUpMessage());
+  }, [session]);
+
   const handleSaveSet = useCallback(
     async (data: {
       setId?: string;
@@ -257,6 +266,7 @@ function WorkoutPageContent() {
       if (!activeExerciseLog) return;
 
       const startRest = isToday && data.difficulty && !targetSet?.completed;
+      const completesSet = !!data.difficulty && !targetSet?.completed;
 
       if (data.setId) {
         // Optimistic: the set updates on screen right away. On failure it
@@ -269,6 +279,7 @@ function WorkoutPageContent() {
           difficulty: data.difficulty,
         });
         if (startRest) rest.start();
+        if (completesSet) celebrateFirstSet();
         setSetEntryOpen(false);
         setTargetSet(null);
         return;
@@ -282,17 +293,19 @@ function WorkoutPageContent() {
           difficulty: data.difficulty,
         });
         if (startRest) rest.start();
+        if (completesSet) celebrateFirstSet();
         setSetEntryOpen(false);
         setTargetSet(null);
       } catch {
         // Keep the sheet open: it shows the error and the user can retry.
       }
     },
-    [addSet, updateSet, activeExerciseLog, targetSet, isToday, rest]
+    [addSet, updateSet, activeExerciseLog, targetSet, isToday, rest, celebrateFirstSet]
   );
 
   const handleCompleteAllSets = useCallback(
     (exerciseLog: ExerciseLogWithDetails) => {
+      if (exerciseLog.sets.some((s) => !s.completed)) celebrateFirstSet();
       for (const set of exerciseLog.sets.filter((s) => !s.completed)) {
         updateSet.mutate({
           exerciseLogId: exerciseLog.id,
@@ -303,7 +316,7 @@ function WorkoutPageContent() {
         });
       }
     },
-    [updateSet]
+    [updateSet, celebrateFirstSet]
   );
 
   const handleDeleteSet = useCallback(
@@ -451,7 +464,12 @@ function WorkoutPageContent() {
                 </p>
               ) : (
                 <button
-                  onClick={() => setAttended.mutate({ date: attendedDate, attended: true })}
+                  onClick={() =>
+                    setAttended.mutate(
+                      { date: attendedDate, attended: true },
+                      { onSuccess: () => showSuccessToast(showedUpMessage()) },
+                    )
+                  }
                   disabled={setAttended.isPending}
                   className="mt-3 h-10 px-6 rounded-full bg-secondary text-foreground font-semibold text-sm active:bg-white/15"
                 >

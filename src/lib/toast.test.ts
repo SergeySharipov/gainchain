@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { dismissToast, getToasts, showErrorToast } from "./toast";
+import { dismissToast, getToasts, showErrorToast, showSuccessToast } from "./toast";
 
 describe("showErrorToast", () => {
   beforeEach(() => {
@@ -38,5 +38,24 @@ describe("showErrorToast", () => {
     showErrorToast("Couldn't save the set.");
 
     expect(getToasts()).toHaveLength(1);
+  });
+});
+
+describe("showSuccessToast", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    getToasts().forEach((t) => dismissToast(t.id));
+    vi.useRealTimers();
+  });
+
+  it("is a quiet success toast that leaves on its own after 2.5 seconds", () => {
+    showSuccessToast("Showed up. That counts.");
+    expect(getToasts()).toMatchObject([{ message: "Showed up. That counts.", kind: "success" }]);
+
+    vi.advanceTimersByTime(2500);
+    expect(getToasts()).toHaveLength(0);
   });
 });
