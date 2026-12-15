@@ -104,3 +104,44 @@ describe("PATCH /api/profile focus", () => {
     expect(update).not.toHaveBeenCalled();
   });
 });
+
+describe("PATCH /api/profile sex", () => {
+  it("saves MALE, FEMALE or null", async () => {
+    await patch({ sex: "MALE" });
+    await patch({ sex: "FEMALE" });
+    await patch({ sex: null });
+    expect(update.mock.calls.map(([q]) => q.data)).toEqual([
+      { sex: "MALE" },
+      { sex: "FEMALE" },
+      { sex: null },
+    ]);
+  });
+
+  it("rejects any other value without saving", async () => {
+    expect((await patch({ sex: "male" })).status).toBe(400);
+    expect((await patch({ sex: "OTHER" })).status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe("PATCH /api/profile dateOfBirth", () => {
+  it("saves a YYYY-MM-DD date of birth as that day", async () => {
+    const res = await patch({ dateOfBirth: "1994-06-01" });
+    expect(res.status).toBe(200);
+    expect(update.mock.calls[0][0].data).toEqual({ dateOfBirth: day("1994-06-01") });
+  });
+
+  it("clears it with null", async () => {
+    await patch({ dateOfBirth: null });
+    expect(update.mock.calls[0][0].data).toEqual({ dateOfBirth: null });
+  });
+
+  it("rejects ages outside 10-120 on the user's today, and non-dates", async () => {
+    // Today is 2026-12-10 for these requests.
+    expect((await patch({ dateOfBirth: "2016-12-11" })).status).toBe(400);
+    expect((await patch({ dateOfBirth: "1905-12-09" })).status).toBe(400);
+    expect((await patch({ dateOfBirth: "1994-02-30" })).status).toBe(400);
+    expect((await patch({ dateOfBirth: "June 1 1994" })).status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+  });
+});

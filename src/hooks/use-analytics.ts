@@ -3,6 +3,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
 import { ANALYTICS } from "@/constants";
+import type { StrengthComparison } from "@/lib/strength-comparison";
 
 type HistoryItem = {
   id: string;
@@ -107,6 +108,15 @@ export function useExerciseStats(exerciseId: string | null, period: ExerciseStat
   return useQuery<ExerciseStatsData>({
     queryKey: ["analytics", "exercise-stats", exerciseId, period],
     queryFn: () => apiFetch(`/api/analytics/exercise-stats?exerciseId=${exerciseId}&period=${period}`),
+    enabled: !!exerciseId,
+  });
+}
+
+/** How the user's current strength on a competition lift compares; null for other exercises. */
+export function useStrengthComparison(exerciseId: string | null) {
+  return useQuery<{ comparison: StrengthComparison | null }>({
+    queryKey: ["analytics", "strength-comparison", exerciseId],
+    queryFn: () => apiFetch(`/api/analytics/strength-comparison?exerciseId=${exerciseId}`),
     enabled: !!exerciseId,
   });
 }

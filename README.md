@@ -10,6 +10,7 @@ An AI-powered gym tracking PWA built with Next.js. Log workouts, track progress,
 - **Exercise library** — exercises organized by muscle group (chest, back, legs, shoulders, arms, abs, calves, forearms, traps, cardio) with instructional video thumbnails.
 - **AI workout generation** — describe a workout in plain text (or paste a table of sets) and have it converted into a structured session, or let auto-plan build one from your recent training history.
 - **Analytics** — a GitHub-style yearly training heatmap, monthly session summaries, muscle-group recency tracking, PR counts (heavier weight or more reps), and strength trends.
+- **Strength comparison** — a lift as a percentile among raw competitive lifters of your sex, age and bodyweight: exact for squat, bench and deadlift, estimated for about 80 other weighted exercises.
 - **Goals** — set targets on exercises (weight/reps) or body measurements, with progress tracking and deadlines.
 - **Body measurements** — log custom measurement categories (weight, body fat, limb sizes, etc.) with trend charts.
 - **Auth** — email/password and Google OAuth sign-in, with email-based password reset.
@@ -60,6 +61,7 @@ The day-by-day logger. Everything else feeds into or reads from what is logged h
 ### Analytics (`/analytics`)
 
 - **Progress** over 1M/3M/6M/1Y: totals compared with the previous period, lift trends and muscle-group recency (core groups always listed, so a skipped one stands out). Tapping a lift opens the same exercise stats sheet used on the Workout screen.
+- **Strength comparison** (in the exercise stats sheet): the best estimated 1RM from sets of 15 reps or fewer in the last 90 days, as a percentile among raw competitive lifters of the same sex, five-year age band and IPF weight class. Barbell Squat, Barbell Bench Press, Deadlift and Sumo Deadlift are compared directly, with the group size shown. Other weighted exercises are converted to one of those lifts by a rule-of-thumb ratio (incline bench ≈ 0.85 × bench, dumbbell bench ≈ 0.37 × bench per dumbbell) and shown as an estimate rounded to 5. Machine and cable isolation, bodyweight, assisted and timed exercises aren't compared. It needs sex and date of birth on Profile and a weight entry on Body, and says which is missing. Groups with fewer than 200 lifters aren't compared.
 - **Training heatmap:** a GitHub-style yearly view of gym days.
 
 ### Body (`/measurements`)
@@ -72,7 +74,7 @@ Two kinds: **exercise** goals (a weight or reps target on a lift) and **measurem
 
 ### Profile (`/profile`)
 
-Name and email, the **weekly goal** (1 to 7 workouts a week) with this week's progress and the current streak, and sign out (which also clears the local query cache).
+Name and email, **My focus** (for the AI coach), **About you** (sex and date of birth, for strength comparisons), the **weekly goal** (1 to 7 workouts a week) with this week's progress and the current streak, and sign out (which also clears the local query cache).
 
 ### How it all fits together
 
@@ -147,6 +149,18 @@ Open [http://localhost:3000](http://localhost:3000).
 2. Run `npm run db:seed` to sync the list into the database: new exercises are created, existing ones are updated, and exercises no longer in the list are deleted unless logs reference them. Names are unique per muscle group.
 3. To log past workouts in bulk, see the `prisma/import-*.ts` scripts for examples. Run them with `npx tsx --env-file=.env <script>`.
 4. Imported sets must be `completed: true` **and** `difficulty: "NORMAL"` (or another difficulty). See below.
+
+## Strength norms
+
+`src/lib/strength-norms.json` holds the percentile tables behind strength comparisons, built from the public-domain [OpenPowerlifting](https://www.openpowerlifting.org) data: raw results since 2015, each lifter counted once per group. It is committed and pinned to the dataset date inside it, so the benchmarks only change when it is rebuilt:
+
+```bash
+curl -LO https://openpowerlifting.gitlab.io/opl-csv/files/openpowerlifting-latest.zip
+unzip openpowerlifting-latest.zip
+npx tsx scripts/build-strength-norms.ts openpowerlifting-YYYY-MM-DD/openpowerlifting-YYYY-MM-DD-<hash>.csv
+```
+
+Age bands, weight classes and the ratio from each exercise to its competition lift are in `src/lib/strength-groups.ts`. The ratios are rough rules of thumb, not measured; to compare a new exercise, add it there by its exact name.
 
 ## Set completion rule
 

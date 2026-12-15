@@ -21,6 +21,7 @@ import {
   type ExerciseStatsChartPoint,
 } from "@/hooks/use-analytics";
 import { formatDateOnly } from "@/lib/date";
+import { StrengthComparisonCard } from "./strength-comparison-card";
 
 const ExerciseStatsChart = dynamic(() => import("./exercise-stats-chart"), {
   ssr: false,
@@ -205,6 +206,8 @@ export function ExerciseStatsSheet({
                   </div>
                 ))}
           </div>
+
+          <StrengthComparisonCard exerciseId={exerciseId} exerciseName={exerciseName} open={open} />
         </div>
       </SheetContent>
     </Sheet>

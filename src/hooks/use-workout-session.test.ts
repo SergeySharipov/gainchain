@@ -88,6 +88,15 @@ describe("updateSet", () => {
     await saving;
   });
 
+  it("refetches analytics after any edit, including one that makes a set planned", async () => {
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const saving = update({ weight: 35, reps: 8, difficulty: null });
+    (await requestSent(requests)).respond(200);
+    await saving;
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["analytics"] });
+  });
+
   it("marks a set saved without a difficulty as planned, like the route does", async () => {
     const saving = mutate(queryClient, updateSetMutationOptions(queryClient, "s1"), {
       exerciseLogId: "log1",
@@ -247,6 +256,15 @@ describe("deleteExercise", () => {
     expect(logIds()).toEqual(["log1", "log3"]);
     requests[0].respond(200);
     await saving;
+  });
+
+  it("refetches analytics once the exercise is gone", async () => {
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const saving = remove();
+    (await requestSent(requests)).respond(200);
+    await saving;
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["analytics"] });
   });
 
   it("brings the card back when the delete fails", async () => {
