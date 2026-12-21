@@ -27,6 +27,17 @@ function prLabel(pr: SessionPr) {
   return pr.weight > 0 ? `${amount} at ${pr.weight} lb` : amount;
 }
 
+/** "top 135 lb × 8", or "best 12 reps" ("best 45 s") when no set had weight. */
+function topLabel(
+  top: { weight: number | null; reps: number | null } | null,
+  isTimeBased: boolean,
+) {
+  if (!top) return null;
+  if (top.weight) return `top ${top.weight} lb × ${top.reps ?? 0}`;
+  if (!top.reps) return null;
+  return `best ${top.reps} ${isTimeBased ? "s" : "reps"}`;
+}
+
 function prGain(pr: SessionPr) {
   return pr.kind === "weight"
     ? Math.round((pr.weight - pr.previousWeight) * 10) / 10
@@ -56,7 +67,12 @@ export function WorkoutCompleteSheet({
         0,
       );
       const top = done.reduce<(typeof done)[number] | null>(
-        (best, s) => (!best || (s.weight ?? 0) > (best.weight ?? 0) ? s : best),
+        (best, s) =>
+          !best ||
+          (s.weight ?? 0) > (best.weight ?? 0) ||
+          ((s.weight ?? 0) === (best.weight ?? 0) && (s.reps ?? 0) > (best.reps ?? 0))
+            ? s
+            : best,
         null,
       );
       return {
@@ -64,7 +80,7 @@ export function WorkoutCompleteSheet({
         sets: done.length,
         reps: done.reduce((a, s) => a + (s.reps ?? 0), 0),
         volume,
-        top,
+        top: topLabel(top, log.exercise.isTimeBased),
       };
     })
     .filter((r) => r.sets > 0);
@@ -96,11 +112,7 @@ export function WorkoutCompleteSheet({
         (pacing ? ` · ${fmtDuration(pacing.elapsed)}` : ""),
       "",
       ...rows.map(
-        (r) =>
-          `${r.log.exercise.name}: ${r.sets} sets` +
-          (r.top?.weight
-            ? `, top ${r.top.weight} lb × ${r.top.reps ?? 0}`
-            : ""),
+        (r) => `${r.log.exercise.name}: ${r.sets} sets` + (r.top ? `, ${r.top}` : ""),
       ),
       ...(prs.length
         ? [
@@ -228,9 +240,7 @@ export function WorkoutCompleteSheet({
                       </div>
                       <div className="tabular-nums text-xs text-muted-foreground">
                         {r.sets} sets
-                        {r.top?.weight
-                          ? ` · top ${r.top.weight} lb × ${r.top.reps ?? 0}`
-                          : ""}
+                        {r.top ? ` · ${r.top}` : ""}
                         {r.volume > 0 ? ` · ${lb(r.volume)} lb` : ""}
                       </div>
                     </li>
