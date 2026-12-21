@@ -253,16 +253,25 @@
 }
 
 /* One rep of the landing page's barbell */
-@keyframes barbell-rep {
+@keyframes barbell-rep-odd {
   45% {
-    transform: translateY(-3rem);
+    transform: translateY(-2em);
   }
 }
-.barbell-rep {
-  animation: barbell-rep 700ms ease-in-out;
+@keyframes barbell-rep-even {
+  45% {
+    transform: translateY(-2em);
+  }
+}
+.barbell-rep-odd {
+  animation: barbell-rep-odd 700ms ease-in-out;
+}
+.barbell-rep-even {
+  animation: barbell-rep-even 700ms ease-in-out;
 }
 @media (prefers-reduced-motion: reduce) {
-  .barbell-rep {
+  .barbell-rep-odd,
+  .barbell-rep-even {
     animation: none;
   }
 }

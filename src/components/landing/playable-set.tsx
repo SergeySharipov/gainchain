@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
-import { Barbell } from "@/components/landing/barbell";
 import { Button } from "@/components/ui/button";
+import { PlateGuide } from "@/components/workout/plate-guide";
 import { SetChip } from "@/components/workout/set-chip";
 import { cn } from "@/lib/utils";
 import type { Difficulty, ExerciseSet } from "@/types";
@@ -94,9 +94,9 @@ function Stepper({
 }
 
 /**
- * The app's set panel to try on the landing page, beside a drawn barbell. It
- * steps, fills in "Beat it" and shows the logged set the way SetEntrySheet and
- * SetChip do, so keep it in step with them; the barbell isn't in the app.
+ * The app's set panel to try on the landing page. It steps, fills in "Beat it"
+ * and shows the logged set the way SetEntrySheet does, so keep it in step with
+ * that. The one extra is the bar doing a rep when the reps go up.
  */
 export function PlayableSet() {
   const [weight, setWeight] = useState(LAST_TIME.weight);
@@ -127,8 +127,7 @@ export function PlayableSet() {
 
   return (
     <section aria-label="Try logging a set" className="w-full max-w-md">
-      <Barbell weight={weight} rep={rep} />
-      <div className="mt-6 flex min-h-[24.75rem] flex-col rounded-3xl bg-popover p-6">
+      <div className="flex min-h-[33.75rem] flex-col rounded-3xl bg-popover p-6">
         <p className="text-lg font-semibold">
           {logged ? "Barbell Bench Press" : "Set 2 · Barbell Bench Press"}
         </p>
@@ -159,7 +158,7 @@ export function PlayableSet() {
           </div>
         ) : (
           <div className="mt-4 flex flex-1 flex-col gap-6">
-            <div className="flex min-h-9 items-center justify-between gap-3 text-sm text-muted-foreground">
+            <div className="flex min-h-9 items-center justify-between gap-3 text-xs text-muted-foreground sm:text-sm">
               <p>
                 Last time:{" "}
                 <span className="text-foreground tabular-nums">
@@ -188,6 +187,7 @@ export function PlayableSet() {
               min={MIN_WEIGHT}
               max={MAX_WEIGHT}
             />
+            <PlateGuide weight={weight} demoReps={rep} className="pt-2 text-[11px]" />
             <Stepper name="reps" unit="REP" value={reps} onStep={stepReps} min={1} max={30} />
             <div role="group" aria-label="How hard it was" className="flex justify-center gap-2">
               {DIFFICULTIES.map((d) => (

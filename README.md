@@ -41,7 +41,7 @@ A proxy (`src/proxy.ts`) shows signed-out visitors the landing page at `/`, send
 
 ### Landing (`/`)
 
-The public page: what the app does and why each part matters, in the order of the product priorities above, with sign-up links. Its screenshots are in `src/assets/landing` and show a made-up account, never real user data. Two parts can be tried: a set (`playable-set.tsx`) and a week (`playable-week.tsx`). They copy how the set sheet and the habit card behave, so change them together; the barbell is only an illustration.
+The public page: what the app does and why each part matters, in the order of the product priorities above, with sign-up links. Its screenshots are in `src/assets/landing` and show a made-up account, never real user data. Two parts can be tried: a set (`playable-set.tsx`) and a week (`playable-week.tsx`). They copy how the set sheet and the habit card behave, so change them together.
 
 ### Auth and onboarding
 
@@ -58,7 +58,7 @@ The day-by-day logger. Everything else feeds into or reads from what is logged h
 - **Header:** previous/next day arrows, a calendar sheet to jump to any day, an AI feedback button (a short coach review of your week, lifts and goals), and the rest-timer duration picker.
 - **Empty day:** the *Today panel* shows the weekly-goal habit card, a one-tap "add your most overdue past workout" suggestion (the past session whose muscle groups have gone untrained longest), and the goal you're closest to. You can also mark the day as *attended* (a gym day without logged sets), which still counts toward the streak.
 - **Adding exercises:** the **+** button offers *From list* (exercise picker by muscle group, with video previews), *From a day* (copy exercises from a previous session), *Plan today's workout* (auto-plan from history) and *Enter an AI prompt* (free text or a pasted table of sets becomes a structured session).
-- **Exercise cards:** drag to reorder, tap a set to open the set sheet (weight in 5 lb steps or typed on the number pad, reps or seconds, difficulty warmup/normal/hard, defaults to the last values, plus a one-tap "Beat it" that fills in last time's weight with one more rep), complete all planned sets at once, add notes, watch the exercise video, or open the exercise's stats chart. Deletes can be undone from a toast. Logging a set starts the rest timer.
+- **Exercise cards:** drag to reorder, tap a set to open the set sheet (weight in 1 lb steps or typed on the number pad, reps or seconds, difficulty warmup/normal/hard, defaults to the last values, plus a one-tap "Beat it" that fills in last time's weight with one more rep; barbell lifts also show which plates go on each side), complete all planned sets at once, add notes, watch the exercise video, or open the exercise's stats chart. Deletes can be undone from a toast. Logging a set starts the rest timer.
 - **Week line:** on any day that has exercises, a one-line "2 of 4 this week · 5 weeks" keeps the weekly goal and streak in view.
 - **Finish workout:** opens the summary sheet: this week's progress, the streak and the day to train again by, then volume, top sets, PRs (a heavier weight, or more reps at a weight), pacing and copyable text.
 
@@ -153,6 +153,10 @@ Open [http://localhost:3000](http://localhost:3000).
 2. Run `npm run db:seed` to sync the list into the database: new exercises are created, existing ones are updated, and exercises no longer in the list are deleted unless logs reference them. Names are unique per muscle group.
 3. To log past workouts in bulk, see the `prisma/import-*.ts` scripts for examples. Run them with `npx tsx --env-file=.env <script>`.
 4. Imported sets must be `completed: true` **and** `difficulty: "NORMAL"` (or another difficulty). See below.
+
+## Plate guide
+
+The set sheet shows the plates for each end of the bar on barbell lifts: any exercise with "Barbell" in its name, plus the exact names listed in `src/lib/plates.ts`. Add a new straight-bar lift there if its name doesn't say "Barbell". It assumes a 45 lb bar unless the user has saved a starting weight for the exercise.
 
 ## Strength norms
 

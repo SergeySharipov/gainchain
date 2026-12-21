@@ -21,7 +21,9 @@ import {
   WEIGHT_CAPTION,
   allowsStartingWeight,
 } from "@/lib/load-type";
+import { usesBarbell } from "@/lib/plates";
 import { showErrorToast } from "@/lib/toast";
+import { PlateGuide } from "@/components/workout/plate-guide";
 
 /** `start` is the empty bar or machine; `weight` is what's added to it. */
 type Field = "weight" | "reps" | "start";
@@ -293,6 +295,11 @@ function SetEntryBody({
           Bar or machine weighs something empty?
         </button>
       ))}
+
+      {/* The number pad needs the room, so only the text stays while typing. */}
+      {usesBarbell(exerciseLog.exercise.name) && (
+        <PlateGuide weight={weight} bar={start} drawing={!entry} />
+      )}
 
       <div className="flex items-center justify-between">
         <RowLabel
