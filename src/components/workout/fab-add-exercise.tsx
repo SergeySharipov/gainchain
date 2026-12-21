@@ -41,7 +41,7 @@ export function FabAddExercise({
     <>
       {open && (
         <div
-          className="fixed inset-0 z-30"
+          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm"
           aria-hidden="true"
           onClick={() => setOpen(false)}
         />
