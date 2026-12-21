@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { WEIGHT_KEY } from "@/lib/measurement-presets";
 import { requireAuth } from "@/lib/auth-utils";
 import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
 import { compareStrength, MAX_REPS, RECENT_DAYS, type StrengthNorms } from "@/lib/strength-comparison";
@@ -41,7 +42,7 @@ export async function GET(request: Request) {
       select: { sex: true, dateOfBirth: true },
     }),
     prisma.bodyMeasurement.findFirst({
-      where: { userId: userId!, type: "weight" },
+      where: { userId: userId!, type: WEIGHT_KEY },
       orderBy: { date: "desc" },
       select: { value: true, unit: true, date: true },
     }),

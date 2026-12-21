@@ -8,8 +8,16 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { DeleteCategory } from "@/components/measurements/delete-category";
 import { useCreateCategory, useUpdateCategory } from "@/hooks/use-measurements";
 import type { MeasurementCategory, GainDirection } from "@/hooks/use-measurements";
+import {
+  lengthUnitInUse,
+  presetUnit,
+  unusedPresets,
+  WEIGHT_KEY,
+  type MeasurementPreset,
+} from "@/lib/measurement-presets";
 
 const COMMON_UNITS = ["cm", "lb", "kg", "in", "%", "mmHg", "bpm"];
 
@@ -19,13 +27,20 @@ const GAIN_DIRECTIONS: { value: GainDirection; label: string; description: strin
   { value: "bad", label: "Bad", description: "Gaining is negative" },
 ];
 
+/** A key for a category the user named themselves, unique among their categories. */
+function customKey(label: string): string {
+  return label.trim().toLowerCase().replace(/\s+/g, "_") + "_" + Date.now();
+}
+
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editCategory?: MeasurementCategory | null;
+  /** The user's categories, so only measurements they don't have are suggested. */
+  categories: MeasurementCategory[];
 };
 
-export function MeasurementCategorySheet({ open, onOpenChange, editCategory }: Props) {
+export function MeasurementCategorySheet({ open, onOpenChange, editCategory, categories }: Props) {
   const isKnownEditUnit = !!editCategory && COMMON_UNITS.includes(editCategory.unit);
   const initialUnit = editCategory
     ? (isKnownEditUnit ? editCategory.unit : "custom")
@@ -42,6 +57,14 @@ export function MeasurementCategorySheet({ open, onOpenChange, editCategory }: P
   const isEditing = !!editCategory;
   const isPending = create.isPending || update.isPending;
 
+  const suggestions = isEditing ? [] : unusedPresets(categories);
+
+  function fillFrom(preset: MeasurementPreset) {
+    setLabel(preset.label);
+    setUnit(presetUnit(preset, { weight: "lb", length: lengthUnitInUse(categories) }));
+    setGainDirection(preset.gainDirection);
+  }
+
   const effectiveUnit = unit === "custom" ? customUnit : unit;
 
   async function handleSubmit() {
@@ -56,7 +79,8 @@ export function MeasurementCategorySheet({ open, onOpenChange, editCategory }: P
           gainDirection,
         });
       } else {
-        const key = label.trim().toLowerCase().replace(/\s+/g, "_") + "_" + Date.now();
+        const preset = suggestions.find((p) => p.label.toLowerCase() === label.trim().toLowerCase());
+        const key = preset?.key ?? customKey(label);
         await create.mutateAsync({
           key,
           label: label.trim(),
@@ -78,6 +102,24 @@ export function MeasurementCategorySheet({ open, onOpenChange, editCategory }: P
         </SheetHeader>
 
         <div className="px-4 pb-4 space-y-4">
+          {suggestions.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-xs text-muted-foreground">Suggestions</p>
+              <div className="flex flex-wrap gap-2">
+                {suggestions.map((preset) => (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    onClick={() => fillFrom(preset)}
+                    className="px-3 py-1.5 rounded-lg text-sm border bg-white/[0.04] border-white/[0.08] text-muted-foreground active:bg-white/15"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <label className="text-xs text-muted-foreground">Name</label>
             <input
@@ -161,6 +203,10 @@ export function MeasurementCategorySheet({ open, onOpenChange, editCategory }: P
           >
             {isPending ? "Saving…" : isEditing ? "Save Changes" : "Create Category"}
           </Button>
+
+          {editCategory && editCategory.key !== WEIGHT_KEY && (
+            <DeleteCategory category={editCategory} onDeleted={() => onOpenChange(false)} />
+          )}
         </div>
       </SheetContent>
     </Sheet>

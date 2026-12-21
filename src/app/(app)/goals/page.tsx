@@ -478,7 +478,7 @@ function AddGoalBody({
                 ))}
                 {categories.length === 0 && (
                   <p className="px-3 py-3 text-sm text-muted-foreground">
-                    No measurement categories found. Add one in the Body tab first.
+                    Pick what to track in the Body tab first.
                   </p>
                 )}
               </div>

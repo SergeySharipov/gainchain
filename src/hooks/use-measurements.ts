@@ -8,6 +8,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
+import type { LengthUnit, WeightUnit } from "@/lib/measurement-presets";
 
 export type MeasurementPoint = {
   id: string;
@@ -111,6 +112,21 @@ export function deleteMeasurementMutationOptions(queryClient: QueryClient) {
 export function useDeleteMeasurement() {
   const queryClient = useQueryClient();
   return useMutation(deleteMeasurementMutationOptions(queryClient));
+}
+
+function setUpCategoriesMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
+    mutationFn: (data: { keys: string[]; weightUnit: WeightUnit; lengthUnit: LengthUnit }) =>
+      apiFetch("/api/measurements/categories/setup", { method: "POST", body: JSON.stringify(data) }),
+    meta: { errorMessage: "Couldn't save your measurements. Check your connection and try again." },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurement-categories"] }),
+  });
+}
+
+/** Creates the ready-made categories a new user picked. */
+export function useSetUpCategories() {
+  const queryClient = useQueryClient();
+  return useMutation(setUpCategoriesMutationOptions(queryClient));
 }
 
 function createCategoryMutationOptions(queryClient: QueryClient) {

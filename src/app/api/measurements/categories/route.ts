@@ -17,32 +17,15 @@ const createCategorySchema = z.object({
   gainDirection,
 });
 
-const DEFAULTS = [
-  { key: "weight", label: "Weight", unit: "lb", sortOrder: 0, gainDirection: "neutral" },
-  { key: "biceps", label: "Biceps", unit: "cm", sortOrder: 1, gainDirection: "good" },
-  { key: "chest", label: "Chest", unit: "cm", sortOrder: 2, gainDirection: "good" },
-  { key: "waist", label: "Waist", unit: "cm", sortOrder: 3, gainDirection: "bad" },
-];
-
+/** Empty until a new user has picked what to track; see ./setup. */
 export async function GET() {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  let categories = await prisma.measurementCategory.findMany({
+  const categories = await prisma.measurementCategory.findMany({
     where: { userId: userId! },
     orderBy: { sortOrder: "asc" },
   });
-
-  // Seed defaults on first visit
-  if (categories.length === 0) {
-    await prisma.measurementCategory.createMany({
-      data: DEFAULTS.map((d) => ({ ...d, userId: userId! })),
-    });
-    categories = await prisma.measurementCategory.findMany({
-      where: { userId: userId! },
-      orderBy: { sortOrder: "asc" },
-    });
-  }
 
   return NextResponse.json(categories);
 }

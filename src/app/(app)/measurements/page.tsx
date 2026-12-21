@@ -16,6 +16,7 @@ import { useGoals } from "@/hooks/use-goals";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MeasurementEntrySheet } from "@/components/measurements/measurement-entry-sheet";
 import { MeasurementCategorySheet } from "@/components/measurements/measurement-category-sheet";
+import { MeasurementPicker } from "@/components/measurements/measurement-picker";
 import { MeasurementGoalLine } from "@/components/measurements/measurement-goal-line";
 import {
   Sheet,
@@ -95,14 +96,16 @@ export default function MeasurementsPage() {
     <div className="p-4 space-y-4">
       <header className="page-bar -mx-4 -mt-4 px-4 pt-5 pb-3 flex h-9 box-content items-center justify-between">
         <h1 className="text-lg font-bold leading-tight">Body</h1>
-        <button
-          type="button"
-          onClick={() => setCategorySheet({ open: true, editCategory: null })}
-          className="flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm font-semibold text-foreground active:bg-white/15"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          New category
-        </button>
+        {categoriesWithColor.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setCategorySheet({ open: true, editCategory: null })}
+            className="flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm font-semibold text-foreground active:bg-white/15"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            New category
+          </button>
+        )}
       </header>
 
       {isLoading ? (
@@ -114,9 +117,8 @@ export default function MeasurementsPage() {
           Failed to load categories: {categoriesErrorValue.message}
         </div>
       ) : categoriesWithColor.length === 0 ? (
-        <div className="bg-card rounded-xl p-6 text-sm text-muted-foreground">
-          Create a category to start logging body measurements.
-        </div>
+        // Weight can't be removed, so an empty list means the user hasn't picked yet.
+        <MeasurementPicker />
       ) : (
         categoriesWithColor.map((category) => {
           const points = measurements?.[category.key] ?? [];
@@ -334,6 +336,7 @@ export default function MeasurementsPage() {
         open={categorySheet.open}
         onOpenChange={(open) => setCategorySheet((s) => ({ ...s, open }))}
         editCategory={categorySheet.editCategory}
+        categories={categories ?? []}
       />
     </div>
   );

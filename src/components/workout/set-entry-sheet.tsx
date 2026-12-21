@@ -277,10 +277,10 @@ function SetEntryBody({
         {canHaveStart && (start > 0 || entry?.field === "start" ? (
           <div className="-mt-3 space-y-1">
             <div className="flex items-center justify-between">
-              <RowLabel unit="START" caption="bar or machine" />
+              <RowLabel unit="BAR" caption="or machine, empty" />
               <div className="flex items-center gap-3">
                 <ValueButton
-                  label="Starting weight in pounds, bar or machine"
+                  label="Empty bar or machine weight in pounds"
                   display={display("start")}
                   active={entry?.field === "start"}
                   fresh={entry?.fresh ?? false}
@@ -302,7 +302,7 @@ function SetEntryBody({
             onClick={() => setEntry({ field: "start", text: "0", fresh: true })}
             className="-mt-3 block w-full text-right text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
           >
-            Bar or machine weighs something empty?
+            + Add bar or machine weight
           </button>
         ))}
 

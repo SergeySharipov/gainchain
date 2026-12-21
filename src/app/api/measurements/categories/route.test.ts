@@ -5,7 +5,6 @@ const m = vi.hoisted(() => ({
   requireAuth: vi.fn(),
   findMany: vi.fn(),
   findFirst: vi.fn(),
-  createMany: vi.fn(),
   create: vi.fn(),
 }));
 vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
@@ -14,7 +13,6 @@ vi.mock("@/lib/prisma", () => ({
     measurementCategory: {
       findMany: m.findMany,
       findFirst: m.findFirst,
-      createMany: m.createMany,
       create: m.create,
     },
   },
@@ -31,23 +29,16 @@ describe("GET /api/measurements/categories", () => {
     expect(m.findMany).not.toHaveBeenCalled();
   });
 
-  it("returns the user's categories without seeding when they exist", async () => {
+  it("returns the signed-in user's categories", async () => {
     const existing = [{ id: "c1", key: "weight" }];
     m.findMany.mockResolvedValue(existing);
     expect(await (await GET()).json()).toEqual(existing);
-    expect(m.createMany).not.toHaveBeenCalled();
     expect(m.findMany.mock.calls[0][0].where).toEqual({ userId: TEST_USER_ID });
   });
 
-  it("seeds the four defaults for a new user, then returns them", async () => {
-    m.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "seeded" }]);
-    expect(await (await GET()).json()).toEqual([{ id: "seeded" }]);
-
-    const { data } = m.createMany.mock.calls[0][0];
-    expect(data.map((d: { key: string }) => d.key)).toEqual(["weight", "biceps", "chest", "waist"]);
-    expect(data.every((d: { userId: string }) => d.userId === TEST_USER_ID)).toBe(true);
-    expect(data.find((d: { key: string }) => d.key === "waist").gainDirection).toBe("bad");
-    expect(data.map((d: { sortOrder: number }) => d.sortOrder)).toEqual([0, 1, 2, 3]);
+  it("returns an empty list for a user who hasn't picked any yet", async () => {
+    m.findMany.mockResolvedValue([]);
+    expect(await (await GET()).json()).toEqual([]);
   });
 });
 

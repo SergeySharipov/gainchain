@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
+import { WEIGHT_KEY } from "@/lib/measurement-presets";
 import { categoryLabel, gainDirection, measurementUnit, parseBody } from "@/lib/request-body";
 
 // An empty label or unit leaves it as it is.
@@ -46,6 +47,10 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const existing = await prisma.measurementCategory.findUnique({ where: { id } });
   if (!existing || existing.userId !== userId) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  if (existing.key === WEIGHT_KEY) {
+    return NextResponse.json({ error: "Weight can't be removed" }, { status: 400 });
   }
 
   // A category's entries and goals are keyed by its key, not linked to it,

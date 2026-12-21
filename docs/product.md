@@ -70,6 +70,8 @@ The day-by-day logger. Everything else feeds into or reads from what is logged h
 
 ### Body (`/measurements`)
 
+On the first visit, a new user ticks what to track from a ready-made list and picks lb or kg and cm or in. Weight is always on and can't be removed, since strength comparisons read it. Any other category can be removed from its edit sheet, along with its entries and goals, and **New category** suggests the ready-made ones not in use.
+
 User-defined categories (weight, body fat, limbs, any unit, and whether going up or down is good) each with a trend chart and the change since the last entry. Tap a category to see and edit its entries; the **+** buttons open the entry and category sheets. A category with a goal shows it under the latest value (target, time left, how far to go), linking to Goals.
 
 ### Goals (`/goals`)

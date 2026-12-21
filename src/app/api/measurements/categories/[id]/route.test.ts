@@ -79,6 +79,12 @@ describe("PUT /api/measurements/categories/[id]", () => {
 });
 
 describe("DELETE /api/measurements/categories/[id]", () => {
+  it("refuses to delete Weight, which strength comparisons read", async () => {
+    m.findUnique.mockResolvedValue({ id: "c1", userId: TEST_USER_ID, key: "weight" });
+    expect((await DELETE(jsonRequest({}, "DELETE"), ctx)).status).toBe(400);
+    expect(m.transaction).not.toHaveBeenCalled();
+  });
+
   it("deletes the category with its entries and goals, all in one transaction", async () => {
     expect(await (await DELETE(jsonRequest({}, "DELETE"), ctx)).json()).toEqual({ ok: true });
     expect(m.transaction).toHaveBeenCalledWith([
