@@ -23,7 +23,7 @@ describe("computePacing", () => {
   it("times a normal workout from first to last set", () => {
     const p = computePacing(session([0, 3, 6], [10, 13]))!;
     expect(p.elapsed).toBe(13 * MIN);
-    expect(p.avgExercise).toBe(4 * MIN);
+    expect(p.avgSet).toBe(13 * MIN / 4);
   });
 
   it("ignores a set logged hours later from home", () => {

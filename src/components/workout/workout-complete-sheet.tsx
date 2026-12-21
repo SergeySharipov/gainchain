@@ -170,30 +170,14 @@ export function WorkoutCompleteSheet({
                 ))}
               </div>
 
-              {pacing &&
-                (pacing.avgSet != null || pacing.avgExercise != null) && (
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    {pacing.avgSet != null && (
-                      <>
-                        <span className="font-semibold text-foreground">
-                          {fmtDuration(pacing.avgSet)}
-                        </span>{" "}
-                        avg between sets
-                      </>
-                    )}
-                    {pacing.avgSet != null &&
-                      pacing.avgExercise != null &&
-                      " · "}
-                    {pacing.avgExercise != null && (
-                      <>
-                        <span className="font-semibold text-foreground">
-                          {fmtDuration(pacing.avgExercise)}
-                        </span>{" "}
-                        avg between exercises
-                      </>
-                    )}
-                  </p>
-                )}
+              {pacing?.avgSet != null && (
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  <span className="font-semibold text-foreground">
+                    {fmtDuration(pacing.avgSet)}
+                  </span>{" "}
+                  avg between sets
+                </p>
+              )}
 
               <div className="flex flex-wrap gap-1.5">
                 {groups.map((g) => {

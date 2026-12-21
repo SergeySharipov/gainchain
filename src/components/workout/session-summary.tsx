@@ -49,22 +49,9 @@ export function computePacing(session: WorkoutSessionWithDetails) {
 
   const setGaps = sets.slice(1).map((s, i) => s.t - sets[i].t);
 
-  const spans = new Map<string, { first: number; last: number }>();
-  for (const s of sets) {
-    const span = spans.get(s.logId);
-    if (span) span.last = s.t;
-    else spans.set(s.logId, { first: s.t, last: s.t });
-  }
-  const ordered = [...spans.values()].sort((a, b) => a.first - b.first);
-  const exerciseGaps = ordered
-    .slice(1)
-    .map((span, i) => span.first - ordered[i].last)
-    .filter((gap) => gap > 0);
-
   return {
     elapsed: sets[sets.length - 1].t - sets[0].t,
     avgSet: average(setGaps),
-    avgExercise: average(exerciseGaps),
   };
 }
 
