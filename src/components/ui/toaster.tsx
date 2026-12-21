@@ -20,7 +20,7 @@ export function Toaster() {
           <div
             key={toast.id}
             role="status"
-            className="pointer-events-auto flex items-center gap-2 rounded-full bg-secondary py-2 pl-3 pr-4 text-sm font-medium text-primary shadow-lg"
+            className="pointer-events-auto flex items-center gap-2 rounded-full border border-primary/50 bg-secondary py-2 pl-3 pr-4 text-sm font-medium text-primary shadow-lg"
           >
             <Check className="h-4 w-4 shrink-0" />
             <span>{toast.message}</span>
@@ -29,7 +29,7 @@ export function Toaster() {
           <div
             key={toast.id}
             role="alert"
-            className="pointer-events-auto flex w-full max-w-[480px] items-center gap-2 rounded-xl border border-destructive/30 bg-[#2a0f14]/95 py-2 pl-3 pr-1.5 text-sm text-destructive shadow-lg backdrop-blur"
+            className="pointer-events-auto flex w-full max-w-[480px] items-center gap-2 rounded-xl border border-destructive/70 bg-[#2a0f14] py-2 pl-3 pr-1.5 text-sm text-destructive shadow-lg"
           >
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span className="flex-1">{toast.message}</span>
