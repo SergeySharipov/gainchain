@@ -3,6 +3,7 @@ import { Anybody } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import { FeatureSection, PAGE_WIDTH } from "@/components/landing/feature-section";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { PhoneShot } from "@/components/landing/phone-shot";
 import { PlayableSet } from "@/components/landing/playable-set";
 import { PlayableWeek } from "@/components/landing/playable-week";
@@ -210,6 +211,8 @@ export default function LandingPage() {
           <CreateAccountLink />
         </section>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

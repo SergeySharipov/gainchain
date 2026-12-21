@@ -1,24 +1,27 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { day, fromLocalDate, jsonRequest, signedIn, TEST_USER_ID } from "../../../../test/route-helpers";
+import { day, fromLocalDate, jsonRequest, signedIn, signedOut, TEST_USER_ID } from "../../../../test/route-helpers";
 
-const { requireAuth, findUnique, update, findFirst, createMany, transaction } = vi.hoisted(() => ({
+const { requireAuth, findUnique, update, deleteMany, clearAuthCookies, findFirst, createMany, transaction } = vi.hoisted(() => ({
   requireAuth: vi.fn(),
   findUnique: vi.fn(),
   update: vi.fn(),
+  deleteMany: vi.fn(),
+  clearAuthCookies: vi.fn((response: Response) => response),
   findFirst: vi.fn(),
   createMany: vi.fn(),
   transaction: vi.fn(),
 }));
 vi.mock("@/lib/auth-utils", () => ({ requireAuth }));
+vi.mock("@/lib/auth-cookies", () => ({ clearAuthCookies }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    user: { findUnique, update },
+    user: { findUnique, update, deleteMany },
     weeklyGoalChange: { findFirst, createMany },
     $transaction: transaction,
   },
 }));
 
-import { PATCH } from "./route";
+import { DELETE, PATCH } from "./route";
 
 // Thursday 2026-12-10: this week started Sun 12-06, the next starts Sun 12-13.
 const patch = (body: unknown) => PATCH(fromLocalDate(jsonRequest(body, "PATCH"), "2026-12-10"));
@@ -143,5 +146,20 @@ describe("PATCH /api/profile dateOfBirth", () => {
     expect((await patch({ dateOfBirth: "1994-02-30" })).status).toBe(400);
     expect((await patch({ dateOfBirth: "June 1 1994" })).status).toBe(400);
     expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe("DELETE /api/profile", () => {
+  it("deletes only the signed-in user and signs them out", async () => {
+    const res = await DELETE();
+    expect(res.status).toBe(204);
+    expect(deleteMany).toHaveBeenCalledExactlyOnceWith({ where: { id: TEST_USER_ID } });
+    expect(clearAuthCookies).toHaveBeenCalledOnce();
+  });
+
+  it("deletes nothing when signed out", async () => {
+    requireAuth.mockResolvedValue(signedOut());
+    expect((await DELETE()).status).toBe(401);
+    expect(deleteMany).not.toHaveBeenCalled();
   });
 });

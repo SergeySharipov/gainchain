@@ -4,6 +4,7 @@ import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { useMomentum, useStreak } from "@/hooks/use-streak";
 import { StreakLine, TargetPicker, WeekProgressBlock } from "@/components/streak/habit-card";
 import { FocusCard } from "@/components/profile/focus-card";
+import { DeleteAccount } from "@/components/profile/delete-account";
 import { AboutYouCard } from "@/components/profile/about-you-card";
 import { localDateString } from "@/lib/date";
 import { isWeeklyTarget, restDaysAllowed, suggestedWeeklyTarget, weekStreak } from "@/lib/habit";
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { signOut } from "next-auth/react";
 import { LogOut } from "lucide-react";
 import { ROUTES } from "@/constants";
+import { LegalLinks } from "@/components/layout/legal-links";
 import { clearPersistedQueryCache } from "@/lib/query-persister";
 
 export default function ProfilePage() {
@@ -111,6 +113,10 @@ export default function ProfilePage() {
         <LogOut className="h-4 w-4 mr-2" />
         Sign Out
       </Button>
+
+      <DeleteAccount />
+
+      <LegalLinks className="justify-center text-xs text-muted-foreground" />
     </div>
   );
 }

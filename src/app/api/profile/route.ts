@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isWeeklyTarget, nextWeekStart, weekStartOf, type GoalChange } from "@/lib/habit";
+import { clearAuthCookies } from "@/lib/auth-cookies";
 import { requireAuth } from "@/lib/auth-utils";
 import { parseDateOnlyUTC, requestToday } from "@/lib/date";
 import { VALIDATION } from "@/constants";
@@ -159,6 +160,20 @@ export async function PATCH(req: NextRequest) {
     update,
   ]);
   return NextResponse.json(user);
+}
+
+/**
+ * Deletes the account for good. Everything the user logged goes with it: every
+ * table that points at User cascades. Expiring the cookies signs them out here;
+ * other devices are refused by requireAuth, which no longer finds the user.
+ */
+export async function DELETE() {
+  const { error, userId } = await requireAuth();
+  if (error) return error;
+
+  // deleteMany, so a second request racing the first isn't an error.
+  await prisma.user.deleteMany({ where: { id: userId! } });
+  return clearAuthCookies(new NextResponse(null, { status: 204 }));
 }
 
 /**

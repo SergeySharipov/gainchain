@@ -149,6 +149,18 @@ export default function SignUpPage() {
           </Button>
         </div>
 
+        <p className="text-xs text-muted-foreground">
+          By creating an account, you agree to the{" "}
+          <Link href={ROUTES.TERMS} className="underline hover:text-foreground">
+            Terms and Conditions
+          </Link>{" "}
+          and{" "}
+          <Link href={ROUTES.PRIVACY} className="underline hover:text-foreground">
+            Privacy Policy
+          </Link>
+          .
+        </p>
+
         <p className="text-sm text-muted-foreground">
           Already have an account?{" "}
           <Link href="/sign-in" className="text-primary hover:underline">

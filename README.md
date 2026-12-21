@@ -43,6 +43,10 @@ A proxy (`src/proxy.ts`) shows signed-out visitors the landing page at `/`, send
 
 The public page: what the app does and why each part matters, in the order of the product priorities above, with sign-up links. Its screenshots are in `src/assets/landing` and show a made-up account, never real user data. Two parts can be tried: a set (`playable-set.tsx`) and a week (`playable-week.tsx`). They copy how the set sheet and the habit card behave, so change them together.
 
+### Terms and Privacy (`/terms`, `/privacy`)
+
+Open to everyone, signed in or not. Linked from the landing page footer, sign-up and Profile. The privacy page lists what is stored and which services receive it, so update it (and its date) when adding a field about the user or a third-party service.
+
 ### Auth and onboarding
 
 | Screen | What it does |
@@ -78,7 +82,7 @@ Two kinds: **exercise** goals (a weight or reps target on a lift) and **measurem
 
 ### Profile (`/profile`)
 
-Name and email, **My focus** (for the AI coach), **About you** (sex and date of birth, for strength comparisons), the **weekly goal** (1 to 7 workouts a week) with this week's progress and the current streak, and sign out (which also clears the local query cache).
+Name and email, **My focus** (for the AI coach), **About you** (sex and date of birth, for strength comparisons), the **weekly goal** (1 to 7 workouts a week) with this week's progress and the current streak, sign out (which also clears the local query cache), and **delete account**, which asks you to type "gain" and then permanently removes the account and everything logged in it.
 
 ### How it all fits together
 

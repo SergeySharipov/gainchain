@@ -8,6 +8,9 @@ const AUTH_PAGES = [
   ROUTES.RESET_PASSWORD,
 ];
 
+/** Readable by anyone, signed in or not. */
+const PUBLIC_PAGES: string[] = [ROUTES.TERMS, ROUTES.PRIVACY];
+
 export function proxy(req: NextRequest) {
   const sessionToken =
     req.cookies.get(AUTH_COOKIES.SESSION_TOKEN)?.value ||
@@ -18,7 +21,7 @@ export function proxy(req: NextRequest) {
   const isAuthPage = AUTH_PAGES.some((p) => pathname.startsWith(p));
   const isApi = pathname.startsWith("/api");
 
-  if (isApi) return NextResponse.next();
+  if (isApi || PUBLIC_PAGES.includes(pathname)) return NextResponse.next();
 
   if (isAuthPage) {
     if (isLoggedIn) {

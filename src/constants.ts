@@ -8,6 +8,8 @@ export const ROUTES = {
   MEASUREMENTS: "/measurements",
   GOALS: "/goals",
   ONBOARDING: "/onboarding",
+  TERMS: "/terms",
+  PRIVACY: "/privacy",
 } as const;
 
 export const AUTH_COOKIES = {

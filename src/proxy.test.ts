@@ -29,6 +29,13 @@ describe("proxy", () => {
     expect(visit("/goals", true)).toBeNull();
   });
 
+  it("shows the terms and privacy pages to everyone", () => {
+    for (const path of ["/terms", "/privacy"]) {
+      expect(visit(path)).toBeNull();
+      expect(visit(path, true)).toBeNull();
+    }
+  });
+
   it("skips the link preview image and home-screen icon", () => {
     const matcher = new RegExp(`^${config.matcher[0]}$`);
     expect(matcher.test("/opengraph-image.png")).toBe(false);
