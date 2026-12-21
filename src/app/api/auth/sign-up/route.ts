@@ -7,7 +7,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: NextRequest) {
   try {
-    const { name, email, password } = await req.json();
+    const { name, email, password, acceptedTerms } = await req.json();
 
     if (!email || !password) {
       return NextResponse.json(
@@ -47,6 +47,13 @@ export async function POST(req: NextRequest) {
     if (name && (typeof name !== "string" || name.length > 100)) {
       return NextResponse.json(
         { error: "Name must be 100 characters or fewer." },
+        { status: 400 }
+      );
+    }
+
+    if (acceptedTerms !== true) {
+      return NextResponse.json(
+        { error: "Please confirm that you are 18 or older and agree to the terms." },
         { status: 400 }
       );
     }

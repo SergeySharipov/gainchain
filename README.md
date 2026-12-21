@@ -51,7 +51,7 @@ Open to everyone, signed in or not. Linked from the landing page footer, sign-up
 
 | Screen | What it does |
 | --- | --- |
-| `/sign-up`, `/sign-in` | Email/password or Google. Sign-up lands on onboarding; sign-in lands on Workout. |
+| `/sign-up`, `/sign-in` | Email/password or Google. Sign-up needs the "18 or older and agree to the terms" box ticked, and lands on onboarding; sign-in lands on Workout. Someone new who uses Google on sign-in is sent to sign-up to tick it. |
 | `/forgot-password`, `/reset-password` | Emails a one-hour reset link. Resetting invalidates sessions signed in before it. |
 | `/onboarding` | Picks the weekly goal (days a week to train, 3 preselected). It can be changed any time on Profile. |
 
@@ -82,7 +82,7 @@ Two kinds: **exercise** goals (a weight or reps target on a lift) and **measurem
 
 ### Profile (`/profile`)
 
-Name and email, **My focus** (for the AI coach), **About you** (sex and date of birth, for strength comparisons), the **weekly goal** (1 to 7 workouts a week) with this week's progress and the current streak, sign out (which also clears the local query cache), and **delete account**, which asks you to type "gain" and then permanently removes the account and everything logged in it.
+Name and email, **My focus** (for the AI coach), **About you** (sex and date of birth, 18+, for strength comparisons), the **weekly goal** (1 to 7 workouts a week) with this week's progress and the current streak, sign out (which also clears the local query cache), and **delete account**, which asks you to type "gain" and then permanently removes the account and everything logged in it.
 
 ### How it all fits together
 

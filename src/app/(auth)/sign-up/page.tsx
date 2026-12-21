@@ -1,20 +1,33 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AuthHeading } from "@/components/layout/auth-heading";
 import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ROUTES, VALIDATION } from "@/constants";
+import { APP_COOKIES, ROUTES, VALIDATION } from "@/constants";
+import { setCookie } from "@/lib/cookies";
+
+/** Why someone who pressed Google on the sign-in page ended up here (see auth.ts). */
+function FromGoogleNotice() {
+  if (useSearchParams().get("from") !== "google") return null;
+  return (
+    <p role="status" className="text-left text-sm">
+      There&apos;s no account for that Google login yet. To create one, tick the box below and
+      continue with Google again.
+    </p>
+  );
+}
 
 export default function SignUpPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -32,7 +45,7 @@ export default function SignUpPage() {
     const res = await fetch("/api/auth/sign-up", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({ name, email, password, acceptedTerms }),
     });
 
     const data = await res.json();
@@ -78,6 +91,10 @@ export default function SignUpPage() {
             <p className="text-sm text-muted-foreground">Start tracking your gains today</p>
           </div>
 
+          <Suspense>
+            <FromGoogleNotice />
+          </Suspense>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1 text-left">
               <Label htmlFor="name">Name</Label>
@@ -117,13 +134,34 @@ export default function SignUpPage() {
               />
             </div>
 
+            <label className="flex items-start gap-3 text-left text-sm text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                required
+                className="mt-0.5 size-5 shrink-0 accent-primary"
+              />
+              <span>
+                I&apos;m {VALIDATION.AGE_MIN} or older and agree to the{" "}
+                <Link href={ROUTES.TERMS} target="_blank" className="underline hover:text-foreground">
+                  Terms and Conditions
+                </Link>{" "}
+                and{" "}
+                <Link href={ROUTES.PRIVACY} target="_blank" className="underline hover:text-foreground">
+                  Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
+
             {error && (
               <p className="text-sm text-destructive text-left">{error}</p>
             )}
 
             <Button
               type="submit"
-              disabled={loading}
+              disabled={loading || !acceptedTerms}
               className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold h-12 text-base"
             >
               {loading ? "Creating account…" : "Create Account"}
@@ -142,24 +180,16 @@ export default function SignUpPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => signIn("google", { callbackUrl: ROUTES.ONBOARDING })}
+            disabled={!acceptedTerms}
+            onClick={() => {
+              setCookie(APP_COOKIES.ACCEPTED_TERMS, "1", { maxAge: 10 * 60 });
+              signIn("google", { callbackUrl: ROUTES.ONBOARDING });
+            }}
             className="w-full border-border h-11"
           >
             Continue with Google
           </Button>
         </div>
-
-        <p className="text-xs text-muted-foreground">
-          By creating an account, you agree to the{" "}
-          <Link href={ROUTES.TERMS} className="underline hover:text-foreground">
-            Terms and Conditions
-          </Link>{" "}
-          and{" "}
-          <Link href={ROUTES.PRIVACY} className="underline hover:text-foreground">
-            Privacy Policy
-          </Link>
-          .
-        </p>
 
         <p className="text-sm text-muted-foreground">
           Already have an account?{" "}

@@ -7,6 +7,10 @@ const m = vi.hoisted(() => ({
     | {
         providers: { authorize?: (c: unknown) => Promise<unknown> }[];
         callbacks: {
+          signIn: (args: {
+            account: { provider: string; providerAccountId: string };
+            profile?: { email: string };
+          }) => Promise<boolean | string>;
           jwt: (args: { token: Record<string, unknown>; user?: { id: string } }) => Record<string, unknown>;
           session: (args: {
             session: { user: { id?: string }; signedInAt?: number };
@@ -15,6 +19,8 @@ const m = vi.hoisted(() => ({
         };
       },
   findUnique: vi.fn(),
+  findAccount: vi.fn(),
+  cookie: vi.fn(),
   compare: vi.fn(),
 }));
 vi.mock("next-auth", () => ({
@@ -26,7 +32,10 @@ vi.mock("next-auth", () => ({
 vi.mock("next-auth/providers/credentials", () => ({ default: (options: unknown) => options }));
 vi.mock("next-auth/providers/google", () => ({ default: () => ({ id: "google" }) }));
 vi.mock("@auth/prisma-adapter", () => ({ PrismaAdapter: () => ({}) }));
-vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: m.findUnique } } }));
+vi.mock("@/lib/prisma", () => ({
+  prisma: { user: { findUnique: m.findUnique }, account: { findUnique: m.findAccount } },
+}));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: m.cookie }) }));
 vi.mock("bcryptjs", () => ({ default: { compare: m.compare } }));
 
 await import("./auth");
@@ -69,6 +78,41 @@ describe("credentials sign-in", () => {
 
     m.compare.mockResolvedValueOnce(false);
     expect(await authorize({ email: "sam@example.com", password: "wrong" })).toBeNull();
+  });
+});
+
+describe("Google sign-in", () => {
+  const google = () =>
+    m.config!.callbacks.signIn({
+      account: { provider: "google", providerAccountId: "g1" },
+      profile: { email: "new@example.com" },
+    });
+
+  beforeEach(() => {
+    m.findUnique.mockResolvedValue(null);
+    m.findAccount.mockResolvedValue(null);
+    m.cookie.mockReturnValue(undefined);
+  });
+
+  it("sends someone new to sign-up when they haven't ticked the terms box", async () => {
+    expect(await google()).toBe("/sign-up?from=google");
+  });
+
+  it("creates the account once they have", async () => {
+    m.cookie.mockImplementation((name: string) =>
+      name === "gym_accepted_terms" ? { value: "1" } : undefined,
+    );
+    expect(await google()).toBe(true);
+  });
+
+  it("lets an existing Google user straight in", async () => {
+    m.findAccount.mockResolvedValue({ userId: "u1" });
+    expect(await google()).toBe(true);
+  });
+
+  it("leaves an email that signed up with a password to Auth.js", async () => {
+    m.findUnique.mockResolvedValue({ id: "u1" });
+    expect(await google()).toBe(true);
   });
 });
 

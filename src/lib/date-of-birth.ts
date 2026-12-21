@@ -15,6 +15,11 @@ export function isAllowedDateOfBirth(value: unknown, today: string): value is st
   return age >= VALIDATION.AGE_MIN && age <= VALIDATION.AGE_MAX;
 }
 
+/** The latest date of birth old enough on `today`, for the date picker's limit. */
+export function latestDateOfBirth(today: string): string {
+  return `${Number(today.slice(0, 4)) - VALIDATION.AGE_MIN}${today.slice(4)}`;
+}
+
 /**
  * What to save when the user is done with the date-of-birth field: a date,
  * null to clear it, or undefined for nothing. A date input reads as empty

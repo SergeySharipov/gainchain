@@ -76,8 +76,8 @@ export default function PrivacyPage() {
 
       <h2>Cookies and storage on your device</h2>
       <p>
-        GainChain uses cookies to keep you signed in and to remember which exercise you had open. It
-        also keeps a copy of recent data and your rest timer in your browser so the app opens
+        GainChain uses cookies to keep you signed in, to remember which exercise you had open and,
+        for a few minutes while you sign up with Google, that you accepted the terms. It also keeps a copy of recent data and your rest timer in your browser so the app opens
         quickly. Signing out clears the copy of your data. There are no advertising cookies.
       </p>
 

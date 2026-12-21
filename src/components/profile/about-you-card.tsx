@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useUpdateProfile, type UserProfile } from "@/hooks/use-profile";
 import { localDateString } from "@/lib/date";
-import { dateOfBirthToSave } from "@/lib/date-of-birth";
+import { dateOfBirthToSave, latestDateOfBirth } from "@/lib/date-of-birth";
 import { cn } from "@/lib/utils";
+import { VALIDATION } from "@/constants";
 
 const SEXES = [
   { value: "MALE", label: "Male" },
@@ -50,11 +51,11 @@ export function AboutYouCard({ profile }: { profile: UserProfile | undefined }) 
         ))}
       </div>
       <label className="flex items-center justify-between gap-3 text-sm">
-        <span className="text-muted-foreground">Date of birth</span>
+        <span className="text-muted-foreground">Date of birth ({VALIDATION.AGE_MIN}+)</span>
         <input
           type="date"
           value={draft ?? saved ?? ""}
-          max={localDateString()}
+          max={latestDateOfBirth(localDateString())}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={(e) => {
             const save = dateOfBirthToSave(e.target.value, e.target.validity.badInput, saved, localDateString());

@@ -139,9 +139,9 @@ describe("PATCH /api/profile dateOfBirth", () => {
     expect(update.mock.calls[0][0].data).toEqual({ dateOfBirth: null });
   });
 
-  it("rejects ages outside 10-120 on the user's today, and non-dates", async () => {
+  it("rejects ages outside 18-120 on the user's today, and non-dates", async () => {
     // Today is 2026-12-10 for these requests.
-    expect((await patch({ dateOfBirth: "2016-12-11" })).status).toBe(400);
+    expect((await patch({ dateOfBirth: "2008-12-11" })).status).toBe(400);
     expect((await patch({ dateOfBirth: "1905-12-09" })).status).toBe(400);
     expect((await patch({ dateOfBirth: "1994-02-30" })).status).toBe(400);
     expect((await patch({ dateOfBirth: "June 1 1994" })).status).toBe(400);

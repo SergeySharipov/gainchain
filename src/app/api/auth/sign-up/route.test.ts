@@ -14,7 +14,7 @@ const post = (body: unknown) =>
     }),
   );
 
-const valid = { name: "Sam", email: "Sam@Example.com", password: "correct horse" };
+const valid = { name: "Sam", email: "Sam@Example.com", password: "correct horse", acceptedTerms: true };
 
 beforeEach(() => {
   findUnique.mockResolvedValue(null);
@@ -31,6 +31,7 @@ describe("POST /api/auth/sign-up validation", () => {
     ["short password", { email: "a@b.co", password: "short" }, "Password must be at least 8 characters."],
     ["password over 128 chars", { email: "a@b.co", password: "x".repeat(129) }, "Password must be 128 characters or fewer."],
     ["name over 100 chars", { email: "a@b.co", password: "longenough", name: "n".repeat(101) }, "Name must be 100 characters or fewer."],
+    ["unconfirmed age and terms", { email: "a@b.co", password: "longenough" }, "Please confirm that you are 18 or older and agree to the terms."],
   ])("rejects %s with 400", async (_label, body, message) => {
     const res = await post(body);
     expect(res.status).toBe(400);
@@ -39,8 +40,8 @@ describe("POST /api/auth/sign-up validation", () => {
   });
 
   it("accepts boundary lengths (8 and 128 char passwords)", async () => {
-    expect((await post({ email: "a@b.co", password: "12345678" })).status).toBe(200);
-    expect((await post({ email: "a@b.co", password: "x".repeat(128) })).status).toBe(200);
+    expect((await post({ email: "a@b.co", password: "12345678", acceptedTerms: true })).status).toBe(200);
+    expect((await post({ email: "a@b.co", password: "x".repeat(128), acceptedTerms: true })).status).toBe(200);
   });
 });
 
@@ -59,7 +60,7 @@ describe("POST /api/auth/sign-up", () => {
   });
 
   it("stores a missing name as null", async () => {
-    await post({ email: "a@b.co", password: "longenough" });
+    await post({ email: "a@b.co", password: "longenough", acceptedTerms: true });
     expect(create.mock.calls[0][0].data.name).toBeNull();
   });
 

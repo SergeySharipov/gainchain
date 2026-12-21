@@ -19,6 +19,8 @@ export const AUTH_COOKIES = {
 
 export const APP_COOKIES = {
   SELECTED_EXERCISE_LOG: "gym_selected_exercise_log",
+  /** The 18+ and terms box was ticked; carries it through the trip to Google. */
+  ACCEPTED_TERMS: "gym_accepted_terms",
 } as const;
 
 export const QUERY_CONFIG = {
@@ -28,8 +30,8 @@ export const QUERY_CONFIG = {
 } as const;
 
 export const VALIDATION = {
-  /** Ages a date of birth may give; the profile form and API share them. */
-  AGE_MIN: 10,
+  /** Ages a date of birth may give; the terms require 18, and sign-up asks for it too. */
+  AGE_MIN: 18,
   AGE_MAX: 120,
   HEIGHT_CM_MIN: 100,
   HEIGHT_CM_MAX: 250,

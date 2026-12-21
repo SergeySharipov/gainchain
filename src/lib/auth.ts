@@ -5,7 +5,8 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
 import { normalizeEmail } from "@/lib/normalize-email";
 import bcrypt from "bcryptjs";
-import { ROUTES } from "@/constants";
+import { cookies } from "next/headers";
+import { APP_COOKIES, ROUTES } from "@/constants";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
@@ -42,6 +43,26 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     signIn: ROUTES.SIGN_IN,
   },
   callbacks: {
+    /**
+     * Google creates an account for anyone new, from the sign-in page too. Only
+     * let it once the 18+ and terms box on the sign-up page has been ticked.
+     */
+    async signIn({ account, profile }) {
+      if (account?.provider !== "google") return true;
+      const { provider, providerAccountId } = account;
+      const linked = await prisma.account.findUnique({
+        where: { provider_providerAccountId: { provider, providerAccountId } },
+        select: { userId: true },
+      });
+      if (linked) return true;
+      // An email that signed up with a password: Auth.js refuses it with its own error.
+      const email = profile?.email;
+      if (email && (await prisma.user.findUnique({ where: { email }, select: { id: true } }))) {
+        return true;
+      }
+      const accepted = (await cookies()).get(APP_COOKIES.ACCEPTED_TERMS)?.value === "1";
+      return accepted || `${ROUTES.SIGN_UP}?from=google`;
+    },
     jwt({ token, user }) {
       if (user) {
         token.id = user.id;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, dateOfBirthToSave, isAllowedDateOfBirth } from "./date-of-birth";
+import { ageOn, dateOfBirthToSave, isAllowedDateOfBirth, latestDateOfBirth } from "./date-of-birth";
 
 const today = "2026-12-15";
 
@@ -12,9 +12,9 @@ describe("ageOn", () => {
 });
 
 describe("isAllowedDateOfBirth", () => {
-  it("allows ages 10 to 120 by exact date", () => {
-    expect(isAllowedDateOfBirth("2016-12-15", today)).toBe(true);
-    expect(isAllowedDateOfBirth("2016-12-16", today)).toBe(false);
+  it("allows ages 18 to 120 by exact date", () => {
+    expect(isAllowedDateOfBirth("2008-12-15", today)).toBe(true);
+    expect(isAllowedDateOfBirth("2008-12-16", today)).toBe(false);
     expect(isAllowedDateOfBirth("1906-01-01", today)).toBe(true);
     expect(isAllowedDateOfBirth("1905-12-14", today)).toBe(false);
   });
@@ -23,6 +23,12 @@ describe("isAllowedDateOfBirth", () => {
     expect(isAllowedDateOfBirth("1994-02-30", today)).toBe(false);
     expect(isAllowedDateOfBirth("1994-06-01T00:00:00.000Z", today)).toBe(false);
     expect(isAllowedDateOfBirth(null, today)).toBe(false);
+  });
+});
+
+describe("latestDateOfBirth", () => {
+  it("is the 18th birthday falling today", () => {
+    expect(latestDateOfBirth(today)).toBe("2008-12-15");
   });
 });
 

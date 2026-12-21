@@ -51,7 +51,10 @@ export default function TermsPage() {
 
       <h2>Your account</h2>
       <ul>
-        <li>You must be at least 18 years old.</li>
+        <li>
+          You must be at least 18 years old, or the age of majority where you live if that is higher
+          (19 in some provinces).
+        </li>
         <li>Keep your password private. You are responsible for what happens in your account.</li>
         <li>
           What you log stays yours. You allow me to store and process it only to run GainChain, as
