@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   createContext,
   useContext,
@@ -58,7 +58,6 @@ function removeOnce(ids: string[], toRemove: string[]) {
 const WorkoutContext = createContext<WorkoutContextValue | null>(null);
 
 export function WorkoutProvider({ children }: { children: ReactNode }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const dateParam = searchParams.get("date");
@@ -80,9 +79,11 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
   const selectDate = useCallback(
     (date: string) => {
       const isToday = date === localDateString();
-      router.push(isToday ? pathname : `${pathname}?date=${date}`);
+      // The page is client-only, so changing the day needs no server round-trip.
+      // router.push waited on one, and on a weak gym signal the tap seemed to do nothing.
+      window.history.pushState(null, "", isToday ? pathname : `${pathname}?date=${date}`);
     },
-    [router, pathname],
+    [pathname],
   );
 
   const getOrCreateSessionId = useCallback(async (): Promise<string> => {
