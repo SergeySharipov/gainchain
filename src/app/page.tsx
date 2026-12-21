@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Anybody } from "next/font/google";
+import Image from "next/image";
 import Link from "next/link";
 import { FeatureSection } from "@/components/landing/feature-section";
 import { PhoneShot } from "@/components/landing/phone-shot";
@@ -13,6 +14,7 @@ import set from "@/assets/landing/set.webp";
 import today from "@/assets/landing/today.webp";
 import workout from "@/assets/landing/workout.webp";
 import year from "@/assets/landing/year.webp";
+import appIcon from "../../public/web-app-manifest-512x512.png";
 
 // Variable in weight and width, so the section headings can get heavier down the page.
 const display = Anybody({ subsets: ["latin"], axes: ["wdth"], variable: "--font-anybody" });
@@ -80,7 +82,11 @@ export default function LandingPage() {
   return (
     <div className={`${display.variable} mx-auto w-full max-w-6xl px-5 sm:px-8`}>
       <header className="flex items-center justify-between py-5">
-        <span className="font-display text-xl font-extrabold">GainChain</span>
+        <span className="flex items-center gap-1 font-display text-xl font-extrabold">
+          {/* The icon file has black padding; the negative margin lines its edge up with the text below. */}
+          <Image src={appIcon} alt="" width={64} height={64} priority className="-my-2 -ml-2.5" />
+          GainChain
+        </span>
         <Link
           href={ROUTES.SIGN_IN}
           className={cn(
@@ -183,6 +189,7 @@ export default function LandingPage() {
         </section>
 
         <section className="space-y-6 border-t border-border py-16 lg:py-28">
+          <Image src={appIcon} alt="The GainChain app icon" width={128} height={128} className="-ml-5" />
           <h2 className="max-w-2xl font-display text-4xl leading-tight font-bold text-balance sm:text-5xl">
             Log your next workout, then beat it
           </h2>
