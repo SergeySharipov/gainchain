@@ -29,4 +29,8 @@ describe("applyPadKey", () => {
     expect(applyPadKey("0", false, "7", decimal)).toBe("7");
     expect(applyPadKey("12.5", false, "back", decimal)).toBe("12.");
   });
+
+  it("clears a fresh value on backspace", () => {
+    expect(applyPadKey("135", true, "back", decimal)).toBe("");
+  });
 });

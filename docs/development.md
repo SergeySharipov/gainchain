@@ -23,7 +23,7 @@
 
 ## Plate guide
 
-The set sheet shows the plates for each end of the bar on barbell lifts: any exercise with "Barbell" in its name, plus the exact names listed in `src/lib/plates.ts`. Add a new straight-bar lift there if its name doesn't say "Barbell". It assumes a 45 lb bar unless the user has saved a starting weight for the exercise.
+The set sheet shows which plates to load on exercises that use them: any with "Barbell" or "Smith Machine" in the name, plus the exact names listed in `src/lib/plates.ts` (deadlifts, leg press, T-bar row and so on). Add a new plate-loaded lift there if its name doesn't say so. If the user has saved a starting weight for the exercise, that's taken off first. Otherwise a barbell counts as 45 lb, and the weight on anything else as plates only, since machines vary.
 
 ## Strength norms
 

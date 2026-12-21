@@ -526,6 +526,7 @@ function AddGoalBody({
             <input
               type="number"
               inputMode="decimal"
+              onFocus={(e) => e.target.select()}
               value={targetValue}
               onChange={(e) => setTargetValue(e.target.value)}
               placeholder="e.g. 14"

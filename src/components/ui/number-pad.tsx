@@ -14,7 +14,7 @@ export type PadLimits = {
 /**
  * The text after pressing `key` ("0"–"9", "." or "back"), or null when the key
  * does nothing. `fresh` means the next digit replaces the text instead of
- * appending, like a selected input.
+ * appending, and backspace clears it, like a selected input.
  */
 export function applyPadKey(
   current: string,
@@ -22,7 +22,7 @@ export function applyPadKey(
   key: string,
   { allowDecimal, maxDigits, maxDecimals = 2 }: PadLimits,
 ): string | null {
-  if (key === "back") return current.slice(0, -1);
+  if (key === "back") return fresh ? "" : current.slice(0, -1);
 
   const text = fresh ? "" : current;
   const [whole, fraction] = text.split(".");
@@ -44,6 +44,26 @@ export function applyPadKey(
 
 const KEY_CLASS =
   "flex h-12 items-center justify-center rounded-xl bg-white/[0.05] tabular-nums text-xl font-bold text-foreground transition-colors active:bg-white/[0.12] disabled:opacity-30";
+
+/**
+ * A number being entered with the pad: highlighted whole while `fresh`, since
+ * the next digit replaces it, and with a caret after it once typing starts.
+ */
+export function PadValue({ text, active, fresh }: { text: string; active: boolean; fresh: boolean }) {
+  const highlighted = active && fresh && text !== "";
+  return (
+    <>
+      {text ? (
+        <span className={cn(highlighted && "rounded-sm bg-primary/30 px-1 text-foreground")}>{text}</span>
+      ) : (
+        <span className="text-muted-foreground">0</span>
+      )}
+      {active && !highlighted && (
+        <span aria-hidden className="ml-0.5 h-[1em] w-0.5 animate-pulse bg-primary" />
+      )}
+    </>
+  );
+}
 
 /** An in-sheet number pad, so the phone's keyboard never covers the sheet. */
 export function NumberPad({

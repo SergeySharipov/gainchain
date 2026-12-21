@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { NumberPad, applyPadKey } from "@/components/ui/number-pad";
+import { NumberPad, PadValue, applyPadKey } from "@/components/ui/number-pad";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import type { Difficulty, ExerciseLogWithDetails, ExerciseSet } from "@/types";
 import { usePreviousSets } from "@/hooks/use-workout-session";
@@ -21,7 +21,7 @@ import {
   WEIGHT_CAPTION,
   allowsStartingWeight,
 } from "@/lib/load-type";
-import { usesBarbell } from "@/lib/plates";
+import { plateSetup } from "@/lib/plates";
 import { showErrorToast } from "@/lib/toast";
 import { PlateGuide } from "@/components/workout/plate-guide";
 
@@ -40,11 +40,13 @@ function ValueButton({
   label,
   display,
   active,
+  fresh,
   onClick,
 }: {
   label: string;
   display: string;
   active: boolean;
+  fresh: boolean;
   onClick: () => void;
 }) {
   return (
@@ -58,10 +60,7 @@ function ValueButton({
         active ? "border-primary text-primary" : "border-primary/30 text-foreground",
       )}
     >
-      {display || <span className="text-muted-foreground">0</span>}
-      {active && (
-        <span aria-hidden className="ml-0.5 h-6 w-0.5 animate-pulse bg-primary" />
-      )}
+      <PadValue text={display} active={active} fresh={fresh} />
     </button>
   );
 }
@@ -145,6 +144,7 @@ function SetEntryBody({
   const [difficulty, setDifficulty] = useState<Difficulty | null>(() =>
     targetSet?.difficulty ?? (isFutureDay ? null : "NORMAL")
   );
+  const setup = plateSetup(exerciseLog.exercise.name);
   const canPlan = !isFutureDay && !targetSet?.completed;
   // One more rep (5 seconds) at last time's weight, unless it's already filled in.
   const beat =
@@ -167,9 +167,10 @@ function SetEntryBody({
     );
   };
 
+  // Tapping a number highlights all of it; tapping it again while highlighted closes the pad.
   const toggleField = (field: Field) =>
     setEntry((e) =>
-      e?.field === field
+      e?.field === field && e.fresh
         ? null
         : { field, text: String(valueOf(field)), fresh: true },
     );
@@ -200,208 +201,192 @@ function SetEntryBody({
   };
 
   return (
-    <div className="space-y-6 px-4 pb-6">
-      {lastTimeSet && (
-        <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <p>
-            Last time:{" "}
-            <span className="tabular-nums text-foreground">
-              {lastTimeSet.weight ? `${lastTimeSet.weight} lb × ` : ""}
-              {lastTimeSet.reps ?? 0}
-              {timeBased ? "s" : ""}
-            </span>
-          </p>
-          {beat && !(weight === beat.weight && reps === beat.reps) && (
-            <button
-              type="button"
-              onClick={() => {
-                setWeight(beat.weight);
-                setReps(beat.reps);
-                setEntry(null);
-              }}
-              className="rounded-full border border-primary/40 px-2.5 py-1 font-medium text-primary hover:bg-primary/10"
-              aria-label={`Fill in ${beat.weight ? `${beat.weight} pounds, ` : ""}${beat.reps}${timeBased ? " seconds" : " reps"} to beat last time`}
-            >
-              Beat it:{" "}
-              <span className="tabular-nums">
-                {beat.weight ? `${beat.weight} lb × ` : ""}
-                {beat.reps}
+    <>
+      {/* The save buttons stay put below; everything else scrolls when it doesn't fit. */}
+      <div
+        className={cn(
+          "min-h-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-1",
+          entry ? "space-y-4" : "space-y-6",
+        )}
+      >
+        {lastTimeSet && (
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <p>
+              Last time:{" "}
+              <span className="tabular-nums text-foreground">
+                {lastTimeSet.weight ? `${lastTimeSet.weight} lb × ` : ""}
+                {lastTimeSet.reps ?? 0}
                 {timeBased ? "s" : ""}
               </span>
-            </button>
-          )}
-        </div>
-      )}
-      <div className="flex items-center justify-between">
-        <RowLabel
-          unit="LB"
-          caption={start > 0 ? "added" : WEIGHT_CAPTION[loadType]}
-        />
-        <div className="flex items-center gap-3">
-          <ValueButton
-            label={start > 0 ? "Added weight in pounds" : `Weight in pounds, ${WEIGHT_CAPTION[loadType]}`}
-            display={display("weight")}
-            active={entry?.field === "weight"}
-            onClick={() => toggleField("weight")}
-          />
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-10 w-10 rounded-full border-border"
-            aria-label="Decrease weight"
-            onClick={() => step("weight", Math.max(0, round2(added - WEIGHT_STEP)))}
-          >
-            <Minus className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-10 w-10 rounded-full border-border"
-            aria-label="Increase weight"
-            onClick={() => step("weight", round2(added + WEIGHT_STEP))}
-          >
-            <Plus className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-
-      {canHaveStart && (start > 0 || entry?.field === "start" ? (
-        <div className="-mt-3 space-y-1">
-          <div className="flex items-center justify-between">
-            <RowLabel unit="START" caption="bar or machine" />
-            <div className="flex items-center gap-3">
-              <ValueButton
-                label="Starting weight in pounds, bar or machine"
-                display={display("start")}
-                active={entry?.field === "start"}
-                onClick={() => toggleField("start")}
-              />
-              {/* Lines up with the steppers above. */}
-              <span aria-hidden className="w-[92px]" />
-            </div>
+            </p>
+            {beat && !(weight === beat.weight && reps === beat.reps) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setWeight(beat.weight);
+                  setReps(beat.reps);
+                  setEntry(null);
+                }}
+                className="rounded-full border border-primary/40 px-2.5 py-1 font-medium text-primary hover:bg-primary/10"
+                aria-label={`Fill in ${beat.weight ? `${beat.weight} pounds, ` : ""}${beat.reps}${timeBased ? " seconds" : " reps"} to beat last time`}
+              >
+                Beat it:{" "}
+                <span className="tabular-nums">
+                  {beat.weight ? `${beat.weight} lb × ` : ""}
+                  {beat.reps}
+                  {timeBased ? "s" : ""}
+                </span>
+              </button>
+            )}
           </div>
-          <p className="text-right text-xs text-muted-foreground" aria-live="polite">
-            Total{" "}
-            <span className="font-semibold tabular-nums text-foreground">{weight} lb</span>
-            {editedStart !== null && editedStart !== savedStart && " · saved for next time"}
-          </p>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setEntry({ field: "start", text: "0", fresh: true })}
-          className="-mt-3 block w-full text-right text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-        >
-          Bar or machine weighs something empty?
-        </button>
-      ))}
-
-      {/* The number pad needs the room, so only the text stays while typing. */}
-      {usesBarbell(exerciseLog.exercise.name) && (
-        <PlateGuide weight={weight} bar={start} drawing={!entry} />
-      )}
-
-      <div className="flex items-center justify-between">
-        <RowLabel
-          unit={timeBased ? "SEC" : "REP"}
-          caption={timeBased ? null : REPS_CAPTION[loadType]}
-        />
-        <div className="flex items-center gap-3">
-          <ValueButton
-            label={timeBased ? "Seconds" : "Reps"}
-            display={display("reps")}
-            active={entry?.field === "reps"}
-            onClick={() => toggleField("reps")}
-          />
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-10 w-10 rounded-full border-border"
-            aria-label={timeBased ? "Decrease seconds" : "Decrease reps"}
-            onClick={() =>
-              step(
-                "reps",
-                Math.max(timeBased ? 5 : 1, reps - (timeBased ? 5 : 1)),
-              )
-            }
-          >
-            <Minus className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-10 w-10 rounded-full border-border"
-            aria-label={timeBased ? "Increase seconds" : "Increase reps"}
-            onClick={() => step("reps", reps + (timeBased ? 5 : 1))}
-          >
-            <Plus className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-      {loadType === "PER_DUMBBELL" && !timeBased && (
-        <p className="-mt-3 text-right text-xs text-muted-foreground">{ALTERNATING_HINT}</p>
-      )}
-
-      {entry && (
-        <NumberPad
-          allowDecimal={entry.field !== "reps"}
-          onKey={pressKey}
-          onDone={() => setEntry(null)}
-        />
-      )}
-
-      {!isFutureDay && (
-        <div className="flex gap-2 justify-center">
-          {DIFFICULTIES.map((d) => (
-            <button
-              key={d.value}
-              type="button"
-              onClick={() =>
-                setDifficulty(difficulty === d.value ? null : d.value)
-              }
-              className={cn(
-                "h-9 px-4 rounded-full text-sm font-semibold transition-all",
-                difficulty === d.value
-                  ? `${d.color} text-primary-foreground`
-                  : "bg-secondary text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {d.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {error && (
-        <p role="alert" className="text-sm text-destructive text-center">
-          {error}
-        </p>
-      )}
-
-      <div className="flex flex-col gap-3 pt-2">
-        <Button
-          className="h-12 w-full rounded-full bg-primary text-base text-primary-foreground hover:bg-primary/90 font-bold disabled:opacity-40"
-          onClick={() => handleSave(!difficulty)}
-          disabled={isPending}
-        >
-          {isPending
-            ? "Saving…"
-            : difficulty
-              ? isEditMode && targetSet?.completed
-                ? "Save"
-                : "Complete set"
-              : "Plan set"}
-        </Button>
-        {canPlan && difficulty && (
-          <Button
-            variant="ghost"
-            className="w-full text-muted-foreground"
-            onClick={() => handleSave(true)}
-            disabled={isPending}
-          >
-            Save as planned
-          </Button>
         )}
+        <div className="flex items-center justify-between">
+          <RowLabel
+            unit="LB"
+            caption={start > 0 ? "added" : WEIGHT_CAPTION[loadType]}
+          />
+          <div className="flex items-center gap-3">
+            <ValueButton
+              label={start > 0 ? "Added weight in pounds" : `Weight in pounds, ${WEIGHT_CAPTION[loadType]}`}
+              display={display("weight")}
+              active={entry?.field === "weight"}
+              fresh={entry?.fresh ?? false}
+              onClick={() => toggleField("weight")}
+            />
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-10 w-10 rounded-full border-border"
+              aria-label="Decrease weight"
+              onClick={() => step("weight", Math.max(0, round2(added - WEIGHT_STEP)))}
+            >
+              <Minus className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-10 w-10 rounded-full border-border"
+              aria-label="Increase weight"
+              onClick={() => step("weight", round2(added + WEIGHT_STEP))}
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+
+        {canHaveStart && (start > 0 || entry?.field === "start" ? (
+          <div className="-mt-3 space-y-1">
+            <div className="flex items-center justify-between">
+              <RowLabel unit="START" caption="bar or machine" />
+              <div className="flex items-center gap-3">
+                <ValueButton
+                  label="Starting weight in pounds, bar or machine"
+                  display={display("start")}
+                  active={entry?.field === "start"}
+                  fresh={entry?.fresh ?? false}
+                  onClick={() => toggleField("start")}
+                />
+                {/* Lines up with the steppers above. */}
+                <span aria-hidden className="w-[92px]" />
+              </div>
+            </div>
+            <p className="text-right text-xs text-muted-foreground" aria-live="polite">
+              Total{" "}
+              <span className="font-semibold tabular-nums text-foreground">{weight} lb</span>
+              {editedStart !== null && editedStart !== savedStart && " · saved for next time"}
+            </p>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setEntry({ field: "start", text: "0", fresh: true })}
+            className="-mt-3 block w-full text-right text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+          >
+            Bar or machine weighs something empty?
+          </button>
+        ))}
+
+        {/* The number pad takes the drawing's place; the line of text stays. */}
+        {setup && <PlateGuide setup={setup} weight={weight} empty={start} drawing={!entry} />}
+
+        <div className="flex items-center justify-between">
+          <RowLabel
+            unit={timeBased ? "SEC" : "REP"}
+            caption={timeBased ? null : REPS_CAPTION[loadType]}
+          />
+          <div className="flex items-center gap-3">
+            <ValueButton
+              label={timeBased ? "Seconds" : "Reps"}
+              display={display("reps")}
+              active={entry?.field === "reps"}
+              fresh={entry?.fresh ?? false}
+              onClick={() => toggleField("reps")}
+            />
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-10 w-10 rounded-full border-border"
+              aria-label={timeBased ? "Decrease seconds" : "Decrease reps"}
+              onClick={() =>
+                step(
+                  "reps",
+                  Math.max(timeBased ? 5 : 1, reps - (timeBased ? 5 : 1)),
+                )
+              }
+            >
+              <Minus className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-10 w-10 rounded-full border-border"
+              aria-label={timeBased ? "Increase seconds" : "Increase reps"}
+              onClick={() => step("reps", reps + (timeBased ? 5 : 1))}
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+        {loadType === "PER_DUMBBELL" && !timeBased && (
+          <p className="-mt-3 text-right text-xs text-muted-foreground">{ALTERNATING_HINT}</p>
+        )}
+
+        {entry && (
+          <NumberPad
+            allowDecimal={entry.field !== "reps"}
+            onKey={pressKey}
+            onDone={() => setEntry(null)}
+          />
+        )}
+
+        {!isFutureDay && (
+          <div className="flex gap-2 justify-center">
+            {DIFFICULTIES.map((d) => (
+              <button
+                key={d.value}
+                type="button"
+                onClick={() =>
+                  setDifficulty(difficulty === d.value ? null : d.value)
+                }
+                className={cn(
+                  "h-9 px-4 rounded-full text-sm font-semibold transition-all",
+                  difficulty === d.value
+                    ? `${d.color} text-primary-foreground`
+                    : "bg-secondary text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {error && (
+          <p role="alert" className="text-sm text-destructive text-center">
+            {error}
+          </p>
+        )}
+
         {isEditMode && onDelete && (
           <Button
             variant="ghost"
@@ -413,7 +398,33 @@ function SetEntryBody({
           </Button>
         )}
       </div>
-    </div>
+
+      <div className="flex shrink-0 gap-2 px-4 pt-4 pb-4">
+        {canPlan && difficulty && (
+          <Button
+            variant="secondary"
+            className="h-12 flex-1 rounded-full text-base font-bold disabled:opacity-40"
+            onClick={() => handleSave(true)}
+            disabled={isPending}
+          >
+            Plan set
+          </Button>
+        )}
+        <Button
+          className="h-12 flex-1 rounded-full bg-primary text-base text-primary-foreground hover:bg-primary/90 font-bold disabled:opacity-40"
+          onClick={() => handleSave(!difficulty)}
+          disabled={isPending}
+        >
+          {isPending
+            ? "Saving…"
+            : difficulty
+              ? isEditMode && targetSet?.completed
+                ? "Save"
+                : "Complete set"
+              : "Plan set"}
+        </Button>
+      </div>
+    </>
   );
 }
 
@@ -465,7 +476,7 @@ export function SetEntrySheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom">
+      <SheetContent side="bottom" className="max-h-[92dvh] gap-0">
         <SheetHeader className="pb-4">
           <SheetTitle className="text-foreground">
             Set {isEditMode ? targetSet.setNumber : nextSetNumber} · {exerciseLog?.exercise.name}

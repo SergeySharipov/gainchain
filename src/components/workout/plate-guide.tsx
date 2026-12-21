@@ -1,4 +1,4 @@
-import { loadBar, platesText, STANDARD_BAR, type Plate } from "@/lib/plates";
+import { describeLoad, platesText, type Plate, type PlateSetup } from "@/lib/plates";
 import { cn } from "@/lib/utils";
 
 // Sized in em, so the drawing scales with its font size.
@@ -14,7 +14,7 @@ function BarEnd({ plates, side, animated }: { plates: Plate[]; side: "left" | "r
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-1 items-center gap-[0.15em]",
+        "flex w-0 min-w-0 flex-1 items-center gap-[0.15em] overflow-hidden",
         side === "left" && "flex-row-reverse",
       )}
     >
@@ -24,7 +24,8 @@ function BarEnd({ plates, side, animated }: { plates: Plate[]; side: "left" | "r
           // A plate that stays put keeps its key, so only new ones slide on.
           key={`${i}-${plate}`}
           className={cn(
-            "shrink-0 rounded-[0.25em]",
+            // Shrinks rather than running off the bar at very heavy weights.
+            "min-w-px rounded-[0.25em]",
             animated && "animate-in fade-in duration-300 motion-reduce:animate-none",
             animated && (side === "left" ? "slide-in-from-left-16" : "slide-in-from-right-16"),
             PLATE_STYLE[plate],
@@ -37,18 +38,20 @@ function BarEnd({ plates, side, animated }: { plates: Plate[]; side: "left" | "r
 }
 
 /**
- * Which plates to put on each end of the bar for `weight`, drawn and written
- * out. `bar` is the user's saved empty bar, or 0 for a standard one.
+ * Which plates to load for `weight`, written out, and drawn when they go on a
+ * bar. `empty` is what the user saved for the empty bar or machine, or 0.
  */
 export function PlateGuide({
+  setup,
   weight,
-  bar = 0,
+  empty = 0,
   drawing = true,
   demoReps,
   className,
 }: {
+  setup: PlateSetup;
   weight: number;
-  bar?: number;
+  empty?: number;
   /** False leaves just the line of text, where space is short. */
   drawing?: boolean;
   /** For the landing page: slides new plates on, and lifts the bar each time this goes up. */
@@ -56,13 +59,11 @@ export function PlateGuide({
   className?: string;
 }) {
   const animated = demoReps != null;
-  const barWeight = bar > 0 ? bar : STANDARD_BAR;
-  const load = loadBar(weight, barWeight);
-  const plates = load?.plates ?? [];
+  const { text, plates, short } = describeLoad(setup, weight, empty);
 
   return (
     <div className={cn("space-y-2 text-[7px]", className)}>
-      {drawing && (
+      {drawing && (setup === "barbell" || setup === "smith") && (
         <div
           aria-hidden
           className={cn(
@@ -77,17 +78,11 @@ export function PlateGuide({
         </div>
       )}
       <p className="text-center text-xs text-muted-foreground">
-        {!load ? (
-          `Lighter than a ${barWeight} lb bar`
-        ) : plates.length === 0 ? (
-          `Just the ${barWeight} lb bar`
-        ) : (
-          <>
-            {barWeight} lb bar, each side:{" "}
-            <span className="font-semibold text-foreground tabular-nums">{platesText(plates)}</span>
-          </>
+        {text}
+        {plates.length > 0 && (
+          <span className="font-semibold text-foreground tabular-nums"> {platesText(plates)}</span>
         )}
-        {load && load.short > 0 && ` (${load.short} lb short)`}
+        {short > 0 && ` (${short} lb short)`}
       </p>
     </div>
   );

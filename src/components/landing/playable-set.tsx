@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 import type { Difficulty, ExerciseSet } from "@/types";
 
 const LAST_TIME = { weight: 170, reps: 9 };
-const MIN_WEIGHT = 45;
-const MAX_WEIGHT = 315;
+const MAX_DIGITS = 3;
+const MAX_VALUE = 999;
 
 const DIFFICULTIES: { value: Difficulty; label: string; color: string }[] = [
   { value: "WARMUP", label: "Warmup", color: "bg-muted-foreground" },
@@ -41,23 +41,35 @@ function resultLine(weight: number, reps: number): string {
   return gains.length > 0 ? `You beat last time by ${gains.join(" and ")}.` : "You matched last time.";
 }
 
+/** A number to step or type. Typing takes whole numbers only and ignores anything else. */
 function Stepper({
   name,
   unit,
   caption,
   value,
   onStep,
-  min,
-  max,
 }: {
   name: string;
   unit: string;
   caption?: string;
   value: number;
   onStep: (value: number) => void;
-  min: number;
-  max: number;
 }) {
+  // Lets the field be empty while typing, instead of snapping to 0.
+  const [cleared, setCleared] = useState(false);
+
+  const type = (text: string) => {
+    const digits = text.replace(/^0+(?=\d)/, "");
+    if (!/^\d*$/.test(digits) || digits.length > MAX_DIGITS) return;
+    setCleared(digits === "");
+    onStep(Number(digits));
+  };
+
+  const step = (n: number) => {
+    setCleared(false);
+    onStep(n);
+  };
+
   return (
     <div className="flex items-center justify-between">
       <span className="flex flex-col text-sm text-muted-foreground">
@@ -65,16 +77,28 @@ function Stepper({
         {caption && <span className="text-xs leading-tight">{caption}</span>}
       </span>
       <div className="flex items-center gap-3">
-        <output aria-label={name} className="w-20 text-center text-2xl font-bold tabular-nums">
-          {value}
-        </output>
+        <input
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          enterKeyHint="done"
+          aria-label={name}
+          value={cleared ? "" : value}
+          onChange={(e) => type(e.target.value)}
+          onFocus={(e) => e.target.select()}
+          onBlur={() => setCleared(false)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+          className="w-20 border-b border-primary/30 bg-transparent text-center text-2xl font-bold tabular-nums outline-none focus:border-primary focus:text-primary"
+        />
         <Button
           variant="outline"
           size="icon"
           className="h-11 w-11 rounded-full"
           aria-label={`Decrease ${name}`}
-          disabled={value <= min}
-          onClick={() => onStep(value - 1)}
+          disabled={value <= 0}
+          onClick={() => step(value - 1)}
         >
           <Minus />
         </Button>
@@ -83,8 +107,8 @@ function Stepper({
           size="icon"
           className="h-11 w-11 rounded-full"
           aria-label={`Increase ${name}`}
-          disabled={value >= max}
-          onClick={() => onStep(value + 1)}
+          disabled={value >= MAX_VALUE}
+          onClick={() => step(value + 1)}
         >
           <Plus />
         </Button>
@@ -96,7 +120,8 @@ function Stepper({
 /**
  * The app's set panel to try on the landing page. It steps, fills in "Beat it"
  * and shows the logged set the way SetEntrySheet does, so keep it in step with
- * that. The one extra is the bar doing a rep when the reps go up.
+ * that. It differs in typing with the visitor's own keyboard, having no "Plan
+ * set", and the bar doing a rep when the reps go up.
  */
 export function PlayableSet() {
   const [weight, setWeight] = useState(LAST_TIME.weight);
@@ -184,11 +209,9 @@ export function PlayableSet() {
               caption="total"
               value={weight}
               onStep={setWeight}
-              min={MIN_WEIGHT}
-              max={MAX_WEIGHT}
             />
-            <PlateGuide weight={weight} demoReps={rep} className="pt-2 text-[11px]" />
-            <Stepper name="reps" unit="REP" value={reps} onStep={stepReps} min={1} max={30} />
+            <PlateGuide setup="barbell" weight={weight} demoReps={rep} className="pt-2 text-[11px]" />
+            <Stepper name="reps" unit="REP" value={reps} onStep={stepReps} />
             <div role="group" aria-label="How hard it was" className="flex justify-center gap-2">
               {DIFFICULTIES.map((d) => (
                 <button

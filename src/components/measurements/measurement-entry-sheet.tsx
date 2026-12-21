@@ -8,7 +8,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { NumberPad, applyPadKey } from "@/components/ui/number-pad";
+import { NumberPad, PadValue, applyPadKey } from "@/components/ui/number-pad";
 import { cn } from "@/lib/utils";
 import {
   useCreateMeasurement,
@@ -55,8 +55,9 @@ function MeasurementSheetBody({
     setFresh(false);
   };
 
+  // Tapping highlights the whole value; tapping it again while highlighted closes the pad.
   const togglePad = () => {
-    setPadOpen((open) => !open);
+    setPadOpen(!(padOpen && fresh));
     setFresh(true);
   };
 
@@ -96,10 +97,7 @@ function MeasurementSheetBody({
             padOpen ? "border-primary text-primary" : "border-white/[0.08] text-foreground",
           )}
         >
-          {value || <span className="text-muted-foreground">0</span>}
-          {padOpen && (
-            <span aria-hidden className="ml-0.5 h-5 w-0.5 animate-pulse bg-primary" />
-          )}
+          <PadValue text={value} active={padOpen} fresh={fresh} />
           <span className="ml-auto text-sm text-muted-foreground">{unit}</span>
         </button>
       </div>
