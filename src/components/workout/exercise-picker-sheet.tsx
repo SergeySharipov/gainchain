@@ -99,7 +99,7 @@ function ExercisePickerBody({
       </div>
 
       {/* Exercise List */}
-      <div className="overflow-y-auto max-h-[50vh] space-y-4">
+      <div className="overflow-y-auto max-h-[50vh] space-y-4 py-1">
         {Object.entries(grouped).map(([group, exercises]) => (
           <div key={group}>
             <h4
