@@ -52,7 +52,7 @@ function ExercisePickerBody({
   );
 
   return (
-    <div className="space-y-4 px-4 pb-4">
+    <div className="space-y-4 px-4">
       {/* Search */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -150,10 +150,10 @@ function ExercisePickerBody({
                         setSearch("");
                         setFilterGroup(null);
                       }}
-                      className="flex-1 min-w-0 py-3 text-left flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+                      className="flex-1 min-w-0 min-h-11 py-1 text-left flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
                     >
                       {!videoId && thumbnail}
-                      <span className="text-sm">{ex.name}</span>
+                      <span className="text-sm leading-tight">{ex.name}</span>
                     </button>
                   </div>
                 );
