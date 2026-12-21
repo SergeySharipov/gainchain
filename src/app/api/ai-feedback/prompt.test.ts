@@ -75,6 +75,31 @@ describe("buildFeedbackPrompt", () => {
     expect(progression).toContain("- Curl: 2026-11-03 25lb×10 (only one session, no comparison)");
   });
 
+  it("says when a weight is one dumbbell's or one side's, not the total", () => {
+    const withLoad = (l: FeedbackLog, loadType: FeedbackLog["exercise"]["loadType"]) => ({
+      ...l,
+      exercise: { ...l.exercise, loadType },
+    });
+    const prompt = buildFeedbackPrompt(
+      input({
+        history: [
+          {
+            date: "2026-11-24",
+            logs: [
+              withLoad(log("db", "Dumbbell Curl", "BICEPS", [set(25, 10)]), "PER_DUMBBELL"),
+              withLoad(log("row", "One Arm Row", "BACK", [set(40, 12)]), "ONE_SIDE"),
+              withLoad(log("press", "Leg Press", "LEGS", [set(200, 10)]), "TOTAL"),
+            ],
+          },
+        ],
+      }),
+    );
+    const progression = section(prompt, "Exercise Progression");
+    expect(progression).toContain("- Dumbbell Curl [lb per dumbbell]: 2026-11-24 25lb×10");
+    expect(progression).toContain("- One Arm Row [lb and reps per side]: 2026-11-24 40lb×12");
+    expect(progression).toContain("- Leg Press: 2026-11-24 200lb×10");
+  });
+
   it("reports frequency from gym days with the longest gap", () => {
     const prompt = buildFeedbackPrompt(input({ gymDays: ["2026-11-24", "2026-12-01", "2026-12-09"] }));
     const frequency = section(prompt, "Training Frequency");

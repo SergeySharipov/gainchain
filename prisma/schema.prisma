@@ -32,6 +32,7 @@ model User {
   passwordResetTokens   PasswordResetToken[]
   sessions              Session[]
   weeklyGoalChanges     WeeklyGoalChange[]
+  exerciseSettings      UserExerciseSetting[]
   workoutSessions       WorkoutSession[]
 }
 
@@ -87,11 +88,26 @@ model Exercise {
   thumbnailUrl String?
   videoUrl     String?
   isTimeBased  Boolean       @default(false)
+  /// What a set's weight means, so the entry screen can say which number to enter.
+  loadType     LoadType      @default(TOTAL)
   notes        String?
   exerciseLogs ExerciseLog[]
   goals        Goal[]
+  userSettings UserExerciseSetting[]
 
   @@unique([name, muscleGroup])
+}
+
+/// One user's own setup for an exercise, such as the bar they use.
+model UserExerciseSetting {
+  userId         String
+  exerciseId     String
+  /// The empty bar, sled or machine, in pounds. Sets store the total, this included.
+  startingWeight Float    @default(0)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise       Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@id([userId, exerciseId])
 }
 
 model WorkoutSession {
@@ -221,6 +237,17 @@ enum MuscleGroup {
 enum Sex {
   MALE
   FEMALE
+}
+
+enum LoadType {
+  /// Everything moved: bar plus plates, or the machine's stack.
+  TOTAL
+  /// One dumbbell's weight; reps count one arm.
+  PER_DUMBBELL
+  /// One arm or leg at a time; reps are per side.
+  ONE_SIDE
+  /// Bodyweight; the weight is anything added, like a belt or plate.
+  BODYWEIGHT
 }
 
 enum Difficulty {

@@ -3,6 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { config } from "dotenv";
 import path from "path";
 import bcryptjs from "bcryptjs";
+import { inferLoadType } from "../src/lib/load-type";
 
 // Load environment variables from .env.local and .env
 config({ path: path.join(__dirname, "..", ".env.local") });
@@ -503,6 +504,7 @@ async function main() {
           thumbnailUrl: exercise.thumbnailUrl,
           videoUrl: exercise.videoUrl,
           isTimeBased: exercise.isTimeBased ?? false,
+          loadType: inferLoadType(exercise.name),
         },
       });
       continue;
@@ -518,13 +520,18 @@ async function main() {
           thumbnailUrl: exercise.thumbnailUrl,
           videoUrl: exercise.videoUrl,
           isTimeBased: exercise.isTimeBased ?? false,
+          loadType: inferLoadType(exercise.name),
         },
       });
       continue;
     }
 
     await prisma.exercise.create({
-      data: { ...exercise, isTimeBased: exercise.isTimeBased ?? false },
+      data: {
+        ...exercise,
+        isTimeBased: exercise.isTimeBased ?? false,
+        loadType: inferLoadType(exercise.name),
+      },
     });
   }
 

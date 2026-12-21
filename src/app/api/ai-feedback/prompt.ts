@@ -1,4 +1,4 @@
-import type { Difficulty, MuscleGroup } from "@prisma/client";
+import type { Difficulty, LoadType, MuscleGroup } from "@prisma/client";
 import { diffDateOnlyDays, parseDateOnlyUTC } from "@/lib/date";
 import { deadlineLabel, goalName, goalProgress, withUnit } from "@/lib/goal-progress";
 import type { Goal } from "@/hooks/use-goals";
@@ -97,7 +97,14 @@ export type FeedbackSet = {
 };
 
 export type FeedbackLog = {
-  exercise: { id: string; name: string; muscleGroup: MuscleGroup; isTimeBased: boolean };
+  exercise: {
+    id: string;
+    name: string;
+    muscleGroup: MuscleGroup;
+    isTimeBased: boolean;
+    /** Missing means TOTAL. */
+    loadType?: LoadType;
+  };
   sets: FeedbackSet[];
 };
 
@@ -170,6 +177,13 @@ export type FeedbackInput = {
   focus: string | null;
 };
 
+/** What the weights of an exercise mean, said only where "lb" alone would mislead. */
+const LOAD_NOTE: Partial<Record<LoadType, string>> = {
+  PER_DUMBBELL: "lb per dumbbell",
+  ONE_SIDE: "lb and reps per side",
+  BODYWEIGHT: "bodyweight, lb added",
+};
+
 function formatSet(set: FeedbackSet, isTimeBased: boolean): string {
   const amount = `${set.reps ?? 0}${isTimeBased ? "s" : ""}`;
   return set.weight ? `${set.weight}lb×${amount}` : isTimeBased ? amount : `${amount} reps`;
@@ -237,7 +251,12 @@ function progressionBlock(input: FeedbackInput): string {
   const sessions = [{ date: today, logs: input.todayLogs }, ...input.history];
   const byExercise = new Map<
     string,
-    { name: string; isTimeBased: boolean; tops: { date: string; set: FeedbackSet }[] }
+    {
+      name: string;
+      isTimeBased: boolean;
+      loadType: LoadType;
+      tops: { date: string; set: FeedbackSet }[];
+    }
   >();
   for (const session of sessions) {
     for (const { exercise, sets } of session.logs) {
@@ -245,7 +264,12 @@ function progressionBlock(input: FeedbackInput): string {
       if (!top) continue;
       let entry = byExercise.get(exercise.id);
       if (!entry) {
-        entry = { name: exercise.name, isTimeBased: exercise.isTimeBased, tops: [] };
+        entry = {
+          name: exercise.name,
+          isTimeBased: exercise.isTimeBased,
+          loadType: exercise.loadType ?? "TOTAL",
+          tops: [],
+        };
         byExercise.set(exercise.id, entry);
       }
       entry.tops.push({ date: session.date, set: top });
@@ -254,7 +278,7 @@ function progressionBlock(input: FeedbackInput): string {
   if (byExercise.size === 0) return "No working sets recorded.";
 
   return [...byExercise.values()]
-    .map(({ name, isTimeBased, tops }) => {
+    .map(({ name, isTimeBased, loadType, tops }) => {
       const shown = tops
         .slice(0, PROGRESSION_ENTRIES)
         .map(({ date, set }) => `${date}${date === today ? " (today)" : ""} ${formatSet(set, isTimeBased)}`);
@@ -262,7 +286,8 @@ function progressionBlock(input: FeedbackInput): string {
         tops.map((t) => t.set),
         isTimeBased,
       );
-      return `- ${name}: ${shown.join(" | ")} (${trend})`;
+      const note = LOAD_NOTE[loadType];
+      return `- ${name}${note ? ` [${note}]` : ""}: ${shown.join(" | ")} (${trend})`;
     })
     .join("\n");
 }
