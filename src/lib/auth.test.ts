@@ -5,7 +5,7 @@ const m = vi.hoisted(() => ({
   config: undefined as
     | undefined
     | {
-        providers: { authorize?: (c: unknown) => Promise<unknown> }[];
+        providers: { authorize?: (c: unknown, req: Request) => Promise<unknown> }[];
         callbacks: {
           signIn: (args: {
             account: { provider: string; providerAccountId: string };
@@ -22,8 +22,16 @@ const m = vi.hoisted(() => ({
   findAccount: vi.fn(),
   cookie: vi.fn(),
   compare: vi.fn(),
+  rateLimit: vi.fn(),
+  refundRateLimit: vi.fn(),
+}));
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimit: m.rateLimit,
+  refundRateLimit: m.refundRateLimit,
+  clientIp: () => "1.2.3.4",
 }));
 vi.mock("next-auth", () => ({
+  CredentialsSignin: class extends Error {},
   default: (config: typeof m.config) => {
     m.config = config;
     return { handlers: {}, auth: vi.fn(), signIn: vi.fn(), signOut: vi.fn() };
@@ -40,13 +48,14 @@ vi.mock("bcryptjs", () => ({ default: { compare: m.compare } }));
 
 await import("./auth");
 const authorize = (credentials: unknown) =>
-  m.config!.providers.find((p) => p.authorize)!.authorize!(credentials);
+  m.config!.providers.find((p) => p.authorize)!.authorize!(credentials, new Request("http://localhost"));
 
 const user = { id: "u1", email: "sam@example.com", name: "Sam", image: null, password: "hash" };
 
 beforeEach(() => {
   m.findUnique.mockResolvedValue(user);
   m.compare.mockResolvedValue(true);
+  m.rateLimit.mockResolvedValue(null);
 });
 
 describe("credentials sign-in", () => {
@@ -78,6 +87,30 @@ describe("credentials sign-in", () => {
 
     m.compare.mockResolvedValueOnce(false);
     expect(await authorize({ email: "sam@example.com", password: "wrong" })).toBeNull();
+    // Each of them stays counted as a wrong password.
+    expect(m.refundRateLimit).not.toHaveBeenCalled();
+  });
+
+  it("counts per IP, and per email and IP however the email is typed", async () => {
+    await authorize({ email: " Sam@Example.com", password: "pw" });
+    expect(m.rateLimit.mock.calls).toEqual([
+      ["SIGN_IN_IP", "1.2.3.4"],
+      ["SIGN_IN", "sam@example.com:1.2.3.4"],
+    ]);
+  });
+
+  it("doesn't count a correct password", async () => {
+    await authorize({ email: "sam@example.com", password: "pw" });
+    expect(m.refundRateLimit.mock.calls).toEqual(m.rateLimit.mock.calls);
+  });
+
+  it.each(["SIGN_IN_IP", "SIGN_IN"])("past the %s limit, refuses without checking the password", async (over) => {
+    m.rateLimit.mockImplementation(async (name: string) => (name === over ? {} : null));
+    await expect(authorize({ email: "sam@example.com", password: "pw" })).rejects.toMatchObject({
+      code: "rate_limited",
+    });
+    expect(m.findUnique).not.toHaveBeenCalled();
+    expect(m.compare).not.toHaveBeenCalled();
   });
 });
 

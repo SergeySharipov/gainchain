@@ -1,12 +1,18 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
 import { normalizeEmail } from "@/lib/normalize-email";
+import { clientIp, rateLimit, refundRateLimit } from "@/lib/rate-limit";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
-import { APP_COOKIES, ROUTES } from "@/constants";
+import { APP_COOKIES, ROUTES, SIGN_IN_RATE_LIMITED } from "@/constants";
+
+/** Tells the sign-in page to say "too many attempts" rather than "wrong password". */
+class TooManySignIns extends CredentialsSignin {
+  code = SIGN_IN_RATE_LIMITED;
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
@@ -19,12 +25,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         if (typeof credentials?.email !== "string" || !credentials.password) return null;
 
-        const user = await prisma.user.findUnique({
-          where: { email: normalizeEmail(credentials.email) },
-        });
+        const email = normalizeEmail(credentials.email);
+        const ip = clientIp(request);
+        const emailAndIp = `${email}:${ip}`;
+        // Counted before the password is checked, so guesses sent all at once
+        // are stopped too. A correct password is given back below.
+        if ((await rateLimit("SIGN_IN_IP", ip)) ?? (await rateLimit("SIGN_IN", emailAndIp))) {
+          throw new TooManySignIns();
+        }
+
+        const user = await prisma.user.findUnique({ where: { email } });
 
         if (!user?.password) return null;
 
@@ -33,6 +46,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           user.password
         );
         if (!valid) return null;
+
+        await Promise.all([
+          refundRateLimit("SIGN_IN_IP", ip),
+          refundRateLimit("SIGN_IN", emailAndIp),
+        ]);
 
         return { id: user.id, email: user.email, name: user.name, image: user.image };
       },

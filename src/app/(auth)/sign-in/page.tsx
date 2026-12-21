@@ -8,7 +8,7 @@ import { AuthHeading } from "@/components/layout/auth-heading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ROUTES } from "@/constants";
+import { ROUTES, SIGN_IN_RATE_LIMITED } from "@/constants";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -31,7 +31,11 @@ export default function SignInPage() {
     setLoading(false);
 
     if (result?.error) {
-      setError("Invalid email or password.");
+      setError(
+        result.code === SIGN_IN_RATE_LIMITED
+          ? "Too many sign-in attempts. Try again in about 15 minutes."
+          : "Invalid email or password.",
+      );
     } else {
       router.push(ROUTES.HOME);
       router.refresh();

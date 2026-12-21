@@ -17,6 +17,9 @@ export const AUTH_COOKIES = {
   SECURE_SESSION_TOKEN: "__Secure-authjs.session-token",
 } as const;
 
+/** The `code` sign-in fails with when there were too many wrong passwords. */
+export const SIGN_IN_RATE_LIMITED = "rate_limited";
+
 export const APP_COOKIES = {
   SELECTED_EXERCISE_LOG: "gym_selected_exercise_log",
   /** The 18+ and terms box was ticked; carries it through the trip to Google. */
@@ -54,6 +57,13 @@ const HOUR_SECONDS = 60 * 60;
 export const RATE_LIMITS = {
   /** Per user, across all AI features. */
   AI: { max: 20, windowSeconds: 24 * HOUR_SECONDS, message: "You've used your 20 AI requests for the day." },
+  /**
+   * Wrong passwords for one email from one IP address. Not per email alone:
+   * then anyone could lock someone else out by guessing at their account.
+   */
+  SIGN_IN: { max: 10, windowSeconds: HOUR_SECONDS / 4, message: "Too many sign-in attempts." },
+  /** Wrong passwords from one IP address across all emails. */
+  SIGN_IN_IP: { max: 50, windowSeconds: HOUR_SECONDS / 4, message: "Too many sign-in attempts." },
   /** Per IP address: high enough for people sharing a gym's Wi-Fi. */
   SIGN_UP: { max: 10, windowSeconds: HOUR_SECONDS, message: "Too many sign-ups from your network." },
   FORGOT_PASSWORD_IP: { max: 10, windowSeconds: HOUR_SECONDS, message: "Too many reset requests." },
