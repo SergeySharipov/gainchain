@@ -10,8 +10,8 @@ const addSetSchema = z.object({
   reps: setReps,
   difficulty: difficulty.nullish(),
   // Hints for restoring a deleted set; anything unusable falls back below.
-  setNumber: z.unknown(),
-  timestamp: z.unknown(),
+  setNumber: z.unknown().optional(),
+  timestamp: z.unknown().optional(),
 });
 
 const editSetSchema = z.object({
