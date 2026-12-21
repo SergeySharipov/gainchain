@@ -30,14 +30,18 @@ When deciding what to build, keep, or cut, rank by these, in order:
 ## Screens and how they connect
 
 ```
-/ ──► /workout (home)
+/ (landing) ──► /sign-up or /sign-in     signed in: / ──► /workout (home)
 /sign-up ──► /onboarding ──► /workout
 /sign-in ──► /workout          /forgot-password ──► email ──► /reset-password ──► /sign-in
 
 Bottom nav:  Workout · Analytics · Body · Goals · Profile
 ```
 
-A proxy (`src/proxy.ts`) sends signed-out visitors to `/sign-in` (keeping a `callbackUrl`) and signed-in visitors away from the auth pages. `/streak` redirects to `/analytics`.
+A proxy (`src/proxy.ts`) shows signed-out visitors the landing page at `/`, sends them to `/sign-in` for any app page (keeping a `callbackUrl`), and sends signed-in visitors from `/` and the auth pages to `/workout`. `/streak` redirects to `/analytics`.
+
+### Landing (`/`)
+
+The public page: what the app does and why each part matters, in the order of the product priorities above, with sign-up links. Its screenshots are in `src/assets/landing` and show a made-up account, never real user data.
 
 ### Auth and onboarding
 

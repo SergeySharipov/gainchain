@@ -9,6 +9,8 @@
   /* One UI type: on a Samsung phone system-ui is Samsung's own font. */
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-heading: var(--font-sans);
+  /* The landing page's headings; it loads the font itself */
+  --font-display: var(--font-anybody), var(--font-sans);
 
   /* Green and red are kept for gains and losses; nothing else uses them */
   --color-success: var(--success);

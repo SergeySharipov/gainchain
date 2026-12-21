@@ -27,6 +27,13 @@ export function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // The landing page is for visitors; signed-in users go straight to their workout.
+  if (pathname === "/") {
+    return isLoggedIn
+      ? NextResponse.redirect(new URL(ROUTES.HOME, req.url))
+      : NextResponse.next();
+  }
+
   if (!isLoggedIn) {
     const signInUrl = new URL(ROUTES.SIGN_IN, req.url);
     signInUrl.searchParams.set("callbackUrl", pathname);
@@ -37,5 +44,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next|favicon|site\\.webmanifest|sw\\.js|web-app-manifest|icons).*)"],
+  matcher: ["/((?!_next|favicon|apple-touch-icon|opengraph-image|site\\.webmanifest|sw\\.js|web-app-manifest|icons).*)"],
 };
