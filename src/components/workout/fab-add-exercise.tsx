@@ -52,52 +52,52 @@ export function FabAddExercise({
           {open && (
             <>
               <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold bg-secondary text-foreground px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap">
+                <span className="text-sm font-semibold border border-white/20 bg-secondary text-foreground px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap">
                   From list
                 </span>
                 <button
                   onClick={handleFromList}
                   aria-label="Add from exercise list"
-                  className="w-12 h-12 rounded-full bg-secondary text-foreground shadow-lg flex items-center justify-center hover:brightness-125 transition-colors active:scale-95"
+                  className="w-12 h-12 rounded-full border border-white/20 bg-secondary text-foreground shadow-lg flex items-center justify-center hover:brightness-125 transition-colors active:scale-95"
                 >
                   <List className="h-5 w-5" />
                 </button>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold bg-secondary text-foreground px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap">
+                <span className="text-sm font-semibold border border-white/20 bg-secondary text-foreground px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap">
                   From a day
                 </span>
                 <button
                   onClick={handleFromDay}
                   aria-label="Add from a previous day"
-                  className="w-12 h-12 rounded-full bg-secondary text-foreground shadow-lg flex items-center justify-center hover:brightness-125 transition-colors active:scale-95"
+                  className="w-12 h-12 rounded-full border border-white/20 bg-secondary text-foreground shadow-lg flex items-center justify-center hover:brightness-125 transition-colors active:scale-95"
                 >
                   <CalendarDays className="h-5 w-5" />
                 </button>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold bg-secondary text-foreground px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap">
+                <span className="text-sm font-semibold border border-white/20 bg-secondary text-foreground px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap">
                   Plan today&apos;s workout
                 </span>
                 <button
                   onClick={handleAutoPlan}
                   aria-label="Plan today's workout"
-                  className="w-12 h-12 rounded-full bg-secondary text-primary shadow-lg flex items-center justify-center hover:brightness-125 transition-colors active:scale-95"
+                  className="w-12 h-12 rounded-full border border-white/20 bg-secondary text-primary shadow-lg flex items-center justify-center hover:brightness-125 transition-colors active:scale-95"
                 >
                   <Sparkles className="h-5 w-5" />
                 </button>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold bg-secondary text-foreground px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap">
+                <span className="text-sm font-semibold border border-white/20 bg-secondary text-foreground px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap">
                   Enter an AI prompt
                 </span>
                 <button
                   onClick={handleGenerate}
                   aria-label="Enter an AI prompt"
-                  className="w-12 h-12 rounded-full bg-secondary text-foreground shadow-lg flex items-center justify-center hover:brightness-125 transition-colors active:scale-95"
+                  className="w-12 h-12 rounded-full border border-white/20 bg-secondary text-foreground shadow-lg flex items-center justify-center hover:brightness-125 transition-colors active:scale-95"
                 >
                   <Sparkles className="h-5 w-5" />
                 </button>

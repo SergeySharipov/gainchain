@@ -32,7 +32,7 @@ export function UndoToast({
     >
       <div
         role="status"
-        className="pointer-events-auto mx-auto flex max-w-[480px] items-center justify-between gap-3 rounded-full bg-secondary py-1.5 pl-4 pr-1.5 shadow-lg"
+        className="pointer-events-auto mx-auto flex max-w-[480px] items-center justify-between gap-3 rounded-full border border-white/20 bg-secondary py-1.5 pl-4 pr-1.5 shadow-lg"
       >
         <span className="text-sm">{message}</span>
         <button

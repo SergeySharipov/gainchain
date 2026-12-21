@@ -150,7 +150,7 @@ function ExercisePickerBody({
                         setSearch("");
                         setFilterGroup(null);
                       }}
-                      className="flex-1 min-w-0 py-2.5 text-left flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+                      className="flex-1 min-w-0 py-3 text-left flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
                     >
                       {!videoId && thumbnail}
                       <span className="text-sm">{ex.name}</span>

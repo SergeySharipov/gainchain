@@ -20,7 +20,7 @@ export function Toaster() {
           <div
             key={toast.id}
             role="status"
-            className="pointer-events-auto flex items-center gap-2 rounded-full border border-primary/50 bg-secondary py-2 pl-3 pr-4 text-sm font-medium text-primary shadow-lg"
+            className="pointer-events-auto flex items-center gap-2 rounded-full border border-primary/70 bg-secondary py-2 pl-3 pr-4 text-sm font-medium text-primary shadow-lg"
           >
             <Check className="h-4 w-4 shrink-0" />
             <span>{toast.message}</span>
