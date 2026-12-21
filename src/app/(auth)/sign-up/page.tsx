@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AuthHeading } from "@/components/layout/auth-heading";
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { APP_COOKIES, ROUTES, VALIDATION } from "@/constants";
 import { setCookie } from "@/lib/cookies";
+import { cn } from "@/lib/utils";
 
 /** Why someone who pressed Google on the sign-in page ended up here (see auth.ts). */
 function FromGoogleNotice() {
@@ -28,12 +29,25 @@ export default function SignUpPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [termsMissing, setTermsMissing] = useState(false);
+  const termsRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  /** Whether the box is ticked; if not, points the user to it. */
+  function checkTerms() {
+    if (acceptedTerms) return true;
+    setTermsMissing(true);
+    termsRef.current?.focus({ preventScroll: true });
+    termsRef.current?.scrollIntoView({ block: "center" });
+    return false;
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+
+    if (!checkTerms()) return;
 
     if (password.length < VALIDATION.PASSWORD_MIN_LENGTH) {
       setError("Password must be at least 8 characters.");
@@ -95,6 +109,45 @@ export default function SignUpPage() {
             <FromGoogleNotice />
           </Suspense>
 
+          {/* Above both ways to sign up, since it applies to both. */}
+          <div
+            className={cn(
+              "space-y-2 rounded-xl border p-4 text-left text-sm",
+              termsMissing ? "border-destructive" : "border-border",
+            )}
+          >
+            <label className="flex items-start gap-3">
+              <input
+                ref={termsRef}
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => {
+                  setAcceptedTerms(e.target.checked);
+                  setTermsMissing(false);
+                }}
+                aria-invalid={termsMissing}
+                aria-describedby={termsMissing ? "terms-missing" : undefined}
+                className="mt-0.5 size-5 shrink-0 accent-primary"
+              />
+              <span>
+                I&apos;m {VALIDATION.AGE_MIN} or older and agree to the{" "}
+                <Link href={ROUTES.TERMS} target="_blank" className="underline hover:text-primary">
+                  Terms and Conditions
+                </Link>{" "}
+                and{" "}
+                <Link href={ROUTES.PRIVACY} target="_blank" className="underline hover:text-primary">
+                  Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
+            {termsMissing && (
+              <p id="terms-missing" role="alert" className="text-destructive">
+                Tick this box to create your account.
+              </p>
+            )}
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1 text-left">
               <Label htmlFor="name">Name</Label>
@@ -134,34 +187,13 @@ export default function SignUpPage() {
               />
             </div>
 
-            <label className="flex items-start gap-3 text-left text-sm text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={acceptedTerms}
-                onChange={(e) => setAcceptedTerms(e.target.checked)}
-                required
-                className="mt-0.5 size-5 shrink-0 accent-primary"
-              />
-              <span>
-                I&apos;m {VALIDATION.AGE_MIN} or older and agree to the{" "}
-                <Link href={ROUTES.TERMS} target="_blank" className="underline hover:text-foreground">
-                  Terms and Conditions
-                </Link>{" "}
-                and{" "}
-                <Link href={ROUTES.PRIVACY} target="_blank" className="underline hover:text-foreground">
-                  Privacy Policy
-                </Link>
-                .
-              </span>
-            </label>
-
             {error && (
               <p className="text-sm text-destructive text-left">{error}</p>
             )}
 
             <Button
               type="submit"
-              disabled={loading || !acceptedTerms}
+              disabled={loading}
               className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold h-12 text-base"
             >
               {loading ? "Creating account…" : "Create Account"}
@@ -180,8 +212,8 @@ export default function SignUpPage() {
           <Button
             type="button"
             variant="outline"
-            disabled={!acceptedTerms}
             onClick={() => {
+              if (!checkTerms()) return;
               setCookie(APP_COOKIES.ACCEPTED_TERMS, "1", { maxAge: 10 * 60 });
               signIn("google", { callbackUrl: ROUTES.ONBOARDING });
             }}
