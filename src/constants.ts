@@ -48,6 +48,20 @@ export const TIMINGS = {
   PASSWORD_RESET_EXPIRES_MS: 60 * 60 * 1000, // 1 hour
 } as const;
 
+const HOUR_SECONDS = 60 * 60;
+
+/** How many requests are allowed per window, and what to say past that. */
+export const RATE_LIMITS = {
+  /** Per user, across all AI features. */
+  AI: { max: 20, windowSeconds: 24 * HOUR_SECONDS, message: "You've used your 20 AI requests for the day." },
+  /** Per IP address: high enough for people sharing a gym's Wi-Fi. */
+  SIGN_UP: { max: 10, windowSeconds: HOUR_SECONDS, message: "Too many sign-ups from your network." },
+  FORGOT_PASSWORD_IP: { max: 10, windowSeconds: HOUR_SECONDS, message: "Too many reset requests." },
+  RESET_PASSWORD: { max: 10, windowSeconds: HOUR_SECONDS, message: "Too many attempts." },
+  /** Per email address, so nobody's inbox can be flooded. */
+  FORGOT_PASSWORD_EMAIL: { max: 3, windowSeconds: HOUR_SECONDS, message: "Too many reset requests." },
+} as const;
+
 export const ANALYTICS = {
   HISTORY_DEFAULT_LIMIT: 10,
   HISTORY_UI_LIMIT: 20,

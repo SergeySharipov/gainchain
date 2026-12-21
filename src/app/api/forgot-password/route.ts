@@ -3,6 +3,8 @@ import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { sendPasswordResetEmail } from "@/lib/email";
 import { normalizeEmail } from "@/lib/normalize-email";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { hashResetToken } from "@/lib/reset-token";
 import { TIMINGS } from "@/constants";
 
 export async function POST(req: NextRequest) {
@@ -16,7 +18,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const user = await prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
+    // Counted for any email, registered or not, so a 429 reveals nothing either.
+    const normalizedEmail = normalizeEmail(email);
+    const limited =
+      (await rateLimit("FORGOT_PASSWORD_IP", clientIp(req))) ??
+      (await rateLimit("FORGOT_PASSWORD_EMAIL", normalizedEmail));
+    if (limited) return limited;
+
+    const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
 
     // Always return success to avoid email enumeration
     if (!user) {
@@ -30,7 +39,7 @@ export async function POST(req: NextRequest) {
     const expires = new Date(Date.now() + TIMINGS.PASSWORD_RESET_EXPIRES_MS);
 
     await prisma.passwordResetToken.create({
-      data: { token, userId: user.id, expires },
+      data: { token: hashResetToken(token), userId: user.id, expires },
     });
 
     const baseUrl = process.env.AUTH_URL ?? "http://localhost:3000";

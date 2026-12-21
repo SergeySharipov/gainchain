@@ -35,6 +35,10 @@ export default function PrivacyPage() {
         <li>
           <strong>AI feedback:</strong> the reviews written for you.
         </li>
+        <li>
+          <strong>Request counts:</strong> how often you use AI, sign up or reset a password, to stop
+          abuse. Your account, email or IP address is stored here only in scrambled form.
+        </li>
       </ul>
       <p>
         This is used to run the app: to sign you in, show your progress, compare your strength and

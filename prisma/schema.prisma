@@ -74,11 +74,23 @@ model VerificationToken {
 
 model PasswordResetToken {
   id        String   @id @default(cuid())
+  /// SHA-256 of the token in the emailed link, never the token itself.
   token     String   @unique
   userId    String
   expires   DateTime
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// How often a client did something lately (see src/lib/rate-limit.ts).
+model RateLimit {
+  /// Keyed hash of the action and the user, email or IP address.
+  key       String   @id
+  count     Int
+  /// When the count starts over; the row is deleted some time after.
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }
 
 model Exercise {

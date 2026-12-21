@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextResponse } from "next/server";
 import { jsonRequest } from "../../../../test/route-helpers";
 
 const m = vi.hoisted(() => ({
@@ -7,7 +8,9 @@ const m = vi.hoisted(() => ({
   updateUser: vi.fn(),
   deleteTokens: vi.fn(),
   transaction: vi.fn(),
+  rateLimit: vi.fn(),
 }));
+vi.mock("@/lib/rate-limit", () => ({ rateLimit: m.rateLimit, clientIp: () => "1.2.3.4" }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     passwordResetToken: { findUnique: m.findUnique, delete: m.deleteToken, deleteMany: m.deleteTokens },
@@ -17,6 +20,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 vi.mock("bcryptjs", () => ({ default: { hash: async () => "new-hash" } }));
 
+import { hashResetToken } from "@/lib/reset-token";
 import { POST } from "./route";
 
 const post = (body: unknown) => POST(jsonRequest(body));
@@ -26,6 +30,7 @@ beforeEach(() => {
   m.updateUser.mockImplementation((args) => args);
   m.deleteTokens.mockImplementation((args) => args);
   m.transaction.mockResolvedValue([]);
+  m.rateLimit.mockResolvedValue(null);
 });
 
 describe("POST /api/reset-password", () => {
@@ -40,6 +45,17 @@ describe("POST /api/reset-password", () => {
     expect(data.passwordChangedAt.getTime()).toBeGreaterThanOrEqual(before);
     expect(m.deleteTokens).toHaveBeenCalledWith({ where: { userId: "u1" } });
     expect(m.transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it("looks the token up by its hash", async () => {
+    await post({ token: "t", password: "new-password" });
+    expect(m.findUnique).toHaveBeenCalledWith({ where: { token: hashResetToken("t") } });
+  });
+
+  it("stops before looking up the token when over the limit", async () => {
+    m.rateLimit.mockResolvedValue(NextResponse.json({ error: "Too many" }, { status: 429 }));
+    expect((await post({ token: "t", password: "new-password" })).status).toBe(429);
+    expect(m.findUnique).not.toHaveBeenCalled();
   });
 
   it("refuses an expired link and changes nothing", async () => {

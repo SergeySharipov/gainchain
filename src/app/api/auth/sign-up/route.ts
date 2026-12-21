@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { normalizeEmail } from "@/lib/normalize-email";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -57,6 +58,9 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    const limited = await rateLimit("SIGN_UP", clientIp(req));
+    if (limited) return limited;
 
     const normalizedEmail = normalizeEmail(email);
 

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { hashResetToken } from "@/lib/reset-token";
 
 export async function POST(req: NextRequest) {
   try {
@@ -25,15 +27,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const limited = await rateLimit("RESET_PASSWORD", clientIp(req));
+    if (limited) return limited;
+
+    const tokenHash = hashResetToken(token);
     const record = await prisma.passwordResetToken.findUnique({
-      where: { token },
+      where: { token: tokenHash },
     });
 
     if (!record || record.expires < new Date()) {
       // Clean up expired token if it exists
       if (record) {
         await prisma.passwordResetToken
-          .delete({ where: { token } })
+          .delete({ where: { token: tokenHash } })
           .catch(() => {});
       }
       return NextResponse.json(

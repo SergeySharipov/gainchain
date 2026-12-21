@@ -8,6 +8,7 @@ import { diffDateOnlyDays, parseDateOnlyUTC, requestToday, utcDateString } from 
 import { loadGoals } from "@/lib/goal-values";
 import { gymDayWhere } from "@/lib/gym-day";
 import { weekProgress, weekStartOf, weekStreak } from "@/lib/habit";
+import { rateLimit, refundRateLimit } from "@/lib/rate-limit";
 import { findPRs } from "@/lib/strength";
 import { weekGymDays } from "@/lib/today";
 import { findGoalForWeek } from "@/lib/weekly-goal";
@@ -81,6 +82,9 @@ export async function POST(req: NextRequest) {
       { status: 503 },
     );
   }
+
+  const limited = await rateLimit("AI", userId!);
+  if (limited) return limited;
 
   const today = requestToday(req);
   const todayDate = parseDateOnlyUTC(today);
@@ -214,7 +218,10 @@ export async function POST(req: NextRequest) {
     AI_COACH_MODEL_CHAIN,
   );
 
-  if (!result.ok) return result.response;
+  if (!result.ok) {
+    await refundRateLimit("AI", userId!);
+    return result.response;
+  }
 
   const message = result.data;
 

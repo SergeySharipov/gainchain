@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextResponse } from "next/server";
 import { jsonRequest } from "../../../../test/route-helpers";
 
 const m = vi.hoisted(() => ({
@@ -6,7 +7,9 @@ const m = vi.hoisted(() => ({
   deleteMany: vi.fn(),
   create: vi.fn(),
   sendPasswordResetEmail: vi.fn(),
+  rateLimit: vi.fn(),
 }));
+vi.mock("@/lib/rate-limit", () => ({ rateLimit: m.rateLimit, clientIp: () => "1.2.3.4" }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: m.findUnique },
@@ -15,6 +18,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 vi.mock("@/lib/email", () => ({ sendPasswordResetEmail: m.sendPasswordResetEmail }));
 
+import { hashResetToken } from "@/lib/reset-token";
 import { POST } from "./route";
 
 const post = (body: unknown) => POST(jsonRequest(body));
@@ -27,6 +31,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   m.findUnique.mockResolvedValue({ id: "u1", email: "sam@example.com" });
   m.sendPasswordResetEmail.mockResolvedValue(undefined);
+  m.rateLimit.mockResolvedValue(null);
 });
 
 describe("POST /api/forgot-password", () => {
@@ -55,7 +60,29 @@ describe("POST /api/forgot-password", () => {
 
     const [to, url] = m.sendPasswordResetEmail.mock.calls[0];
     expect(to).toBe("sam@example.com");
-    expect(url).toContain(`/reset-password?token=${data.token}`);
+    // The link carries the token; the database only ever sees its hash.
+    const token = new URL(url).searchParams.get("token")!;
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    expect(data.token).not.toBe(token);
+    expect(data.token).toBe(hashResetToken(token));
+  });
+
+  it.each(["FORGOT_PASSWORD_IP", "FORGOT_PASSWORD_EMAIL"])(
+    "past the %s limit, sends nothing and keeps the last link working",
+    async (over) => {
+      m.rateLimit.mockImplementation(async (name: string) =>
+        name === over ? NextResponse.json({ error: "Too many" }, { status: 429 }) : null,
+      );
+      expect((await respond({ email: "Sam@example.com" })).status).toBe(429);
+      expect(m.findUnique).not.toHaveBeenCalled();
+      expect(m.deleteMany).not.toHaveBeenCalled();
+      expect(m.sendPasswordResetEmail).not.toHaveBeenCalled();
+    },
+  );
+
+  it("counts one email's requests together however it is typed", async () => {
+    await respond({ email: " Sam@Example.com" });
+    expect(m.rateLimit).toHaveBeenCalledWith("FORGOT_PASSWORD_EMAIL", "sam@example.com");
   });
 
   it("answers an unknown email with success and sends nothing", async () => {

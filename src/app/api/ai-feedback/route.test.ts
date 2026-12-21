@@ -13,7 +13,10 @@ const m = vi.hoisted(() => ({
   loadGoals: vi.fn(),
   findGoalForWeek: vi.fn(),
   createFeedback: vi.fn(),
+  rateLimit: vi.fn(),
+  refundRateLimit: vi.fn(),
 }));
+vi.mock("@/lib/rate-limit", () => ({ rateLimit: m.rateLimit, refundRateLimit: m.refundRateLimit }));
 vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
 vi.mock("@/lib/ai-generate", () => ({ generateTextWithFallback: m.generate }));
 vi.mock("@/lib/goal-values", () => ({ loadGoals: m.loadGoals }));
@@ -35,6 +38,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 11, 10, 9) });
   vi.stubEnv("GEMINI_API_KEY", "test-key");
   m.requireAuth.mockResolvedValue(signedIn());
+  m.rateLimit.mockResolvedValue(null);
   m.findUser.mockResolvedValue({ focus: null });
   m.findFirstSession.mockResolvedValue(null);
   m.findManySessions.mockResolvedValue([]);
@@ -57,6 +61,18 @@ describe("POST /api/ai-feedback", () => {
     m.requireAuth.mockResolvedValue(signedOut());
     expect((await POST(getRequest())).status).toBe(401);
     expect(m.generate).not.toHaveBeenCalled();
+  });
+
+  it("calls no model once the user is over the limit", async () => {
+    m.rateLimit.mockResolvedValue(new Response(null, { status: 429 }));
+    expect((await POST(getRequest())).status).toBe(429);
+    expect(m.generate).not.toHaveBeenCalled();
+  });
+
+  it("gives the request back when the AI is unavailable", async () => {
+    m.generate.mockResolvedValue({ ok: false, response: new Response(null, { status: 503 }) });
+    expect((await POST(getRequest())).status).toBe(503);
+    expect(m.refundRateLimit).toHaveBeenCalledWith("AI", TEST_USER_ID);
   });
 
   it("builds history only from past sessions with a completed set", async () => {

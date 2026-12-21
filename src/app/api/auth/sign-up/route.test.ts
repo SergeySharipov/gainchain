@@ -1,7 +1,8 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { findUnique, create } = vi.hoisted(() => ({ findUnique: vi.fn(), create: vi.fn() }));
+const { findUnique, create, rateLimit } = vi.hoisted(() => ({ findUnique: vi.fn(), create: vi.fn(), rateLimit: vi.fn() }));
+vi.mock("@/lib/rate-limit", () => ({ rateLimit, clientIp: () => "1.2.3.4" }));
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique, create } } }));
 
 import { POST } from "./route";
@@ -19,6 +20,7 @@ const valid = { name: "Sam", email: "Sam@Example.com", password: "correct horse"
 beforeEach(() => {
   findUnique.mockResolvedValue(null);
   create.mockResolvedValue({});
+  rateLimit.mockResolvedValue(null);
 });
 
 describe("POST /api/auth/sign-up validation", () => {
@@ -62,6 +64,13 @@ describe("POST /api/auth/sign-up", () => {
   it("stores a missing name as null", async () => {
     await post({ email: "a@b.co", password: "longenough", acceptedTerms: true });
     expect(create.mock.calls[0][0].data.name).toBeNull();
+  });
+
+  it("creates nothing and doesn't say whether the email is taken when over the limit", async () => {
+    rateLimit.mockResolvedValue(NextResponse.json({ error: "Too many" }, { status: 429 }));
+    expect((await post(valid)).status).toBe(429);
+    expect(findUnique).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it("returns 409 when the email is already registered", async () => {

@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextResponse } from "next/server";
 import { jsonRequest, signedIn } from "../../../../test/route-helpers";
 
-const m = vi.hoisted(() => ({ requireAuth: vi.fn(), findMany: vi.fn(), generateJson: vi.fn() }));
+const m = vi.hoisted(() => ({ requireAuth: vi.fn(), findMany: vi.fn(), generateJson: vi.fn(), rateLimit: vi.fn(), refundRateLimit: vi.fn() }));
+vi.mock("@/lib/rate-limit", () => ({ rateLimit: m.rateLimit, refundRateLimit: m.refundRateLimit }));
 vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
 vi.mock("@/lib/prisma", () => ({ prisma: { exercise: { findMany: m.findMany } } }));
 vi.mock("@/lib/ai-generate", async (importOriginal) => ({
@@ -18,6 +19,7 @@ beforeEach(() => {
   vi.stubEnv("GEMINI_API_KEY", "test-key");
   vi.spyOn(console, "error").mockImplementation(() => {});
   m.requireAuth.mockResolvedValue(signedIn());
+  m.rateLimit.mockResolvedValue(null);
   m.findMany.mockResolvedValue([{ id: "e1", name: "Bench Press", muscleGroup: "CHEST" }]);
 });
 
@@ -44,8 +46,15 @@ describe("POST /api/ai-generate-workout", () => {
     },
   );
 
-  it("passes a model failure through", async () => {
+  it("calls no model once the user is over the limit", async () => {
+    m.rateLimit.mockResolvedValue(NextResponse.json({ error: "Too many" }, { status: 429 }));
+    expect((await post()).status).toBe(429);
+    expect(m.generateJson).not.toHaveBeenCalled();
+  });
+
+  it("passes a model failure through and gives the request back", async () => {
     m.generateJson.mockResolvedValue({ ok: false, response: NextResponse.json({ error: "quota_exceeded" }, { status: 429 }) });
     expect((await post()).status).toBe(429);
+    expect(m.refundRateLimit).toHaveBeenCalledTimes(1);
   });
 });

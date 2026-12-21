@@ -3,9 +3,10 @@ import { requireAuth } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { generateJsonWithFallback, malformedReply } from "@/lib/ai-generate";
 import { sanitizeGeneratedPlan } from "@/lib/generated-workout";
+import { rateLimit, refundRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
-  const { error } = await requireAuth();
+  const { error, userId } = await requireAuth();
   if (error) return error;
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -25,6 +26,9 @@ export async function POST(req: NextRequest) {
   if (!prompt.trim()) {
     return NextResponse.json({ error: "Prompt is required" }, { status: 400 });
   }
+
+  const limited = await rateLimit("AI", userId);
+  if (limited) return limited;
 
   const exercises = await prisma.exercise.findMany({
     select: { id: true, name: true, muscleGroup: true },
@@ -58,7 +62,10 @@ Output format (exactly this structure):
     `${systemPrompt}\n\nUser request: ${prompt}`,
   );
 
-  if (!result.ok) return result.response;
+  if (!result.ok) {
+    await refundRateLimit("AI", userId);
+    return result.response;
+  }
 
   const plan = sanitizeGeneratedPlan(result.data, exercises);
   if (!plan) return malformedReply(result.data);

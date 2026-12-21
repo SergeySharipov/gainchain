@@ -77,7 +77,7 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
       });
       setData(result);
     } catch (e) {
-      if (e instanceof ApiError && e.status === 429) {
+      if (e instanceof ApiError && e.data?.error === "quota_exceeded") {
         const secs = (e.data?.retrySeconds as number) ?? 60;
         setError("quota_exceeded");
         startCountdown(secs);

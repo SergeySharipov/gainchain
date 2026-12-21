@@ -3,6 +3,7 @@ import { requireAuth } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { generateJsonWithFallback, malformedReply } from "@/lib/ai-generate";
 import { sanitizeGeneratedPlan } from "@/lib/generated-workout";
+import { rateLimit, refundRateLimit } from "@/lib/rate-limit";
 
 export async function POST() {
   const { userId, error } = await requireAuth();
@@ -15,6 +16,9 @@ export async function POST() {
       { status: 503 },
     );
   }
+
+  const limited = await rateLimit("AI", userId);
+  if (limited) return limited;
 
   const [sessions, exercises] = await Promise.all([
     prisma.workoutSession.findMany({
@@ -91,7 +95,10 @@ Output format (exactly this structure):
     systemPrompt,
   );
 
-  if (!result.ok) return result.response;
+  if (!result.ok) {
+    await refundRateLimit("AI", userId);
+    return result.response;
+  }
 
   const plan = sanitizeGeneratedPlan(result.data, exercises);
   if (!plan) return malformedReply(result.data);
