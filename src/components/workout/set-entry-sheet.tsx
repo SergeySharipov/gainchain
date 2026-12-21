@@ -55,8 +55,8 @@ function ValueButton({
   );
 }
 
-/** Pounds per tap of the weight buttons: a plate or dumbbell jump. The number pad does the fine tuning. */
-const WEIGHT_STEP = 5;
+/** Pounds per tap of the weight buttons, matching the 1-rep step. The number pad does bigger jumps. */
+const WEIGHT_STEP = 1;
 
 const DIFFICULTIES: { value: Difficulty; label: string; color: string }[] = [
   { value: "WARMUP", label: "Warmup", color: "bg-muted-foreground" },
