@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCalendar } from "@/hooks/use-calendar";
+import { useSlideIn } from "@/hooks/use-slide-in";
 import { cn } from "@/lib/utils";
 import { localDateString } from "@/lib/date";
 import type { MuscleGroup } from "@/types";
@@ -59,6 +60,9 @@ export function CalendarGrid({
   const currentYear = year ?? internalYear;
 
   const { data: calendarDays = [] } = useCalendar(currentMonth, currentYear);
+
+  const monthKey = `${currentYear}-${String(currentMonth).padStart(2, "0")}`;
+  const slideIn = useSlideIn(monthKey);
 
   const daysInMonth = getDaysInMonth(currentYear, currentMonth);
   const firstDay = getFirstDayOfMonth(currentYear, currentMonth);
@@ -141,51 +145,56 @@ export function CalendarGrid({
 
       {/* Calendar Grid — always reserve room for 6 week rows (6×43px + 5×8px gaps)
           so months with 5 rows don't make the content below jump. */}
-      <div className="grid grid-cols-7 content-start gap-2 min-h-[298px]">
-        {Array.from({ length: firstDay }).map((_, i) => (
-          <div key={`empty-${i}`} />
-        ))}
+      <div className="-mx-2 overflow-x-clip px-2">
+        <div
+          key={monthKey}
+          className={cn("grid grid-cols-7 content-start gap-2 min-h-[298px]", slideIn)}
+        >
+          {Array.from({ length: firstDay }).map((_, i) => (
+            <div key={`empty-${i}`} />
+          ))}
 
-        {Array.from({ length: daysInMonth }).map((_, i) => {
-          const day = i + 1;
-          const dateStr = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-          const entry = dayMap.get(dateStr);
-          const isToday = dateStr === todayStr;
-          const isSelected = selectedDate
-            ? dateStr === selectedDate
-            : dateStr === todayStr;
+          {Array.from({ length: daysInMonth }).map((_, i) => {
+            const day = i + 1;
+            const dateStr = `${monthKey}-${String(day).padStart(2, "0")}`;
+            const entry = dayMap.get(dateStr);
+            const isToday = dateStr === todayStr;
+            const isSelected = selectedDate
+              ? dateStr === selectedDate
+              : dateStr === todayStr;
 
-          return (
-            <button
-              // Keyed by full date, not day number: with key={day} the same DOM
-              // button is reused across months and transition-colors animates
-              // the old month's highlight (e.g. the 10th) fading out.
-              key={dateStr}
-              onClick={() => onSelectDate(dateStr)}
-              className={cn(
-                "min-h-[43px] flex flex-col items-center py-2 rounded-lg transition-colors relative",
-                isSelected && "bg-primary/20 font-bold text-foreground",
-                isToday && "ring-1 ring-primary ring-inset",
-                !isSelected && "hover:bg-white/5",
-              )}
-            >
-              <span className="text-sm leading-none">{day}</span>
-              {entry && entry.muscleGroups.length > 0 && (
-                <div className="flex flex-wrap justify-center w-[30px] gap-0.5 mt-1.5">
-                  {entry.muscleGroups.map((mg, idx) => (
-                    <div
-                      key={idx}
-                      className={cn("w-1.5 h-1.5 rounded-full", DOT_COLORS[mg])}
-                    />
-                  ))}
-                </div>
-              )}
-              {entry && entry.attended && entry.muscleGroups.length === 0 && (
-                <div className="w-1.5 h-1.5 rounded-full mt-1.5 bg-foreground/60" />
-              )}
-            </button>
-          );
-        })}
+            return (
+              <button
+                // Keyed by full date, not day number: with key={day} the same DOM
+                // button is reused across months and transition-colors animates
+                // the old month's highlight (e.g. the 10th) fading out.
+                key={dateStr}
+                onClick={() => onSelectDate(dateStr)}
+                className={cn(
+                  "min-h-[43px] flex flex-col items-center py-2 rounded-lg transition-colors relative",
+                  isSelected && "bg-primary/20 font-bold text-foreground",
+                  isToday && "ring-1 ring-primary ring-inset",
+                  !isSelected && "hover:bg-white/5",
+                )}
+              >
+                <span className="text-sm leading-none">{day}</span>
+                {entry && entry.muscleGroups.length > 0 && (
+                  <div className="flex flex-wrap justify-center w-[30px] gap-0.5 mt-1.5">
+                    {entry.muscleGroups.map((mg, idx) => (
+                      <div
+                        key={idx}
+                        className={cn("w-1.5 h-1.5 rounded-full", DOT_COLORS[mg])}
+                      />
+                    ))}
+                  </div>
+                )}
+                {entry && entry.attended && entry.muscleGroups.length === 0 && (
+                  <div className="w-1.5 h-1.5 rounded-full mt-1.5 bg-foreground/60" />
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

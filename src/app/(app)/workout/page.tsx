@@ -35,6 +35,7 @@ import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { showedUpMessage } from "@/lib/win";
 import { RestTimer } from "@/components/workout/rest-timer";
 import { useRestTimer } from "@/hooks/use-rest-timer";
+import { useSlideIn } from "@/hooks/use-slide-in";
 import { ExercisePickerSheet } from "@/components/workout/exercise-picker-sheet";
 import { SetEntrySheet } from "@/components/workout/set-entry-sheet";
 import { CalendarSheet } from "@/components/workout/calendar-sheet";
@@ -126,6 +127,7 @@ function WorkoutPageContent() {
   const pendingDeleteRef = useRef<Promise<unknown> | null>(null);
   const isToday = !viewDate || viewDate === localDateString();
   const attendedDate = viewDate ?? localDateString();
+  const slideIn = useSlideIn(attendedDate);
 
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const shiftDay = useCallback(
@@ -419,112 +421,114 @@ function WorkoutPageContent() {
         />
       )}
 
-      {/* Bottom padding clears the add FAB and rest timer, which float above the nav. */}
-      <div
-        className="px-4 space-y-3 pb-[5.5rem] min-h-[50vh]"
-        onTouchStart={onSwipeStart}
-        onTouchEnd={onSwipeEnd}
-      >
-        {isEmptyDay ? (
-          <div>
-            {isToday && (
-              <TodayPanel today={attendedDate} onAdd={handleAddMultipleExercises} />
-            )}
-            <div
-              className={cn(
-                "flex flex-col items-center justify-center text-center",
-                isToday ? "py-6" : "py-20",
+      {/* Clips the slide-in, which would otherwise make the page scroll sideways. */}
+      <div className="overflow-x-clip" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
+        {/* Bottom padding clears the add FAB and rest timer, which float above the nav. */}
+        <div
+          key={attendedDate}
+          className={cn("px-4 space-y-3 pb-[5.5rem] min-h-[50vh]", slideIn)}
+        >
+          {isEmptyDay ? (
+            <div>
+              {isToday && (
+                <TodayPanel today={attendedDate} onAdd={handleAddMultipleExercises} />
               )}
-            >
-              {!isToday && (
-                <>
-                  <div className="text-4xl mb-4">🏋️</div>
-                  <h2 className="text-lg font-semibold mb-1">No exercises yet</h2>
-                  <p className="text-sm text-muted-foreground mb-6">
-                    Tap + to start your workout
-                  </p>
-                </>
-              )}
-              <button
-                onClick={() => setPickerOpen(true)}
-                className="h-10 px-6 rounded-full bg-primary text-primary-foreground font-semibold text-sm"
+              <div
+                className={cn(
+                  "flex flex-col items-center justify-center text-center",
+                  isToday ? "py-6" : "py-20",
+                )}
               >
-                {isToday ? "Start with an exercise" : "Add First Exercise"}
-              </button>
-              {session?.attended ? (
-                <p className="mt-4 text-sm text-primary">
-                  ✓ Gym day recorded{" "}
-                  <button
-                    onClick={() => setAttended.mutate({ date: attendedDate, attended: false })}
-                    disabled={setAttended.isPending}
-                    className="ml-1 underline text-muted-foreground"
-                  >
-                    Undo
-                  </button>
-                </p>
-              ) : (
+                {!isToday && (
+                  <>
+                    <div className="text-4xl mb-4">🏋️</div>
+                    <h2 className="text-lg font-semibold mb-1">No exercises yet</h2>
+                    <p className="text-sm text-muted-foreground mb-6">
+                      Tap + to start your workout
+                    </p>
+                  </>
+                )}
                 <button
-                  onClick={() =>
-                    setAttended.mutate(
-                      { date: attendedDate, attended: true },
-                      { onSuccess: () => showSuccessToast(showedUpMessage()) },
-                    )
-                  }
-                  disabled={setAttended.isPending}
-                  className="mt-3 h-10 px-6 rounded-full bg-secondary text-foreground font-semibold text-sm active:bg-white/15"
+                  onClick={() => setPickerOpen(true)}
+                  className="h-10 px-6 rounded-full bg-primary text-primary-foreground font-semibold text-sm"
                 >
-                  Mark as gym day
+                  {isToday ? "Start with an exercise" : "Add First Exercise"}
                 </button>
-              )}
+                {session?.attended ? (
+                  <p className="mt-4 text-sm text-primary">
+                    ✓ Gym day recorded{" "}
+                    <button
+                      onClick={() => setAttended.mutate({ date: attendedDate, attended: false })}
+                      disabled={setAttended.isPending}
+                      className="ml-1 underline text-muted-foreground"
+                    >
+                      Undo
+                    </button>
+                  </p>
+                ) : (
+                  <button
+                    onClick={() =>
+                      setAttended.mutate(
+                        { date: attendedDate, attended: true },
+                        { onSuccess: () => showSuccessToast(showedUpMessage()) },
+                      )
+                    }
+                    disabled={setAttended.isPending}
+                    className="mt-3 h-10 px-6 rounded-full bg-secondary text-foreground font-semibold text-sm active:bg-white/15"
+                  >
+                    Mark as gym day
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        ) : (
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={filteredLogs?.map((l) => l.id) ?? []}
-              strategy={verticalListSortingStrategy}
+          ) : (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
             >
-              {filteredLogs?.map((log) => (
-                <SortableExerciseCard
-                  key={log.id}
-                  log={log}
-                  onAddPlannedSet={() => handleOpenAddSet(log)}
-                  onCompleteSet={(set) => handleOpenEditSet(log, set)}
-                  onCompleteAllSets={() => handleCompleteAllSets(log)}
-                  onDelete={() => setRemoveTarget(log)}
-                  onReplace={(keepSets) => {
-                    setReplaceKeepSets(keepSets);
-                    setReplaceTarget(log);
-                  }}
-                  isSelected={selectedExerciseLogId === log.id}
-                  onSelect={() => handleSelectExercise(log.id)}
-                />
-              ))}
-            </SortableContext>
-          </DndContext>
-        )}
+              <SortableContext
+                items={filteredLogs?.map((l) => l.id) ?? []}
+                strategy={verticalListSortingStrategy}
+              >
+                {filteredLogs?.map((log) => (
+                  <SortableExerciseCard
+                    key={log.id}
+                    log={log}
+                    onAddPlannedSet={() => handleOpenAddSet(log)}
+                    onCompleteSet={(set) => handleOpenEditSet(log, set)}
+                    onCompleteAllSets={() => handleCompleteAllSets(log)}
+                    onDelete={() => setRemoveTarget(log)}
+                    onReplace={(keepSets) => {
+                      setReplaceKeepSets(keepSets);
+                      setReplaceTarget(log);
+                    }}
+                    isSelected={selectedExerciseLogId === log.id}
+                    onSelect={() => handleSelectExercise(log.id)}
+                  />
+                ))}
+              </SortableContext>
+            </DndContext>
+          )}
 
-        {pendingExerciseIds.map((exerciseId, index) => (
-          <PendingExerciseCard key={`${exerciseId}-${index}`} exerciseId={exerciseId} />
-        ))}
+          {pendingExerciseIds.map((exerciseId, index) => (
+            <PendingExerciseCard key={`${exerciseId}-${index}`} exerciseId={exerciseId} />
+          ))}
 
-        {session?.exerciseLogs.some((l) => l.sets.some((s) => s.completed)) && (
-          <Button
-            variant="secondary"
-            className="h-11 w-full rounded-full text-base"
-            onClick={() => {
-              rest.stop();
-              setCompleteOpen(true);
-            }}
-          >
-            <Flag className="mr-1.5 h-4 w-4" />
-            Show summary
-          </Button>
-        )}
+          {session?.exerciseLogs.some((l) => l.sets.some((s) => s.completed)) && (
+            <Button
+              variant="secondary"
+              className="h-11 w-full rounded-full text-base"
+              onClick={() => {
+                rest.stop();
+                setCompleteOpen(true);
+              }}
+            >
+              <Flag className="mr-1.5 h-4 w-4" />
+              Show summary
+            </Button>
+          )}
+        </div>
       </div>
 
       {undoDelete && (
