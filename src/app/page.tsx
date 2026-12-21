@@ -162,8 +162,8 @@ export default function LandingPage() {
         <FeatureSection
           title="Reach your goal"
           className="bg-[#323236]"
-          titleClassName="font-black font-stretch-150%"
-          why="“Get stronger” never ends. A 185 lb bench by February tells you what to do today."
+          titleClassName="font-extrabold font-stretch-100%"
+          why="“Get stronger” is hard to train for. “Bench 185 lb by the end of February” gives you a number to work toward."
           how="Set a target for a lift or a body measurement, with a date if you want one. Progress fills in from the workouts and measurements you log, so you always know how far there is to go."
         >
           <PhoneShot
