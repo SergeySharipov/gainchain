@@ -4,7 +4,7 @@
 
 A gym log that helps you show up, lift a bit more and reach your goals.
 
-[![CI](https://github.com/SergeySharipov/gym-app/actions/workflows/ci.yml/badge.svg)](https://github.com/SergeySharipov/gym-app/actions/workflows/ci.yml)
+[![CI](https://github.com/SergeySharipov/gainchain/actions/workflows/ci.yml/badge.svg)](https://github.com/SergeySharipov/gainchain/actions/workflows/ci.yml)
 
 **[Try it live](https://gain-chain.vercel.app)**
 
