@@ -194,6 +194,7 @@ export function AddFromDaySheet({
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent
         side="bottom"
+        initialFocus={false}
         className="h-[80vh]"
       >
         <SheetHeader>

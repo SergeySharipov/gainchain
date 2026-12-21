@@ -195,6 +195,7 @@ export function ExercisePickerSheet({
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side="bottom"
+          initialFocus={false}
           className="h-[80vh]"
         >
           <SheetHeader>
