@@ -4,13 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { FeatureSection, PAGE_WIDTH } from "@/components/landing/feature-section";
 import { PhoneShot } from "@/components/landing/phone-shot";
+import { PlayableSet } from "@/components/landing/playable-set";
+import { PlayableWeek } from "@/components/landing/playable-week";
 import { ROUTES } from "@/constants";
 import { cn } from "@/lib/utils";
 import analytics from "@/assets/landing/analytics.webp";
 import body from "@/assets/landing/body.webp";
 import goals from "@/assets/landing/goals.webp";
 import liftChart from "@/assets/landing/lift-chart.webp";
-import set from "@/assets/landing/set.webp";
 import today from "@/assets/landing/today.webp";
 import workout from "@/assets/landing/workout.webp";
 import year from "@/assets/landing/year.webp";
@@ -115,12 +116,7 @@ export default function LandingPage() {
             </p>
             <CreateAccountLink />
           </div>
-          <PhoneShot
-            src={workout}
-            priority
-            className="lg:justify-self-end"
-            alt="A logged workout: four exercises with every set's weight and reps, green marks where the weight went up by 5 lb, and a 20-week streak."
-          />
+          <PlayableSet />
         </section>
 
         {/* Like the headings, the backgrounds step up from one section to the next. */}
@@ -131,14 +127,17 @@ export default function LandingPage() {
           why="The best program does nothing if you skip it. Training regularly matters more than any single workout."
           how="Pick how many days a week you want to train, then keep the weekly streak going. Rest days are part of the plan, and the first week you miss in a month doesn't break the streak. When you open the app, your most overdue workout is ready to add with one tap, and every gym day fills in your year."
         >
+          <div className="space-y-6">
+            <PlayableWeek />
+            <PhoneShot
+              src={year}
+              alt="The last 12 months as a calendar grid, with 139 gym days filled in."
+            />
+          </div>
           <PhoneShot
             src={today}
-            alt="The home screen: two of three workouts done this week, a 19-week streak, and a suggested chest and triceps workout to add."
-          />
-          <PhoneShot
-            src={year}
             className="sm:mt-20"
-            alt="The last 12 months as a calendar grid, with 139 gym days filled in."
+            alt="The home screen: two of three workouts done this week, a 19-week streak, and a suggested chest and triceps workout to add."
           />
         </FeatureSection>
 
@@ -150,8 +149,8 @@ export default function LandingPage() {
           how="Open a set and your previous weight and reps are already there. Tap “Beat it” to aim for one more rep, or add some weight. Each lift has a chart, so slow progress is still progress you can see. Not sure how a movement is done? Tap its picture to watch a YouTube video of it."
         >
           <PhoneShot
-            src={set}
-            alt="Logging a bench press set: last time was 170 lb for 9 reps, with a button that fills in 170 lb for 10."
+            src={workout}
+            alt="A logged workout: four exercises with every set's weight and reps, green marks where the weight went up by 5 lb, and a 20-week streak."
           />
           <PhoneShot
             src={liftChart}

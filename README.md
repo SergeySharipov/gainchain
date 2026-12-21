@@ -41,7 +41,7 @@ A proxy (`src/proxy.ts`) shows signed-out visitors the landing page at `/`, send
 
 ### Landing (`/`)
 
-The public page: what the app does and why each part matters, in the order of the product priorities above, with sign-up links. Its screenshots are in `src/assets/landing` and show a made-up account, never real user data.
+The public page: what the app does and why each part matters, in the order of the product priorities above, with sign-up links. Its screenshots are in `src/assets/landing` and show a made-up account, never real user data. Two parts can be tried: a set (`playable-set.tsx`) and a week (`playable-week.tsx`). They copy how the set sheet and the habit card behave, so change them together; the barbell is only an illustration.
 
 ### Auth and onboarding
 

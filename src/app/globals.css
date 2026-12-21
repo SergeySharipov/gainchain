@@ -252,6 +252,21 @@
   }
 }
 
+/* One rep of the landing page's barbell */
+@keyframes barbell-rep {
+  45% {
+    transform: translateY(-3rem);
+  }
+}
+.barbell-rep {
+  animation: barbell-rep 700ms ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .barbell-rep {
+    animation: none;
+  }
+}
+
 /* Theme date/time picker icons to match foreground color */
 input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator,
