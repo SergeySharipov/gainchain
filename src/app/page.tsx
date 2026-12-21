@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Anybody } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
-import { FeatureSection } from "@/components/landing/feature-section";
+import { FeatureSection, PAGE_WIDTH } from "@/components/landing/feature-section";
 import { PhoneShot } from "@/components/landing/phone-shot";
 import { ROUTES } from "@/constants";
 import { cn } from "@/lib/utils";
@@ -80,8 +80,8 @@ function CreateAccountLink({ className }: { className?: string }) {
 
 export default function LandingPage() {
   return (
-    <div className={`${display.variable} mx-auto w-full max-w-6xl px-5 sm:px-8`}>
-      <header className="flex items-center justify-between py-5">
+    <div className={display.variable}>
+      <header className={cn(PAGE_WIDTH, "flex items-center justify-between py-5")}>
         <span className="flex items-center gap-1 font-display text-xl font-extrabold">
           {/* The icon file has black padding; the negative margin lines its edge up with the text below. */}
           <Image src={appIcon} alt="" width={64} height={64} priority className="-my-2 -ml-2.5" />
@@ -99,12 +99,17 @@ export default function LandingPage() {
       </header>
 
       <main>
-        <section className="grid gap-12 pt-10 pb-16 lg:grid-cols-[7fr_5fr] lg:items-center lg:gap-16 lg:pb-28">
+        <section
+          className={cn(
+            PAGE_WIDTH,
+            "grid gap-12 pt-10 pb-16 lg:grid-cols-[7fr_5fr] lg:items-center lg:gap-16 lg:pb-28",
+          )}
+        >
           <div className="max-w-xl space-y-7">
             <h1 className="font-display text-5xl leading-[1.02] font-bold text-balance sm:text-7xl">
               Your last workout is the one to beat
             </h1>
-            <p className="max-w-md text-lg leading-relaxed text-muted-foreground">
+            <p className="max-w-md text-lg leading-relaxed text-foreground/80">
               GainChain is a gym log for your phone. It keeps you showing up, shows what you lifted
               last time, and tracks the goals you&apos;re working toward.
             </p>
@@ -118,8 +123,10 @@ export default function LandingPage() {
           />
         </section>
 
+        {/* Like the headings, the backgrounds step up from one section to the next. */}
         <FeatureSection
           title="Show up"
+          className="bg-[#19191b]"
           titleClassName="font-light font-stretch-75%"
           why="The best program does nothing if you skip it. Training regularly matters more than any single workout."
           how="Pick how many days a week you want to train, then keep the weekly streak going. Rest days are part of the plan, and the first week you miss in a month doesn't break the streak. When you open the app, your most overdue workout is ready to add with one tap, and every gym day fills in your year."
@@ -137,6 +144,7 @@ export default function LandingPage() {
 
         <FeatureSection
           title="Lift a bit more"
+          className="bg-[#252528]"
           titleClassName="font-semibold font-stretch-100%"
           why="You get stronger by doing slightly more than last time. That's hard to do if you can't remember last time."
           how="Open a set and your previous weight and reps are already there. Tap “Beat it” to aim for one more rep, or add some weight. Each lift has a chart, so slow progress is still progress you can see. Not sure how a movement is done? Tap its picture to watch a YouTube video of it."
@@ -154,6 +162,7 @@ export default function LandingPage() {
 
         <FeatureSection
           title="Reach your goal"
+          className="bg-[#323236]"
           titleClassName="font-black font-stretch-150%"
           why="“Get stronger” never ends. A 185 lb bench by February tells you what to do today."
           how="Set a target for a lift or a body measurement, with a date if you want one. Progress fills in from the workouts and measurements you log, so you always know how far there is to go."
@@ -169,14 +178,16 @@ export default function LandingPage() {
           />
         </FeatureSection>
 
-        <section className="grid gap-12 border-t border-border py-16 lg:grid-cols-[7fr_5fr] lg:gap-16 lg:py-28">
+        <section
+          className={cn(PAGE_WIDTH, "grid gap-12 py-16 lg:grid-cols-[7fr_5fr] lg:gap-16 lg:py-28")}
+        >
           <div>
             <h2 className="font-display text-3xl font-bold sm:text-4xl">Also in the app</h2>
             <dl className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2">
               {MORE_FEATURES.map(({ name, why }) => (
                 <div key={name}>
                   <dt className="font-semibold">{name}</dt>
-                  <dd className="mt-1 leading-relaxed text-muted-foreground">{why}</dd>
+                  <dd className="mt-1 leading-relaxed text-foreground/80">{why}</dd>
                 </div>
               ))}
             </dl>
@@ -188,12 +199,12 @@ export default function LandingPage() {
           />
         </section>
 
-        <section className="space-y-6 border-t border-border py-16 lg:py-28">
+        <section className={cn(PAGE_WIDTH, "space-y-6 pb-16 lg:pb-28")}>
           <Image src={appIcon} alt="The GainChain app icon" width={128} height={128} className="-ml-5" />
           <h2 className="max-w-2xl font-display text-4xl leading-tight font-bold text-balance sm:text-5xl">
             Log your next workout, then beat it
           </h2>
-          <p className="max-w-md leading-relaxed text-muted-foreground">
+          <p className="max-w-md leading-relaxed text-foreground/80">
             GainChain runs in your browser. Add it to your phone&apos;s home screen and it opens like
             any other app.
           </p>
