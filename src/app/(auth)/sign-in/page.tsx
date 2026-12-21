@@ -4,6 +4,7 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { AuthHeading } from "@/components/layout/auth-heading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,17 +41,7 @@ export default function SignInPage() {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-8 text-center">
-        <div className="space-y-2">
-          <h1 className="text-4xl font-bold tracking-tight">
-            <Link
-              href="/"
-              className="rounded-md outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              GainChain
-            </Link>
-          </h1>
-          <p className="text-muted-foreground text-sm">Train. Earn. Evolve.</p>
-        </div>
+        <AuthHeading />
 
         <div className="bg-card rounded-2xl p-8 space-y-6">
           <div className="space-y-1 text-left">
