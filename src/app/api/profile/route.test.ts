@@ -86,6 +86,18 @@ describe("PATCH /api/profile weekly goal", () => {
     expect(update).not.toHaveBeenCalled();
     expect(createMany).not.toHaveBeenCalled();
   });
+
+  it("saves only the goal, dropping anything else in settings", async () => {
+    savedGoal(3);
+    await patch({ settings: { weeklyTarget: 3, showAICoach: true, junk: "x".repeat(1000) } });
+    expect(update.mock.calls[0][0].data).toEqual({ settings: { weeklyTarget: 3 } });
+  });
+
+  it("rejects settings without a goal, which would erase the saved one", async () => {
+    expect((await patch({ settings: {} })).status).toBe(400);
+    expect((await patch({ settings: [] })).status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+  });
 });
 
 describe("PATCH /api/profile focus", () => {

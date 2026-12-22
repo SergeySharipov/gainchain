@@ -53,7 +53,7 @@ describe("POST /api/ai-generate-workout", () => {
   });
 
   it("passes a model failure through and gives the request back", async () => {
-    m.generateJson.mockResolvedValue({ ok: false, response: NextResponse.json({ error: "quota_exceeded" }, { status: 429 }) });
+    m.generateJson.mockResolvedValue({ ok: false, refund: true, response: NextResponse.json({ error: "quota_exceeded" }, { status: 429 }) });
     expect((await post()).status).toBe(429);
     expect(m.refundRateLimit).toHaveBeenCalledTimes(1);
   });

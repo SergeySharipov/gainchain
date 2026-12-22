@@ -70,7 +70,7 @@ describe("POST /api/ai-feedback", () => {
   });
 
   it("gives the request back when the AI is unavailable", async () => {
-    m.generate.mockResolvedValue({ ok: false, response: new Response(null, { status: 503 }) });
+    m.generate.mockResolvedValue({ ok: false, refund: true, response: new Response(null, { status: 503 }) });
     expect((await POST(getRequest())).status).toBe(503);
     expect(m.refundRateLimit).toHaveBeenCalledWith("AI", TEST_USER_ID);
   });

@@ -63,7 +63,7 @@ Output format (exactly this structure):
   );
 
   if (!result.ok) {
-    await refundRateLimit("AI", userId);
+    if (result.refund) await refundRateLimit("AI", userId);
     return result.response;
   }
 

@@ -1,7 +1,17 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
+const securityHeaders = [
+  // No other site may show this one in a frame. The second is for older browsers.
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  // Other sites get the domain only. Not "no-referrer": YouTube refuses to play embeds without one.
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+];
+
 const nextConfig: NextConfig = {
+  headers: async () => [{ source: "/:path*", headers: securityHeaders }],
   images: {
     remotePatterns: [
       {

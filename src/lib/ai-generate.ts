@@ -12,11 +12,12 @@ type GeminiError = {
 };
 
 type Ok<T> = { ok: true; data: T };
-type Err = { ok: false; response: NextResponse };
+/** `refund`: no model answered, so the request shouldn't count toward the user's limit. */
+type Err = { ok: false; response: NextResponse; refund: boolean };
 type Result<T> = Ok<T> | Err;
 
-function err(response: NextResponse): Err {
-  return { ok: false, response };
+function err(response: NextResponse, refund: boolean): Err {
+  return { ok: false, response, refund };
 }
 
 function quotaResponse(geminiErr: GeminiError): NextResponse {
@@ -63,6 +64,9 @@ async function runWithFallback<T>(
   const genAI = new GoogleGenerativeAI(apiKey);
   let lastErr: unknown;
   let allQuota = true;
+  // A model that replies has done the work, even if the reply is blocked or
+  // unusable. Refunding those would let a prompt built to fail run for free.
+  let answered = false;
 
   for (const modelId of models) {
     try {
@@ -72,6 +76,7 @@ async function runWithFallback<T>(
         generationConfig: configFor(modelId, generationConfig),
         ...(system ? { systemInstruction: system } : {}),
       });
+      answered = true;
       return parse(result.response.text());
     } catch (e: unknown) {
       const geminiErr = e as GeminiError;
@@ -98,6 +103,7 @@ async function runWithFallback<T>(
             { error: "AI is not set up correctly: the Gemini API key was rejected. Check GEMINI_API_KEY." },
             { status: 503 },
           ),
+          !answered,
         );
       }
       console.warn(
@@ -107,11 +113,12 @@ async function runWithFallback<T>(
     }
   }
 
-  if (allQuota) return err(quotaResponse(lastErr as GeminiError));
+  if (allQuota) return err(quotaResponse(lastErr as GeminiError), true);
   console.error("[ai] all models unavailable:", lastErr);
   reportError(lastErr, "ai");
   return err(
     NextResponse.json({ error: "all_models_unavailable" }, { status: 503 }),
+    !answered,
   );
 }
 
@@ -167,6 +174,7 @@ export function generateJsonWithFallback<T>(
             { error: FAILED_TO_GENERATE },
             { status: 500 },
           ),
+          false,
         );
       }
     },

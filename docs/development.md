@@ -11,7 +11,7 @@
 | `npm test` | Run the tests |
 | `npm run db:migrate` | Run Prisma migrations in dev |
 | `npm run db:deploy` | Deploy Prisma migrations (production) |
-| `npm run db:seed` | Seed the exercise library and a test user |
+| `npm run db:seed` | Seed the exercise library, and a test user if the database is on localhost |
 | `npm run db:studio` | Open Prisma Studio |
 | `npm run db:generate` | Regenerate the Prisma client |
 

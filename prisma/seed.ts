@@ -4,6 +4,7 @@ import { config } from "dotenv";
 import path from "path";
 import bcryptjs from "bcryptjs";
 import { inferLoadType } from "../src/lib/load-type";
+import { isLocalDatabase } from "../src/lib/local-database";
 
 // Load environment variables from .env.local and .env
 config({ path: path.join(__dirname, "..", ".env.local") });
@@ -562,7 +563,12 @@ async function main() {
 
   console.log(`Seeded ${exercises.length} exercises.`);
 
-  // Seed test user from environment variables
+  // Seed test user from environment variables. Its password is a known one, so
+  // it must never reach a database that real people sign in to.
+  if (!isLocalDatabase(process.env.DATABASE_URL)) {
+    console.log("Skipping the test user: DATABASE_URL is not on this machine.");
+    return;
+  }
   console.log("Seeding test user...");
 
   const testUserEmail = process.env.TEST_USER_EMAIL;
@@ -579,11 +585,8 @@ async function main() {
 
     await prisma.user.upsert({
       where: { email: testUserEmail },
-      update: {
-        name: testUserName,
-        heightCm: testUserHeightCm,
-        ...(hashedPassword && { password: hashedPassword }),
-      },
+      // An account that already exists keeps its password.
+      update: { name: testUserName, heightCm: testUserHeightCm },
       create: {
         email: testUserEmail,
         name: testUserName,

@@ -48,7 +48,7 @@ describe("POST /api/ai-auto-plan", () => {
   });
 
   it("gives the request back when the AI is unavailable", async () => {
-    m.generateJson.mockResolvedValue({ ok: false, response: NextResponse.json({}, { status: 503 }) });
+    m.generateJson.mockResolvedValue({ ok: false, refund: true, response: NextResponse.json({}, { status: 503 }) });
     expect((await POST()).status).toBe(503);
     expect(m.refundRateLimit).toHaveBeenCalledWith("AI", TEST_USER_ID);
   });

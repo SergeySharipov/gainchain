@@ -125,13 +125,14 @@ export async function PATCH(req: NextRequest) {
         { status: 400 }
       );
     }
-    if ("weeklyTarget" in body.settings && !isWeeklyTarget(body.settings.weeklyTarget)) {
+    if (!isWeeklyTarget(body.settings.weeklyTarget)) {
       return NextResponse.json(
         { error: "weeklyTarget must be a whole number of days from 1 to 7" },
         { status: 400 }
       );
     }
-    data.settings = body.settings;
+    // The weekly goal is the only setting there is; anything else sent is dropped.
+    data.settings = { weeklyTarget: body.settings.weeklyTarget };
   }
 
   if (Object.keys(data).length === 0) {
@@ -142,7 +143,7 @@ export async function PATCH(req: NextRequest) {
   }
 
   const goalChanges =
-    data.settings !== undefined && "weeklyTarget" in body.settings
+    data.settings !== undefined
       ? await weeklyGoalChanges(userId!, body.settings.weeklyTarget, requestToday(req))
       : [];
 

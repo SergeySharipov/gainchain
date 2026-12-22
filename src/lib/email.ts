@@ -4,6 +4,8 @@ export async function sendPasswordResetEmail(email: string, resetUrl: string) {
   const apiKey = process.env.MAILEROO_API_KEY;
 
   if (!apiKey) {
+    // A working link must not end up in production logs.
+    if (process.env.NODE_ENV === "production") throw new Error("MAILEROO_API_KEY is not set");
     console.log(`[DEV] Password reset link for ${email}: ${resetUrl}`);
     return;
   }

@@ -135,6 +135,33 @@ describe("generateTextWithFallback", () => {
   });
 });
 
+describe("refund", () => {
+  const blocked = {
+    response: {
+      text: () => {
+        throw new Error("Text not available. Response was blocked due to SAFETY");
+      },
+    },
+  };
+
+  it("is due when no model answered", async () => {
+    generateContent.mockRejectedValue({ status: 429 });
+    expect(await generateTextWithFallback("key", "p")).toMatchObject({ ok: false, refund: true });
+    generateContent.mockRejectedValue({ status: 503 });
+    expect(await generateTextWithFallback("key", "p")).toMatchObject({ ok: false, refund: true });
+  });
+
+  it("is not due for a cut-off reply", async () => {
+    generateContent.mockResolvedValue(reply('{"exercises":[{"exer'));
+    expect(await generateJsonWithFallback("key", "p")).toMatchObject({ ok: false, refund: false });
+  });
+
+  it("is not due once a reply was blocked, even if the other models are down", async () => {
+    generateContent.mockResolvedValueOnce(blocked).mockRejectedValue({ status: 503 });
+    expect(await generateTextWithFallback("key", "p")).toMatchObject({ ok: false, refund: false });
+  });
+});
+
 describe("generateJsonWithFallback", () => {
   it("parses a JSON reply and asks for a JSON mime type", async () => {
     generateContent.mockResolvedValueOnce(reply('{"a":1}'));
