@@ -15,6 +15,14 @@
 | `npm run db:studio` | Open Prisma Studio |
 | `npm run db:generate` | Regenerate the Prisma client |
 
+## Error reports
+
+Errors go to [Sentry](https://sentry.io) when `NEXT_PUBLIC_SENTRY_DSN` is set, which should only be on Vercel. It is read at build time, so changing it needs a redeploy.
+
+- Uncaught errors are reported on their own. One that the server catches and answers itself has to be passed to `reportError` (`src/lib/report-error.ts`).
+- The app holds health data, so `src/lib/sentry-options.ts` turns off everything Sentry would collect about a user or request and cleans error text. Don't put user data in an error's message.
+- Set `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN` in the build to upload source maps; without them, browser errors point at minified code.
+
 ## Adding exercises
 
 1. Add an entry to the exercise list in `prisma/seed.ts`, e.g. `{ name: "Lat Pull Down", muscleGroup: "BACK", ...yt("<youtube-id>") }`. `muscleGroup` must be a value of the `MuscleGroup` enum in `prisma/schema.prisma`; add `isTimeBased: true` for timed exercises.

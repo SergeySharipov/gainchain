@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { RATE_LIMITS } from "@/constants";
 import { prisma } from "@/lib/prisma";
+import { reportError } from "@/lib/report-error";
 
 type LimitName = keyof typeof RATE_LIMITS;
 
@@ -58,6 +59,7 @@ export async function rateLimit(name: LimitName, id: string): Promise<NextRespon
     );
   } catch (err) {
     console.error("[rate-limit]", err);
+    reportError(err, "rate-limit");
     return null;
   }
 }
@@ -71,6 +73,7 @@ export async function refundRateLimit(name: LimitName, id: string): Promise<void
     });
   } catch (err) {
     console.error("[rate-limit]", err);
+    reportError(err, "rate-limit");
   }
 }
 

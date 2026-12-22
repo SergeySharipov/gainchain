@@ -4,6 +4,7 @@ import {
 } from "@google/generative-ai";
 import { NextResponse } from "next/server";
 import { AI_MODEL_FALLBACK_CHAIN, AI_THINKING_MODELS } from "@/constants";
+import { reportError } from "@/lib/report-error";
 
 type GeminiError = {
   status?: number;
@@ -91,6 +92,7 @@ async function runWithFallback<T>(
         geminiErr?.status === 403
       ) {
         console.error("[ai] API key rejected:", e);
+        reportError(e, "ai");
         return err(
           NextResponse.json(
             { error: "AI is not set up correctly: the Gemini API key was rejected. Check GEMINI_API_KEY." },
@@ -107,6 +109,7 @@ async function runWithFallback<T>(
 
   if (allQuota) return err(quotaResponse(lastErr as GeminiError));
   console.error("[ai] all models unavailable:", lastErr);
+  reportError(lastErr, "ai");
   return err(
     NextResponse.json({ error: "all_models_unavailable" }, { status: 503 }),
   );
@@ -138,6 +141,8 @@ const FAILED_TO_GENERATE = "Failed to generate. Please try again.";
 /** The response for a reply that parsed as JSON but isn't shaped as asked. */
 export function malformedReply(reply: unknown): NextResponse {
   console.error("[ai] unexpected JSON shape:", JSON.stringify(reply)?.slice(0, 200));
+  // Without the reply: it is written from the user's own data.
+  reportError(new Error("AI reply has an unexpected shape"), "ai");
   return NextResponse.json({ error: FAILED_TO_GENERATE }, { status: 500 });
 }
 
@@ -156,6 +161,7 @@ export function generateJsonWithFallback<T>(
         return { ok: true, data: JSON.parse(raw) as T };
       } catch (e) {
         console.error("[ai] JSON parse error:", e, raw.slice(0, 200));
+        reportError(new Error("AI reply is not valid JSON"), "ai");
         return err(
           NextResponse.json(
             { error: FAILED_TO_GENERATE },

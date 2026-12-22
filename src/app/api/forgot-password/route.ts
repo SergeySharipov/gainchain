@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { sendPasswordResetEmail } from "@/lib/email";
 import { normalizeEmail } from "@/lib/normalize-email";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { reportError } from "@/lib/report-error";
 import { hashResetToken } from "@/lib/reset-token";
 import { TIMINGS } from "@/constants";
 
@@ -51,12 +52,14 @@ export async function POST(req: NextRequest) {
       await sendPasswordResetEmail(user.email, resetUrl);
     } catch (err) {
       console.error("[forgot-password] failed to send reset email", err);
+      reportError(err, "reset-email");
     }
 
     return NextResponse.json({ success: true });
   } catch (err) {
     // Log the details server-side; never send internal errors to the client.
     console.error("[forgot-password]", err);
+    reportError(err, "forgot-password");
     return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
   }
 }

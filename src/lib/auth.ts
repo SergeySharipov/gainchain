@@ -5,9 +5,16 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
 import { normalizeEmail } from "@/lib/normalize-email";
 import { clientIp, rateLimit, refundRateLimit } from "@/lib/rate-limit";
+import { reportError } from "@/lib/report-error";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { APP_COOKIES, ROUTES, SIGN_IN_RATE_LIMITED } from "@/constants";
+
+/**
+ * Auth.js failures that mean something is broken, not that a sign-in was refused.
+ * Matched on Auth.js's own `type`: class names don't survive minifying.
+ */
+const AUTH_FAULTS = ["AdapterError", "CallbackRouteError"];
 
 /** Tells the sign-in page to say "too many attempts" rather than "wrong password". */
 class TooManySignIns extends CredentialsSignin {
@@ -57,6 +64,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   session: { strategy: "jwt" },
+  logger: {
+    error(error) {
+      console.error("[auth]", error);
+      if (!("type" in error) || !AUTH_FAULTS.includes(String(error.type))) return;
+      const cause = (error.cause as { err?: unknown } | undefined)?.err;
+      reportError(cause ?? error, "auth");
+    },
+  },
   pages: {
     signIn: ROUTES.SIGN_IN,
   },

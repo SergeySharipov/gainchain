@@ -9,6 +9,7 @@ import { loadGoals } from "@/lib/goal-values";
 import { gymDayWhere } from "@/lib/gym-day";
 import { weekProgress, weekStartOf, weekStreak } from "@/lib/habit";
 import { rateLimit, refundRateLimit } from "@/lib/rate-limit";
+import { reportError } from "@/lib/report-error";
 import { findPRs } from "@/lib/strength";
 import { weekGymDays } from "@/lib/today";
 import { findGoalForWeek } from "@/lib/weekly-goal";
@@ -63,6 +64,7 @@ export async function GET() {
       );
     }
     console.error("[ai-feedback] fetch error:", err);
+    reportError(err, "ai-feedback");
     return NextResponse.json(
       { error: "Failed to load AI feedback." },
       { status: 500 },
@@ -238,6 +240,7 @@ export async function POST(req: NextRequest) {
       );
     }
     console.error("[ai-feedback] save error:", err);
+    reportError(err, "ai-feedback");
     return NextResponse.json(
       { error: "Failed to save AI feedback. Please try again." },
       { status: 500 },

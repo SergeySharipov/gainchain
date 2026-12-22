@@ -56,6 +56,12 @@ export default function PrivacyPage() {
           <strong>Neon</strong> hosts the database.
         </li>
         <li>
+          <strong>Sentry</strong> receives a report when something in the app breaks: the error, the
+          page or request it happened on, the pages and requests just before it, and your browser and
+          device type. Your name, email, workouts and measurements are not added, and it is told not
+          to keep your IP address.
+        </li>
+        <li>
           <strong>Google Gemini</strong> runs the AI features. When you use one, it receives what that
           feature needs: your workout history, and depending on the feature your goals, measurements,
           training focus or the text you type. Your name and email are not added. Google handles this
