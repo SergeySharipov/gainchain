@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Sparkles, Loader2, ChevronRight, Dumbbell, History } from "lucide-react";
+import { Sparkles, ChevronRight, Dumbbell, History } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Sheet,
   SheetContent,
@@ -123,7 +125,7 @@ export function AiAutoPlanSheet({
         <div className="px-4 pb-6 space-y-4">
           {phase === "loading" && (
             <div className="flex flex-col items-center justify-center py-10 gap-3">
-              <Loader2 className="h-8 w-8 text-primary animate-spin" />
+              <Spinner className="size-8 text-primary" />
               <p className="text-sm text-muted-foreground">
                 Analyzing your history and building a plan…
               </p>
@@ -206,20 +208,20 @@ export function AiAutoPlanSheet({
                 >
                   {source === "history" ? "Ask AI instead" : "Regenerate"}
                 </button>
-                <button
+                <Button
                   onClick={handleAddAll}
-                  disabled={adding}
-                  className="flex-1 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm disabled:opacity-50 active:scale-[0.98] transition-transform flex items-center justify-center gap-1.5"
+                  pending={adding}
+                  className="h-auto flex-1 rounded-xl py-3"
                 >
                   {adding ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    "Adding…"
                   ) : (
                     <>
                       Add all
                       <ChevronRight className="h-4 w-4" />
                     </>
                   )}
-                </button>
+                </Button>
               </div>
             </>
           )}

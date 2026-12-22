@@ -110,7 +110,7 @@ export function MeasurementPicker() {
 
       <Button
         className="h-11 w-full font-semibold"
-        disabled={setUp.isPending}
+        pending={setUp.isPending}
         onClick={() => setUp.mutate({ keys: picked, weightUnit, lengthUnit })}
       >
         {setUp.isPending ? "Saving…" : picked.length > 0 ? "Start tracking" : "Track weight only"}

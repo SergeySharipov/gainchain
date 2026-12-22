@@ -31,7 +31,7 @@ const MeasurementChart = dynamic(
   () => import("@/components/measurements/measurement-chart"),
   {
     ssr: false,
-    loading: () => <Skeleton className="h-[140px] w-full bg-white/[0.05]" />,
+    loading: () => <Skeleton className="h-[140px] w-full" />,
   },
 );
 
@@ -109,9 +109,16 @@ export default function MeasurementsPage() {
       </header>
 
       {isLoading ? (
-        Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-52 w-full bg-white/[0.05] rounded-xl" />
-        ))
+        <div role="status" aria-label="Loading measurements" className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="bg-card rounded-xl p-4 space-y-3">
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="h-10 w-28" />
+              <Skeleton className="h-[140px] w-full" />
+              <Skeleton className="h-4 w-44" />
+            </div>
+          ))}
+        </div>
       ) : categoriesError ? (
         <div className="bg-card rounded-xl p-6 text-sm text-destructive">
           Failed to load categories: {categoriesErrorValue.message}

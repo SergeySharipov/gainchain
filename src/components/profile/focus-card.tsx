@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { useUpdateProfile } from "@/hooks/use-profile";
 import { VALIDATION } from "@/constants";
 
@@ -28,17 +29,17 @@ export function FocusCard({ focus }: { focus: string | null }) {
         className="w-full bg-white/[0.05] border border-border rounded-xl px-3 py-2.5 text-base sm:text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-1 focus:ring-primary/50"
       />
       {changed && (
-        <button
+        <Button
           type="button"
           onClick={() => {
             setDraft(draft.trim());
             updateProfile.mutate({ focus: draft.trim() || null });
           }}
-          disabled={updateProfile.isPending}
-          className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm disabled:opacity-40 active:scale-[0.98] transition-transform"
+          pending={updateProfile.isPending}
+          className="h-10 w-full rounded-xl"
         >
           Save focus
-        </button>
+        </Button>
       )}
     </div>
   );

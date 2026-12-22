@@ -41,7 +41,7 @@ export function DeleteCategory({
         <Button
           variant="destructive"
           className="h-11"
-          disabled={busy}
+          pending={busy}
           onClick={() => deleteCategory.mutate(category.id, { onSuccess: onDeleted })}
         >
           {busy ? "Removing…" : "Remove"}

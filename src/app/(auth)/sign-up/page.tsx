@@ -8,10 +8,11 @@ import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useGoogleSignIn } from "@/hooks/use-google-sign-in";
 import { APP_COOKIES, ROUTES, VALIDATION } from "@/constants";
 import { setCookie } from "@/lib/cookies";
 import { cn } from "@/lib/utils";
-import { postJson } from "@/lib/post-json";
+import { NO_CONNECTION, postJson } from "@/lib/post-json";
 
 /** Why someone who pressed Google on the sign-in page ended up here (see auth.ts). */
 function FromGoogleNotice() {
@@ -34,6 +35,7 @@ export default function SignUpPage() {
   const termsRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const google = useGoogleSignIn();
 
   /** Whether the box is ticked; if not, points the user to it. */
   function checkTerms() {
@@ -65,15 +67,14 @@ export default function SignUpPage() {
       return;
     }
 
-    // Auto sign-in after successful registration
+    // Auto sign-in after successful registration. Every way out leaves the page,
+    // so the button stays loading until the next one replaces it.
     try {
       const result = await signIn("credentials", {
         email,
         password,
         redirect: false,
       });
-
-      setLoading(false);
 
       if (result?.error) {
         // Account was created but auto-signin failed — redirect to sign-in
@@ -83,7 +84,6 @@ export default function SignUpPage() {
         router.push(ROUTES.ONBOARDING);
       }
     } catch {
-      setLoading(false);
       // Account was created — redirect to sign-in as fallback
       router.push(ROUTES.SIGN_IN);
     }
@@ -188,7 +188,8 @@ export default function SignUpPage() {
 
             <Button
               type="submit"
-              disabled={loading}
+              pending={loading}
+              disabled={google.pending}
               className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold h-12 text-base"
             >
               {loading ? "Creating account…" : "Create Account"}
@@ -207,10 +208,13 @@ export default function SignUpPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => {
+            pending={google.pending}
+            disabled={loading}
+            onClick={async () => {
+              setError("");
               if (!checkTerms()) return;
               setCookie(APP_COOKIES.ACCEPTED_TERMS, "1", { maxAge: 10 * 60 });
-              signIn("google", { callbackUrl: ROUTES.ONBOARDING });
+              if (!(await google.start(ROUTES.ONBOARDING))) setError(NO_CONNECTION);
             }}
             className="w-full border-border h-11"
           >

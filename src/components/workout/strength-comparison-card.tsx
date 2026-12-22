@@ -42,7 +42,7 @@ export function StrengthComparisonCard({ exerciseId, exerciseName, open }: Props
   const comparable = liftEquivalentFor(exerciseName) !== null;
   const { data, isLoading } = useStrengthComparison(open && comparable ? exerciseId : null);
   if (!comparable) return null;
-  if (isLoading) return <Skeleton className="h-[132px] w-full bg-white/[0.05] rounded-xl" />;
+  if (isLoading) return <Skeleton className="h-[132px] w-full rounded-xl" />;
 
   const comparison = data?.comparison;
   if (!comparison || comparison.status === "too-young") return null;

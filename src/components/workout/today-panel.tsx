@@ -27,7 +27,7 @@ export function TodayPanel({
   onAdd: (exerciseIds: string[]) => Promise<void>;
 }) {
   const momentumQuery = useMomentum();
-  const { data: next } = useNextWorkout(today);
+  const { data: next, isLoading: nextLoading } = useNextWorkout(today);
   const { data: goals } = useGoals();
   const [adding, setAdding] = useState(false);
 
@@ -50,7 +50,7 @@ export function TodayPanel({
     <div className="space-y-3 pt-2">
       {/* Without the history, "first workout" and an empty week would be wrong, so show nothing. */}
       {momentumQuery.isPending ? (
-        <Skeleton className="h-44 w-full rounded-xl bg-white/[0.05]" />
+        <Skeleton className="h-44 w-full rounded-xl" />
       ) : momentum ? (
         <HabitCard
           today={today}
@@ -60,6 +60,10 @@ export function TodayPanel({
         />
       ) : null}
 
+      {/* Someone who has never trained has nothing to repeat, so don't promise a card. */}
+      {nextLoading && momentum?.gymDayDates.length !== 0 && (
+        <Skeleton className="h-40 w-full rounded-xl" />
+      )}
       {next && next.exercises.length > 0 && (
         <section aria-label="Suggested workout" className="bg-card rounded-xl p-4">
           <div className="mb-2 flex items-baseline justify-between gap-2">
@@ -87,10 +91,10 @@ export function TodayPanel({
           <Button
             variant="secondary"
             className="h-10 w-full rounded-full"
-            disabled={adding}
+            pending={adding}
             onClick={handleAdd}
           >
-            <ListPlus className="mr-1.5 h-4 w-4" />
+            {!adding && <ListPlus className="h-4 w-4" />}
             Add these {next.exercises.length}{" "}
             {next.exercises.length === 1 ? "exercise" : "exercises"}
           </Button>

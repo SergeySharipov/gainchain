@@ -189,6 +189,9 @@ function SetEntryBody({
   const display = (field: Field) =>
     entry?.field === field ? entry.text : String(valueOf(field));
 
+  // Which button was pressed, so only that one shows the spinner.
+  const [pressed, setPressed] = useState<"plan" | "main">("main");
+
   const handleSave = (planned?: boolean) => {
     if (!planned && !difficulty) return;
     if (start !== savedStart) onSaveStart(start);
@@ -404,18 +407,26 @@ function SetEntryBody({
           <Button
             variant="secondary"
             className="h-12 flex-1 rounded-full text-base font-bold disabled:opacity-40"
-            onClick={() => handleSave(true)}
+            onClick={() => {
+              setPressed("plan");
+              handleSave(true);
+            }}
+            pending={isPending && pressed === "plan"}
             disabled={isPending}
           >
-            Plan set
+            {isPending && pressed === "plan" ? "Saving…" : "Plan set"}
           </Button>
         )}
         <Button
           className="h-12 flex-1 rounded-full bg-primary text-base text-primary-foreground hover:bg-primary/90 font-bold disabled:opacity-40"
-          onClick={() => handleSave(!difficulty)}
+          onClick={() => {
+            setPressed("main");
+            handleSave(!difficulty);
+          }}
+          pending={isPending && pressed === "main"}
           disabled={isPending}
         >
-          {isPending
+          {isPending && pressed === "main"
             ? "Saving…"
             : difficulty
               ? isEditMode && targetSet?.completed

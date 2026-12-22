@@ -119,7 +119,8 @@ function MeasurementSheetBody({
 
       <Button
         className="w-full"
-        disabled={!(parseFloat(value) > 0) || isPending}
+        pending={isPending}
+        disabled={!(parseFloat(value) > 0)}
         onClick={handleSubmit}
       >
         {isPending

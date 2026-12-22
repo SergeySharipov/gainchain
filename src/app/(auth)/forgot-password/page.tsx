@@ -77,7 +77,7 @@ export default function ForgotPasswordPage() {
 
                 <Button
                   type="submit"
-                  disabled={loading}
+                  pending={loading}
                   className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold h-12 text-base"
                 >
                   {loading ? "Sending…" : "Send Reset Link"}

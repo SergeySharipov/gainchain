@@ -241,6 +241,13 @@
   opacity: 0;
   animation: mutation-progress-show 0s 150ms forwards;
 }
+/* Replaces animate-spin on the same element, so it spins as well as fading in. */
+.delayed-spinner {
+  opacity: 0;
+  animation:
+    spin 1s linear infinite,
+    mutation-progress-show 200ms 300ms forwards;
+}
 .mutation-progress-bar {
   animation: mutation-progress 1.1s ease-in-out infinite;
 }

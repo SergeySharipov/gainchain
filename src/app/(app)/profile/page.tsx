@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { useMomentum, useStreak } from "@/hooks/use-streak";
 import { StreakLine, TargetPicker, WeekProgressBlock } from "@/components/streak/habit-card";
@@ -14,8 +15,17 @@ import { Button } from "@/components/ui/button";
 import { signOut } from "next-auth/react";
 import { LogOut } from "lucide-react";
 import { ROUTES } from "@/constants";
+import { showErrorToast } from "@/lib/toast";
 import { LegalLinks } from "@/components/layout/legal-links";
 import { clearPersistedQueryCache } from "@/lib/query-persister";
+
+function ProfileHeader() {
+  return (
+    <header className="page-bar -mx-4 -mt-4 px-4 pt-5 pb-3 flex h-9 box-content items-center">
+      <h1 className="text-lg font-bold leading-tight">Profile</h1>
+    </header>
+  );
+}
 
 export default function ProfilePage() {
   const { data: session } = useSession();
@@ -24,21 +34,44 @@ export default function ProfilePage() {
   const { data: momentum } = useMomentum();
   const { data: streak } = useStreak();
 
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      await clearPersistedQueryCache();
+      // Stays pending until the browser has left the page.
+      await signOut({ callbackUrl: ROUTES.SIGN_IN });
+    } catch {
+      setSigningOut(false);
+      showErrorToast("Couldn't sign out. Check your connection and try again.");
+    }
+  }
+
   if (isLoading) {
     return (
-      <div className="p-4 space-y-4">
-        <Skeleton className="h-32 w-full bg-white/[0.05]" />
-        <Skeleton className="h-24 w-full bg-white/[0.05]" />
-        <Skeleton className="h-48 w-full bg-white/[0.05]" />
+      <div className="p-4 space-y-6">
+        <ProfileHeader />
+        <div role="status" aria-label="Loading profile" className="space-y-6">
+          <div className="bg-card rounded-xl p-5 space-y-2">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-3 w-44" />
+          </div>
+          {["h-28", "h-20", "h-24"].map((height) => (
+            <div key={height} className="bg-card rounded-xl p-5 space-y-3">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className={`${height} w-full rounded-xl`} />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
 
   return (
     <div className="p-4 space-y-6">
-      <header className="page-bar -mx-4 -mt-4 px-4 pt-5 pb-3 flex h-9 box-content items-center">
-        <h1 className="text-lg font-bold leading-tight">Profile</h1>
-      </header>
+      <ProfileHeader />
 
       {/* User Card */}
       <div className="bg-card rounded-xl p-5 space-y-4">
@@ -105,13 +138,11 @@ export default function ProfilePage() {
       <Button
         variant="ghost"
         className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
-        onClick={async () => {
-          await clearPersistedQueryCache();
-          await signOut({ callbackUrl: ROUTES.SIGN_IN });
-        }}
+        pending={signingOut}
+        onClick={handleSignOut}
       >
-        <LogOut className="h-4 w-4 mr-2" />
-        Sign Out
+        {!signingOut && <LogOut className="h-4 w-4" />}
+        {signingOut ? "Signing out…" : "Sign Out"}
       </Button>
 
       <DeleteAccount />

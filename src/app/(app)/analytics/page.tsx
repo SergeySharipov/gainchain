@@ -2,6 +2,7 @@
 
 import { ProgressSection } from "@/components/analytics/progress-section";
 import { TrainingHeatmap } from "@/components/analytics/training-heatmap";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useMomentum } from "@/hooks/use-streak";
 
 export default function AnalyticsPage() {
@@ -16,6 +17,12 @@ export default function AnalyticsPage() {
 
       <ProgressSection />
 
+      {isLoading && (
+        <div role="status" aria-label="Loading gym days" className="space-y-2">
+          <Skeleton className="h-5 w-28" />
+          <Skeleton className="h-28 w-full rounded-xl" />
+        </div>
+      )}
       {!isLoading && gymDayDates.length > 0 && <TrainingHeatmap gymDayDates={gymDayDates} />}
     </div>
   );

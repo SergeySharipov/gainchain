@@ -9,6 +9,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarGrid } from "./calendar-grid";
 import { apiFetch } from "@/lib/api-client";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
@@ -25,10 +26,12 @@ function useSessionForDate(date: string) {
 
 function ExerciseSelector({
   date,
+  adding,
   onAdd,
   onBack,
 }: {
   date: string;
+  adding: boolean;
   onAdd: (exerciseIds: string[]) => void;
   onBack: () => void;
 }) {
@@ -81,8 +84,14 @@ function ExerciseSelector({
       </div>
 
       {isLoading ? (
-        <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm">
-          Loading…
+        <div role="status" aria-label="Loading exercises" className="flex-1 space-y-1 pr-1">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="flex h-10 items-center gap-3 px-3">
+              <Skeleton className="size-5 rounded-full" />
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="ml-auto h-3 w-12" />
+            </div>
+          ))}
         </div>
       ) : exercises.length === 0 ? (
         <div className="flex-1 flex items-center justify-center text-center">
@@ -137,10 +146,13 @@ function ExerciseSelector({
           <div className="pt-4">
             <Button
               className="w-full bg-primary text-primary-foreground font-semibold hover:bg-primary/90"
+              pending={adding}
               disabled={selected.size === 0}
               onClick={() => onAdd(Array.from(selected))}
             >
-              Add {selected.size} Exercise{selected.size !== 1 ? "s" : ""}
+              {adding
+                ? "Adding…"
+                : `Add ${selected.size} Exercise${selected.size !== 1 ? "s" : ""}`}
             </Button>
           </div>
         </>
@@ -215,7 +227,8 @@ export function AddFromDaySheet({
           ) : (
             <ExerciseSelector
               date={selectedDate}
-              onAdd={isAdding ? () => {} : handleAdd}
+              adding={isAdding}
+              onAdd={handleAdd}
               onBack={() => setSelectedDate(null)}
             />
           )}

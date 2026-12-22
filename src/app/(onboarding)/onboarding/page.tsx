@@ -39,6 +39,8 @@ function OnboardingForm({
     router.push(ROUTES.HOME);
   }
 
+  // Stays busy after saving, until the app replaces this page.
+  const busy = updateProfile.isPending || updateProfile.isSuccess;
   const rest = restDaysAllowed(target);
 
   return (
@@ -73,10 +75,10 @@ function OnboardingForm({
 
           <Button
             type="submit"
-            disabled={updateProfile.isPending}
+            pending={busy}
             className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold h-12 text-base"
           >
-            {updateProfile.isPending ? "Saving…" : "Let's go"}
+            {busy ? "Saving…" : "Let's go"}
           </Button>
         </form>
       </div>
@@ -91,7 +93,7 @@ export default function OnboardingPage() {
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
         <div className="w-full max-w-sm space-y-8 text-center">
           <h1 className="text-4xl font-bold tracking-tight">GainChain</h1>
-          <Skeleton className="h-72 w-full rounded-2xl bg-white/[0.05]" />
+          <Skeleton className="h-72 w-full rounded-2xl" />
         </div>
       </div>
     );

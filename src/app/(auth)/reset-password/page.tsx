@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AuthHeading } from "@/components/layout/auth-heading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { Label } from "@/components/ui/label";
 import { VALIDATION, TIMINGS, ROUTES } from "@/constants";
 import { postJson } from "@/lib/post-json";
@@ -115,7 +116,7 @@ function ResetPasswordForm() {
 
         <Button
           type="submit"
-          disabled={loading}
+          pending={loading}
           className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold h-12 text-base"
         >
           {loading ? "Updating…" : "Reset Password"}
@@ -132,7 +133,7 @@ export default function ResetPasswordPage() {
         <AuthHeading />
 
         <div className="bg-card rounded-2xl p-8 space-y-6">
-          <Suspense fallback={<p className="text-muted-foreground text-sm">Loading…</p>}>
+          <Suspense fallback={<Spinner className="mx-auto size-6 text-primary" />}>
             <ResetPasswordForm />
           </Suspense>
         </div>

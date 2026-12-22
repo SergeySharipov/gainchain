@@ -359,17 +359,6 @@ function WorkoutPageContent() {
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="p-4 space-y-4">
-        <Skeleton className="h-12 w-full bg-white/[0.05]" />
-        <Skeleton className="h-8 w-48 mx-auto bg-white/[0.05]" />
-        <Skeleton className="h-32 w-full bg-white/[0.05]" />
-        <Skeleton className="h-32 w-full bg-white/[0.05]" />
-      </div>
-    );
-  }
-
   if (isError && !session) {
     return (
       <div className="flex flex-col items-center justify-center px-6 py-24 text-center">
@@ -428,7 +417,9 @@ function WorkoutPageContent() {
           key={attendedDate}
           className={cn("px-4 space-y-3 pb-[5.5rem] min-h-[50vh]", slideIn)}
         >
-          {isEmptyDay ? (
+          {isLoading ? (
+            <ExerciseCardSkeletons />
+          ) : isEmptyDay ? (
             <div>
               {isToday && (
                 <TodayPanel today={attendedDate} onAdd={handleAddMultipleExercises} />
@@ -466,18 +457,19 @@ function WorkoutPageContent() {
                     </button>
                   </p>
                 ) : (
-                  <button
+                  <Button
                     onClick={() =>
                       setAttended.mutate(
                         { date: attendedDate, attended: true },
                         { onSuccess: () => showSuccessToast(showedUpMessage()) },
                       )
                     }
-                    disabled={setAttended.isPending}
-                    className="mt-3 h-10 px-6 rounded-full bg-secondary text-foreground font-semibold text-sm active:bg-white/15"
+                    pending={setAttended.isPending}
+                    variant="secondary"
+                    className="mt-3 h-10 px-6 rounded-full active:bg-white/15"
                   >
                     Mark as gym day
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -553,12 +545,15 @@ function WorkoutPageContent() {
         open={completeOpen}
         onOpenChange={setCompleteOpen}
       />
-      <FabAddExercise
-        onFromList={() => setPickerOpen(true)}
-        onFromDay={() => setFromDayOpen(true)}
-        onGenerate={() => setGenerateOpen(true)}
-        onAutoPlan={() => setAutoPlanOpen(true)}
-      />
+      {/* Adding needs to know whether the day already has a session. */}
+      {!isLoading && (
+        <FabAddExercise
+          onFromList={() => setPickerOpen(true)}
+          onFromDay={() => setFromDayOpen(true)}
+          onGenerate={() => setGenerateOpen(true)}
+          onAutoPlan={() => setAutoPlanOpen(true)}
+        />
+      )}
 
       <ExercisePickerSheet
         open={pickerOpen}
@@ -688,6 +683,27 @@ function WorkoutPageContent() {
         onOpenChange={setFeedbackOpen}
       />
     </>
+  );
+}
+
+/** Shaped like exercise cards, while a day loads. */
+function ExerciseCardSkeletons() {
+  return (
+    <div role="status" aria-label="Loading workout" className="space-y-3">
+      {Array.from({ length: 3 }).map((_, i) => (
+        <div key={i} className="bg-card rounded-xl p-2 space-y-1.5">
+          <div className="flex items-center gap-3 pl-6">
+            <Skeleton className="m-1 h-10 w-12 rounded-lg" />
+            <Skeleton className="h-4 w-36" />
+          </div>
+          <div className="flex gap-2">
+            {Array.from({ length: 3 }).map((_, j) => (
+              <Skeleton key={j} className="h-11 w-16 rounded-lg" />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 

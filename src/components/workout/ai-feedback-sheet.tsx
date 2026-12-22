@@ -8,6 +8,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Brain, RefreshCw } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import ReactMarkdown from "react-markdown";
@@ -134,8 +135,7 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
           {/* Loading last saved */}
           {loading && !data && (
             <div className="flex flex-col items-center justify-center py-12 gap-3">
-              <div className="h-6 w-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-              <p className="text-xs text-muted-foreground">Loading...</p>
+              <Spinner className="size-8 text-primary" />
             </div>
           )}
 
@@ -159,7 +159,7 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
           {/* Generating spinner */}
           {generating && (
             <div className="flex flex-col items-center justify-center py-12 gap-3">
-              <div className="h-8 w-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+              <Spinner className="size-8 text-primary" />
               <p className="text-sm text-muted-foreground">
                 Reviewing your week, lifts &amp; goals...
               </p>

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCalendar } from "@/hooks/use-calendar";
 import { useSlideIn } from "@/hooks/use-slide-in";
@@ -59,7 +60,7 @@ export function CalendarGrid({
   const currentMonth = month ?? internalMonth;
   const currentYear = year ?? internalYear;
 
-  const { data: calendarDays = [] } = useCalendar(currentMonth, currentYear);
+  const { data: calendarDays = [], isLoading } = useCalendar(currentMonth, currentYear);
 
   const monthKey = `${currentYear}-${String(currentMonth).padStart(2, "0")}`;
   const slideIn = useSlideIn(monthKey);
@@ -123,8 +124,14 @@ export function CalendarGrid({
         <Button variant="ghost" size="icon" onClick={prevMonth}>
           <ChevronLeft className="h-5 w-5" />
         </Button>
-        <span className="font-semibold text-sm">
+        <span className="relative font-semibold text-sm">
           {monthName} {currentYear}
+          {isLoading && (
+            <Spinner
+              aria-label="Loading workouts"
+              className="absolute top-0.5 left-full ml-2 text-muted-foreground"
+            />
+          )}
         </span>
         <Button variant="ghost" size="icon" onClick={nextMonth}>
           <ChevronRight className="h-5 w-5" />

@@ -15,6 +15,7 @@ import { useGoals, useCreateGoal, useUpdateGoal, useDeleteGoal } from "@/hooks/u
 import type { Goal, GoalMetric, GoalType } from "@/hooks/use-goals";
 import { useExercises } from "@/hooks/use-exercises";
 import { useMeasurementCategories } from "@/hooks/use-measurements";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Sheet,
@@ -549,14 +550,15 @@ function AddGoalBody({
         </div>
 
       <div className="px-4 pb-4 pt-2">
-        <button
+        <Button
           type="button"
           onClick={handleSubmit}
-          disabled={!canSubmit || isPending}
-          className="w-full bg-primary text-primary-foreground font-semibold py-3 rounded-xl text-sm disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
+          pending={isPending}
+          disabled={!canSubmit}
+          className="h-11 w-full rounded-xl"
         >
           {isPending ? "Saving…" : isEditing ? "Update Goal" : "Save Goal"}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -694,11 +696,21 @@ export default function GoalsPage() {
 
       {/* Loading */}
       {isLoading && (
-        <>
-          {Array.from({ length: 2 }).map((_, i) => (
-            <Skeleton key={i} className="h-32 w-full bg-white/[0.05] rounded-xl" />
+        <div role="status" aria-label="Loading goals" className="space-y-3">
+          <Skeleton className="h-4 w-24" />
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="bg-card rounded-xl p-4 space-y-4">
+              <Skeleton className="h-5 w-40" />
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-4 w-12" />
+                </div>
+                <Skeleton className="h-1.5 w-full rounded-full" />
+              </div>
+            </div>
           ))}
-        </>
+        </div>
       )}
 
       {/* Empty state */}

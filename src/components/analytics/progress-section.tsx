@@ -319,9 +319,13 @@ export function ProgressSection() {
       </div>
 
       {isLoading || !data ? (
-        <div className="space-y-2">
-          <Skeleton className="h-44 w-full bg-white/[0.05]" />
-          <Skeleton className="h-28 w-full bg-white/[0.05]" />
+        <div role="status" aria-label="Loading progress" className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <Skeleton className="h-24 rounded-xl" />
+            <Skeleton className="h-24 rounded-xl" />
+          </div>
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-48 w-full rounded-xl" />
         </div>
       ) : empty ? (
         <div className="bg-card rounded-xl p-4 text-xs text-muted-foreground">

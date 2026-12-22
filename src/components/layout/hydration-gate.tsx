@@ -1,6 +1,7 @@
 "use client";
 
 import { useIsRestoring } from "@tanstack/react-query";
+import { Spinner } from "@/components/ui/spinner";
 import { useHydrated } from "@/hooks/use-hydrated";
 
 /**
@@ -10,9 +11,10 @@ import { useHydrated } from "@/hooks/use-hydrated";
  * browser, after the cache is restored: no hydration mismatch, and no flash
  * of an empty page while the cache loads.
  *
- * The placeholder is blank on purpose. Every page draws its own loading
- * skeleton once mounted, and a shared one here would show one page's shape
- * on all of them, then jump to the page's own.
+ * The placeholder has no skeleton on purpose. Every page draws its own once
+ * mounted, and a shared one here would show one page's shape on all of them,
+ * then jump to the page's own. It stays blank at first, and a spinner fades in
+ * only when the wait is long enough to notice.
  */
 export function HydrationGate({ children }: { children: React.ReactNode }) {
   const hydrated = useHydrated();
@@ -20,8 +22,8 @@ export function HydrationGate({ children }: { children: React.ReactNode }) {
 
   if (!hydrated || restoring) {
     return (
-      <div role="status" aria-busy="true">
-        <span className="sr-only">Loading</span>
+      <div aria-busy="true" className="flex min-h-[70vh] items-center justify-center">
+        <Spinner className="delayed-spinner size-8 text-primary" />
       </div>
     );
   }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { YoutubeThumbnail, extractVideoId } from "./youtube-thumbnail";
 import { VideoSheet } from "./video-sheet";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { useExercises } from "@/hooks/use-exercises";
 import { MUSCLE_GROUP_CONFIG, ALL_MUSCLE_GROUPS } from "@/lib/muscle-groups";
@@ -30,7 +31,7 @@ function ExercisePickerBody({
   const [filterGroup, setFilterGroup] = useState<MuscleGroup | null>(
     initialFilterGroup ?? null,
   );
-  const { data: exercises = [] } = useExercises();
+  const { data: exercises = [], isLoading } = useExercises();
 
   const excludeSet = new Set(excludeExerciseIds ?? []);
 
@@ -100,6 +101,17 @@ function ExercisePickerBody({
 
       {/* Exercise List */}
       <div className="overflow-y-auto max-h-[50vh] space-y-4 py-1">
+        {isLoading && (
+          <div role="status" aria-label="Loading exercises" className="space-y-1">
+            <Skeleton className="mb-2 h-4 w-16" />
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="flex h-12 items-center gap-3 px-3">
+                <Skeleton className="h-10 w-12 rounded-lg" />
+                <Skeleton className="h-4 w-44" />
+              </div>
+            ))}
+          </div>
+        )}
         {Object.entries(grouped).map(([group, exercises]) => (
           <div key={group}>
             <h4

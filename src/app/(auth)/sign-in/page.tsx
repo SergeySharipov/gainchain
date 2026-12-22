@@ -8,6 +8,7 @@ import { AuthHeading } from "@/components/layout/auth-heading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useGoogleSignIn } from "@/hooks/use-google-sign-in";
 import { ROUTES, SIGN_IN_RATE_LIMITED } from "@/constants";
 import { NO_CONNECTION } from "@/lib/post-json";
 
@@ -17,6 +18,7 @@ export default function SignInPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const google = useGoogleSignIn();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -29,17 +31,18 @@ export default function SignInPage() {
       redirect: false,
     }).catch(() => null);
 
-    setLoading(false);
-
     if (!result) {
+      setLoading(false);
       setError(NO_CONNECTION);
     } else if (result.error) {
+      setLoading(false);
       setError(
         result.code === SIGN_IN_RATE_LIMITED
           ? "Too many sign-in attempts. Try again in about 15 minutes."
           : "Invalid email or password.",
       );
     } else {
+      // Stays loading until the next page replaces this one.
       router.push(ROUTES.HOME);
       router.refresh();
     }
@@ -97,7 +100,8 @@ export default function SignInPage() {
 
             <Button
               type="submit"
-              disabled={loading}
+              pending={loading}
+              disabled={google.pending}
               className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold h-12 text-base"
             >
               {loading ? "Signing in…" : "Sign In"}
@@ -116,7 +120,12 @@ export default function SignInPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => signIn("google", { callbackUrl: ROUTES.HOME })}
+            pending={google.pending}
+            disabled={loading}
+            onClick={async () => {
+              setError("");
+              if (!(await google.start(ROUTES.HOME))) setError(NO_CONNECTION);
+            }}
             className="w-full border-border h-11"
           >
             Continue with Google

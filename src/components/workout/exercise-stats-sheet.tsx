@@ -25,7 +25,7 @@ import { StrengthComparisonCard } from "./strength-comparison-card";
 
 const ExerciseStatsChart = dynamic(() => import("./exercise-stats-chart"), {
   ssr: false,
-  loading: () => <Skeleton className="h-[180px] w-full bg-white/[0.05]" />,
+  loading: () => <Skeleton className="h-[180px] w-full" />,
 });
 
 type Metric = {
@@ -169,7 +169,7 @@ export function ExerciseStatsSheet({
             </div>
 
             {isLoading ? (
-              <Skeleton className="h-[180px] w-full bg-white/[0.05]" />
+              <Skeleton className="h-[180px] w-full" />
             ) : !hasData ? (
               <div className="flex items-center justify-center h-[180px] text-sm text-muted-foreground">
                 No data for this period
@@ -187,7 +187,7 @@ export function ExerciseStatsSheet({
           <div className="grid grid-cols-2 gap-2">
             {isLoading
               ? Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-[80px] bg-white/[0.05] rounded-xl" />
+                  <Skeleton key={i} className="h-[80px] rounded-xl" />
                 ))
               : summaryCards.map((card) => (
                   <div key={card.label} className="bg-card rounded-xl p-3 space-y-1">

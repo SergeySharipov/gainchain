@@ -198,7 +198,8 @@ export function MeasurementCategorySheet({ open, onOpenChange, editCategory, cat
 
           <Button
             className="w-full"
-            disabled={!label.trim() || !effectiveUnit.trim() || isPending}
+            pending={isPending}
+            disabled={!label.trim() || !effectiveUnit.trim()}
             onClick={handleSubmit}
           >
             {isPending ? "Saving…" : isEditing ? "Save Changes" : "Create Category"}

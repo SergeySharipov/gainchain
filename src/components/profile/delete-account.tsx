@@ -96,7 +96,7 @@ export function DeleteAccount() {
             >
               Cancel
             </Button>
-            <Button type="submit" variant="destructive" className="h-11" disabled={!confirmed || busy}>
+            <Button type="submit" variant="destructive" className="h-11" pending={busy} disabled={!confirmed}>
               {busy ? "Deleting…" : "Delete account"}
             </Button>
           </div>
