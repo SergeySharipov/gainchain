@@ -6,6 +6,7 @@ import { AuthHeading } from "@/components/layout/auth-heading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { postJson } from "@/lib/post-json";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -18,17 +19,11 @@ export default function ForgotPasswordPage() {
     setError("");
     setLoading(true);
 
-    const res = await fetch("/api/forgot-password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
-
+    const failure = await postJson("/api/forgot-password", { email });
     setLoading(false);
 
-    if (!res.ok) {
-      const data = await res.json();
-      setError(data.error ?? "Something went wrong.");
+    if (failure) {
+      setError(failure);
       return;
     }
 

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { VALIDATION, TIMINGS, ROUTES } from "@/constants";
+import { postJson } from "@/lib/post-json";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -51,17 +52,11 @@ function ResetPasswordForm() {
 
     setLoading(true);
 
-    const res = await fetch("/api/reset-password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, password }),
-    });
-
-    const data = await res.json();
+    const failure = await postJson("/api/reset-password", { token, password });
     setLoading(false);
 
-    if (!res.ok) {
-      setError(data.error ?? "Something went wrong.");
+    if (failure) {
+      setError(failure);
       return;
     }
 

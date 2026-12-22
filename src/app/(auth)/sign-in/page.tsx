@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ROUTES, SIGN_IN_RATE_LIMITED } from "@/constants";
+import { NO_CONNECTION } from "@/lib/post-json";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -26,11 +27,13 @@ export default function SignInPage() {
       email,
       password,
       redirect: false,
-    });
+    }).catch(() => null);
 
     setLoading(false);
 
-    if (result?.error) {
+    if (!result) {
+      setError(NO_CONNECTION);
+    } else if (result.error) {
       setError(
         result.code === SIGN_IN_RATE_LIMITED
           ? "Too many sign-in attempts. Try again in about 15 minutes."

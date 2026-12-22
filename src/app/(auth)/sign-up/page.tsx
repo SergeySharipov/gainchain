@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { APP_COOKIES, ROUTES, VALIDATION } from "@/constants";
 import { setCookie } from "@/lib/cookies";
 import { cn } from "@/lib/utils";
+import { postJson } from "@/lib/post-json";
 
 /** Why someone who pressed Google on the sign-in page ended up here (see auth.ts). */
 function FromGoogleNotice() {
@@ -56,17 +57,11 @@ export default function SignUpPage() {
 
     setLoading(true);
 
-    const res = await fetch("/api/auth/sign-up", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password, acceptedTerms }),
-    });
+    const failure = await postJson("/api/auth/sign-up", { name, email, password, acceptedTerms });
 
-    const data = await res.json();
-
-    if (!res.ok) {
+    if (failure) {
       setLoading(false);
-      setError(data.error ?? "Something went wrong.");
+      setError(failure);
       return;
     }
 

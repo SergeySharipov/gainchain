@@ -57,9 +57,9 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Sentry</strong> receives a report when something in the app breaks: the error, the
-          page or request it happened on, the pages and requests just before it, and your browser and
-          device type. Your name, email, workouts and measurements are not added, and it is told not
-          to keep your IP address.
+          page or request it happened on, the pages and requests just before it, your browser and device
+          type, language, time zone and approximate location, such as your city. Your name, email,
+          workouts and measurements are not added, and it is told not to keep your IP address.
         </li>
         <li>
           <strong>Google Gemini</strong> runs the AI features. When you use one, it receives what that
