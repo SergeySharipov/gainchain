@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
 
   const session = await prisma.workoutSession.findFirst({
     where: {
-      userId: userId!,
+      userId,
       date: targetDate,
     },
     include: sessionInclude,
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
   const targetDate = requestDay(req, body.date);
   if (!targetDate) return invalidDate();
 
-  const where = { userId: userId!, date: targetDate };
+  const where = { userId, date: targetDate };
 
   // Return existing session if one exists for the target day
   let existing = await prisma.workoutSession.findFirst({ where, include: sessionInclude });

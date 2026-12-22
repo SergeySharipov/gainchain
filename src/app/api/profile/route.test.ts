@@ -161,6 +161,36 @@ describe("PATCH /api/profile dateOfBirth", () => {
   });
 });
 
+describe("PATCH /api/profile name and height", () => {
+  it("saves both, taking the height as typed", async () => {
+    await patch({ name: "Sam", heightCm: "180.5" });
+    expect(update.mock.calls[0][0].data).toEqual({ name: "Sam", heightCm: 180.5 });
+  });
+
+  it("clears them with null, or an empty name", async () => {
+    await patch({ name: null, heightCm: null });
+    await patch({ name: "" });
+    expect(update.mock.calls.map(([q]) => q.data)).toEqual([
+      { name: null, heightCm: null },
+      { name: null },
+    ]);
+  });
+
+  it.each([
+    [{ name: 5 }],
+    [{ name: "n".repeat(101) }],
+    [{ heightCm: 0 }],
+    [{ heightCm: 301 }],
+    [{ heightCm: "tall" }],
+    [{}],
+    [{ email: "other@example.com" }],
+    ["{not json"],
+  ])("rejects %j without saving", async (body) => {
+    expect((await patch(body)).status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
 describe("DELETE /api/profile", () => {
   it("deletes only the signed-in user and signs them out", async () => {
     const res = await DELETE();

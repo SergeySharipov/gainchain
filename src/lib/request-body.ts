@@ -1,13 +1,25 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { VALIDATION } from "@/constants";
 import { isDateOnly } from "@/lib/date";
 
 type Parsed<T> = { data: T; error: null } | { data: null; error: NextResponse };
 
+type ParseOptions = {
+  /**
+   * Off for forms that show the error as it is: their schemas write whole
+   * sentences, which a "password: " in front would spoil.
+   */
+  nameField?: boolean;
+};
+
 /** A 400 naming the first thing wrong with the input, e.g. "reps: Too big". */
-export function invalidInput(error: z.ZodError): NextResponse {
+export function invalidInput(
+  error: z.ZodError,
+  { nameField = true }: ParseOptions = {},
+): NextResponse {
   const issue = error.issues[0];
-  const field = issue.path.join(".");
+  const field = nameField ? issue.path.join(".") : "";
   return NextResponse.json(
     { error: field ? `${field}: ${issue.message}` : issue.message },
     { status: 400 },
@@ -22,6 +34,7 @@ export function invalidInput(error: z.ZodError): NextResponse {
 export async function parseBody<S extends z.ZodType>(
   req: Request,
   schema: S,
+  options?: ParseOptions,
 ): Promise<Parsed<z.output<S>>> {
   let body: unknown;
   try {
@@ -35,7 +48,7 @@ export async function parseBody<S extends z.ZodType>(
   const result = schema.safeParse(body);
   return result.success
     ? { data: result.data, error: null }
-    : { data: null, error: invalidInput(result.error) };
+    : { data: null, error: invalidInput(result.error, options) };
 }
 
 // Field schemas shared by several routes.
@@ -74,3 +87,14 @@ export const measurementUnit = z.string().trim().min(1).max(20);
 /** A category's own words; an unknown gain direction is ignored, not refused. */
 export const categoryLabel = z.string().trim().min(1).max(50);
 export const gainDirection = z.enum(["good", "bad", "neutral"]).optional().catch(undefined);
+
+const PASSWORD_TOO_SHORT = `Password must be at least ${VALIDATION.PASSWORD_MIN_LENGTH} characters.`;
+
+/** A password being chosen, with errors worded for the form. */
+export const newPassword = z
+  .string(PASSWORD_TOO_SHORT)
+  .min(VALIDATION.PASSWORD_MIN_LENGTH, PASSWORD_TOO_SHORT)
+  .max(
+    VALIDATION.PASSWORD_MAX_LENGTH,
+    `Password must be ${VALIDATION.PASSWORD_MAX_LENGTH} characters or fewer.`,
+  );

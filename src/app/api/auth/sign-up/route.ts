@@ -1,64 +1,43 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { z } from "zod";
+import { VALIDATION } from "@/constants";
 import { prisma } from "@/lib/prisma";
 import { normalizeEmail } from "@/lib/normalize-email";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { reportError } from "@/lib/report-error";
+import { newPassword, parseBody } from "@/lib/request-body";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const REQUIRED = "Email and password are required.";
+const INVALID_EMAIL = "Please provide a valid email address.";
+
+const signUpSchema = z.object({
+  email: z
+    .string({ error: (issue) => (issue.input == null ? REQUIRED : INVALID_EMAIL) })
+    .min(1, REQUIRED)
+    .regex(EMAIL_REGEX, INVALID_EMAIL)
+    .max(255, "Email must be 255 characters or fewer."),
+  password: z.string(REQUIRED).min(1, REQUIRED).pipe(newPassword),
+  name: z
+    .string("Name must be text.")
+    .max(
+      VALIDATION.NAME_MAX_LENGTH,
+      `Name must be ${VALIDATION.NAME_MAX_LENGTH} characters or fewer.`,
+    )
+    .nullish(),
+  acceptedTerms: z.literal(
+    true,
+    "Please confirm that you are 18 or older and agree to the terms.",
+  ),
+});
+
 export async function POST(req: NextRequest) {
   try {
-    const { name, email, password, acceptedTerms } = await req.json();
-
-    if (!email || !password) {
-      return NextResponse.json(
-        { error: "Email and password are required." },
-        { status: 400 }
-      );
-    }
-
-    if (typeof email !== "string" || !EMAIL_REGEX.test(email)) {
-      return NextResponse.json(
-        { error: "Please provide a valid email address." },
-        { status: 400 }
-      );
-    }
-
-    if (email.length > 255) {
-      return NextResponse.json(
-        { error: "Email must be 255 characters or fewer." },
-        { status: 400 }
-      );
-    }
-
-    if (typeof password !== "string" || password.length < 8) {
-      return NextResponse.json(
-        { error: "Password must be at least 8 characters." },
-        { status: 400 }
-      );
-    }
-
-    if (password.length > 128) {
-      return NextResponse.json(
-        { error: "Password must be 128 characters or fewer." },
-        { status: 400 }
-      );
-    }
-
-    if (name && (typeof name !== "string" || name.length > 100)) {
-      return NextResponse.json(
-        { error: "Name must be 100 characters or fewer." },
-        { status: 400 }
-      );
-    }
-
-    if (acceptedTerms !== true) {
-      return NextResponse.json(
-        { error: "Please confirm that you are 18 or older and agree to the terms." },
-        { status: 400 }
-      );
-    }
+    const { data, error } = await parseBody(req, signUpSchema, { nameField: false });
+    if (error) return error;
+    const { name, email, password } = data;
 
     const limited = await rateLimit("SIGN_UP", clientIp(req));
     if (limited) return limited;

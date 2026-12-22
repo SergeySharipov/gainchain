@@ -1,9 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { requireAuth } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { generateJsonWithFallback, malformedReply } from "@/lib/ai-generate";
 import { sanitizeGeneratedPlan } from "@/lib/generated-workout";
 import { rateLimit, refundRateLimit } from "@/lib/rate-limit";
+import { parseBody } from "@/lib/request-body";
+
+const PROMPT_REQUIRED = "Prompt is required";
+
+const generateSchema = z.object({
+  // Cut to length rather than refused, so a long pasted table still works.
+  prompt: z
+    .string(PROMPT_REQUIRED)
+    .transform((text) => text.slice(0, 500).replace(/[<>]/g, ""))
+    .refine((text) => text.trim() !== "", PROMPT_REQUIRED),
+});
 
 export async function POST(req: NextRequest) {
   const { error, userId } = await requireAuth();
@@ -17,15 +29,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const body = await req.json();
-  const prompt =
-    typeof body.prompt === "string"
-      ? body.prompt.slice(0, 500).replace(/[<>]/g, "")
-      : "";
-
-  if (!prompt.trim()) {
-    return NextResponse.json({ error: "Prompt is required" }, { status: 400 });
-  }
+  const { data, error: invalid } = await parseBody(req, generateSchema, { nameField: false });
+  if (invalid) return invalid;
+  const { prompt } = data;
 
   const limited = await rateLimit("AI", userId);
   if (limited) return limited;

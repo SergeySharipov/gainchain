@@ -8,6 +8,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 
 export type GoalType = "EXERCISE" | "MEASUREMENT";
 export type GoalMetric = "REPS" | "WEIGHT" | "VALUE";
@@ -57,7 +58,7 @@ export type UpdateGoalInput = {
 
 export function useGoals() {
   return useQuery<Goal[]>({
-    queryKey: ["goals"],
+    queryKey: queryKeys.goals,
     queryFn: () => apiFetch("/api/goals"),
   });
 }
@@ -67,7 +68,7 @@ function createGoalMutationOptions(queryClient: QueryClient) {
     mutationFn: (data: CreateGoalInput) =>
       apiFetch("/api/goals", { method: "POST", body: JSON.stringify(data) }),
     meta: { errorMessage: "Couldn't save the goal. Check your connection and try again." },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["goals"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.goals }),
   });
 }
 
@@ -81,7 +82,7 @@ function updateGoalMutationOptions(queryClient: QueryClient) {
     mutationFn: ({ id, ...data }: UpdateGoalInput) =>
       apiFetch(`/api/goals/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
     meta: { errorMessage: "Couldn't save the goal. Check your connection and try again." },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["goals"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.goals }),
   });
 }
 
@@ -96,15 +97,15 @@ export function deleteGoalMutationOptions(queryClient: QueryClient) {
       apiFetch(`/api/goals/${id}`, { method: "DELETE" }),
     meta: { errorMessage: "Couldn't delete the goal. Check your connection and try again." },
     onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: ["goals"] });
-      const previous = queryClient.getQueryData<Goal[]>(["goals"]);
-      queryClient.setQueryData<Goal[]>(["goals"], (old) => old?.filter((g) => g.id !== id));
+      await queryClient.cancelQueries({ queryKey: queryKeys.goals });
+      const previous = queryClient.getQueryData<Goal[]>(queryKeys.goals);
+      queryClient.setQueryData<Goal[]>(queryKeys.goals, (old) => old?.filter((g) => g.id !== id));
       return { previous };
     },
     onError: (_error, _id, context) => {
-      queryClient.setQueryData(["goals"], context?.previous);
+      queryClient.setQueryData(queryKeys.goals, context?.previous);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["goals"] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.goals }),
   });
 }
 

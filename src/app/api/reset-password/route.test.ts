@@ -67,11 +67,15 @@ describe("POST /api/reset-password", () => {
   });
 
   it.each([
-    [{ password: "new-password" }],
-    [{ token: "t", password: "short" }],
-    [{ token: "t", password: "x".repeat(129) }],
-  ])("rejects %j without touching the account", async (body) => {
-    expect((await post(body)).status).toBe(400);
+    [{ password: "new-password" }, "Reset token is missing."],
+    [{ token: "t" }, "Password must be at least 8 characters."],
+    [{ token: "t", password: "short" }, "Password must be at least 8 characters."],
+    [{ token: "t", password: "x".repeat(129) }, "Password must be 128 characters or fewer."],
+    ["{not json", "Request body must be JSON"],
+  ])("rejects %j without touching the account", async (body, error) => {
+    const res = await post(body);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error });
     expect(m.updateUser).not.toHaveBeenCalled();
   });
 });

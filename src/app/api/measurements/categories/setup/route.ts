@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   // Skipping duplicates keeps a double tap or a second device from failing.
   await prisma.measurementCategory.createMany({
     data: picked.map((p, sortOrder) => ({
-      userId: userId!,
+      userId,
       key: p.key,
       label: p.label,
       unit: presetUnit(p, units),

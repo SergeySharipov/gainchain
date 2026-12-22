@@ -17,7 +17,7 @@ export async function GET() {
   if (error) return error;
 
   const rows = await prisma.bodyMeasurement.findMany({
-    where: { userId: userId! },
+    where: { userId },
     orderBy: { date: "asc" },
   });
 
@@ -45,9 +45,9 @@ export async function POST(request: Request) {
   const { type, value, unit, date } = data;
 
   const row = await prisma.bodyMeasurement.upsert({
-    where: { userId_type_date: { userId: userId!, type, date: parseDateOnlyUTC(date) } },
+    where: { userId_type_date: { userId, type, date: parseDateOnlyUTC(date) } },
     update: { value, unit },
-    create: { userId: userId!, type, value, unit, date: parseDateOnlyUTC(date) },
+    create: { userId, type, value, unit, date: parseDateOnlyUTC(date) },
   });
 
   return NextResponse.json({

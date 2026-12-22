@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { isWeeklyTarget, nextWeekStart, weekStartOf, type GoalChange } from "@/lib/habit";
 import { clearAuthCookies } from "@/lib/auth-cookies";
@@ -6,6 +7,7 @@ import { requireAuth } from "@/lib/auth-utils";
 import { parseDateOnlyUTC, requestToday } from "@/lib/date";
 import { VALIDATION } from "@/constants";
 import { isAllowedDateOfBirth } from "@/lib/date-of-birth";
+import { parseBody } from "@/lib/request-body";
 
 const PROFILE_SELECT = {
   id: true,
@@ -20,12 +22,50 @@ const PROFILE_SELECT = {
   createdAt: true,
 } as const;
 
+/** Fields left out stay as they are; null clears one. `today` is the user's, for their age. */
+const profileSchema = (today: string) =>
+  z.object({
+    name: z
+      .string()
+      .max(VALIDATION.NAME_MAX_LENGTH)
+      .transform((name) => name || null)
+      .nullable()
+      .optional(),
+    dateOfBirth: z
+      .string()
+      .refine(
+        (date) => isAllowedDateOfBirth(date, today),
+        `Must be a YYYY-MM-DD date for an age between ${VALIDATION.AGE_MIN} and ${VALIDATION.AGE_MAX}`,
+      )
+      .transform(parseDateOnlyUTC)
+      .nullable()
+      .optional(),
+    // Forms may send the height as typed, so a numeric string counts.
+    heightCm: z.coerce.number().positive().max(300).nullable().optional(),
+    sex: z.enum(["MALE", "FEMALE"]).nullable().optional(),
+    focus: z
+      .string()
+      .trim()
+      .max(VALIDATION.FOCUS_MAX_LENGTH)
+      .transform((focus) => focus || null)
+      .nullable()
+      .optional(),
+    // The weekly goal is the only setting there is; anything else sent is dropped.
+    settings: z
+      .object({
+        weeklyTarget: z
+          .number()
+          .refine(isWeeklyTarget, "Must be a whole number of days from 1 to 7"),
+      })
+      .optional(),
+  });
+
 export async function GET() {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
   const user = await prisma.user.findUnique({
-    where: { id: userId! },
+    where: { id: userId },
     select: PROFILE_SELECT,
   });
 
@@ -40,100 +80,9 @@ export async function PATCH(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const body = await req.json();
-  const data: Record<string, unknown> = {};
-
-  // Validate and whitelist each field
-  if ("name" in body) {
-    if (body.name !== null && typeof body.name !== "string") {
-      return NextResponse.json(
-        { error: "name must be a string" },
-        { status: 400 }
-      );
-    }
-    if (typeof body.name === "string" && body.name.length > 100) {
-      return NextResponse.json(
-        { error: "name must be 100 characters or fewer" },
-        { status: 400 }
-      );
-    }
-    data.name = body.name || null;
-  }
-
-  if ("dateOfBirth" in body) {
-    if (body.dateOfBirth !== null) {
-      if (!isAllowedDateOfBirth(body.dateOfBirth, requestToday(req))) {
-        return NextResponse.json(
-          {
-            error: `dateOfBirth must be a YYYY-MM-DD date for an age between ${VALIDATION.AGE_MIN} and ${VALIDATION.AGE_MAX}`,
-          },
-          { status: 400 }
-        );
-      }
-      data.dateOfBirth = parseDateOnlyUTC(body.dateOfBirth);
-    } else {
-      data.dateOfBirth = null;
-    }
-  }
-
-  if ("heightCm" in body) {
-    if (body.heightCm !== null) {
-      const h = Number(body.heightCm);
-      if (isNaN(h) || h <= 0 || h > 300) {
-        return NextResponse.json(
-          { error: "heightCm must be a positive number up to 300" },
-          { status: 400 }
-        );
-      }
-      data.heightCm = h;
-    } else {
-      data.heightCm = null;
-    }
-  }
-
-  if ("sex" in body) {
-    if (body.sex !== null && body.sex !== "MALE" && body.sex !== "FEMALE") {
-      return NextResponse.json(
-        { error: "sex must be MALE, FEMALE or null" },
-        { status: 400 }
-      );
-    }
-    data.sex = body.sex;
-  }
-
-  if ("focus" in body) {
-    if (body.focus !== null && typeof body.focus !== "string") {
-      return NextResponse.json(
-        { error: "focus must be a string" },
-        { status: 400 }
-      );
-    }
-    const focus = typeof body.focus === "string" ? body.focus.trim() : "";
-    if (focus.length > VALIDATION.FOCUS_MAX_LENGTH) {
-      return NextResponse.json(
-        { error: `focus must be ${VALIDATION.FOCUS_MAX_LENGTH} characters or fewer` },
-        { status: 400 }
-      );
-    }
-    data.focus = focus || null;
-  }
-
-  if ("settings" in body) {
-    if (typeof body.settings !== "object" || body.settings === null) {
-      return NextResponse.json(
-        { error: "settings must be a JSON object" },
-        { status: 400 }
-      );
-    }
-    if (!isWeeklyTarget(body.settings.weeklyTarget)) {
-      return NextResponse.json(
-        { error: "weeklyTarget must be a whole number of days from 1 to 7" },
-        { status: 400 }
-      );
-    }
-    // The weekly goal is the only setting there is; anything else sent is dropped.
-    data.settings = { weeklyTarget: body.settings.weeklyTarget };
-  }
+  const today = requestToday(req);
+  const { data, error: invalid } = await parseBody(req, profileSchema(today));
+  if (invalid) return invalid;
 
   if (Object.keys(data).length === 0) {
     return NextResponse.json(
@@ -142,18 +91,17 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
-  const goalChanges =
-    data.settings !== undefined
-      ? await weeklyGoalChanges(userId!, body.settings.weeklyTarget, requestToday(req))
-      : [];
+  const goalChanges = data.settings
+    ? await weeklyGoalChanges(userId, data.settings.weeklyTarget, today)
+    : [];
 
-  const update = prisma.user.update({ where: { id: userId! }, data, select: PROFILE_SELECT });
+  const update = prisma.user.update({ where: { id: userId }, data, select: PROFILE_SELECT });
   if (goalChanges.length === 0) return NextResponse.json(await update);
 
   const [, user] = await prisma.$transaction([
     prisma.weeklyGoalChange.createMany({
       data: goalChanges.map((c) => ({
-        userId: userId!,
+        userId,
         effectiveWeek: parseDateOnlyUTC(c.effectiveWeek),
         target: c.target,
       })),
@@ -173,7 +121,7 @@ export async function DELETE() {
   if (error) return error;
 
   // deleteMany, so a second request racing the first isn't an error.
-  await prisma.user.deleteMany({ where: { id: userId! } });
+  await prisma.user.deleteMany({ where: { id: userId } });
   return clearAuthCookies(new NextResponse(null, { status: 204 }));
 }
 

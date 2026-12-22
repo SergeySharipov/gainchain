@@ -42,7 +42,7 @@ export async function POST(
   const { exercises } = parsed.data;
 
   const session = await prisma.workoutSession.findFirst({
-    where: { id: sessionId, userId: userId! },
+    where: { id: sessionId, userId },
     select: { id: true },
   });
   if (!session) {

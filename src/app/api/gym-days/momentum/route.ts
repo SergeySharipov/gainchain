@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   if (error) return error;
 
   const allSessions = await prisma.workoutSession.findMany({
-    where: { userId: userId!, ...gymDayWhere },
+    where: { userId, ...gymDayWhere },
     select: { date: true },
     orderBy: { date: "asc" },
   });

@@ -54,7 +54,7 @@ export async function POST(
   if (invalid) return invalid;
   const { weight, reps, difficulty, setNumber, timestamp } = data;
 
-  const exerciseLog = await verifyOwnership(userId!, sessionId, exerciseLogId);
+  const exerciseLog = await verifyOwnership(userId, sessionId, exerciseLogId);
   if (!exerciseLog) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -114,7 +114,7 @@ export async function PATCH(
   if (invalid) return invalid;
   const { setId, weight, reps, difficulty } = data;
 
-  const exerciseLog = await verifyOwnership(userId!, sessionId, exerciseLogId);
+  const exerciseLog = await verifyOwnership(userId, sessionId, exerciseLogId);
   if (!exerciseLog) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -157,7 +157,7 @@ export async function DELETE(
   if (invalid) return invalid;
   const { setId } = data;
 
-  const exerciseLog = await verifyOwnership(userId!, sessionId, exerciseLogId);
+  const exerciseLog = await verifyOwnership(userId, sessionId, exerciseLogId);
   if (!exerciseLog) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

@@ -2,11 +2,12 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 import type { Exercise, MuscleGroup } from "@/types";
 
 export function useExercises(muscleGroup?: MuscleGroup) {
   return useQuery<Exercise[]>({
-    queryKey: ["exercises", muscleGroup],
+    queryKey: queryKeys.exercises(muscleGroup),
     queryFn: () =>
       apiFetch(
         `/api/exercises${muscleGroup ? `?muscleGroup=${muscleGroup}` : ""}`
@@ -17,12 +18,10 @@ export function useExercises(muscleGroup?: MuscleGroup) {
 
 export type ExerciseSetting = { startingWeight: number };
 
-const settingKey = (exerciseId: string) => ["exercise-setting", exerciseId];
-
 /** The user's own setup for an exercise, such as the empty bar's weight. */
 export function useExerciseSetting(exerciseId: string | undefined) {
   return useQuery<ExerciseSetting>({
-    queryKey: settingKey(exerciseId ?? ""),
+    queryKey: queryKeys.exerciseSetting(exerciseId ?? ""),
     queryFn: () => apiFetch(`/api/exercises/${exerciseId}/settings`),
     enabled: !!exerciseId,
     staleTime: 60 * 60 * 1000, // Only this user changes it, through the hook below.
@@ -37,6 +36,6 @@ export function useSaveExerciseSetting(exerciseId: string) {
         method: "PUT",
         body: JSON.stringify(setting),
       }),
-    onSuccess: (saved) => queryClient.setQueryData(settingKey(exerciseId), saved),
+    onSuccess: (saved) => queryClient.setQueryData(queryKeys.exerciseSetting(exerciseId), saved),
   });
 }

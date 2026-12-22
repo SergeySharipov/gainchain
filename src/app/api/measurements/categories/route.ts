@@ -23,7 +23,7 @@ export async function GET() {
   if (error) return error;
 
   const categories = await prisma.measurementCategory.findMany({
-    where: { userId: userId! },
+    where: { userId },
     orderBy: { sortOrder: "asc" },
   });
 
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   const { key, label, unit } = data;
 
   const last = await prisma.measurementCategory.findFirst({
-    where: { userId: userId! },
+    where: { userId },
     orderBy: { sortOrder: "desc" },
     select: { sortOrder: true },
   });
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
 
   const category = await prisma.measurementCategory.create({
     data: {
-      userId: userId!,
+      userId,
       key,
       label,
       unit,

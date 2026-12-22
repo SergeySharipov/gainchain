@@ -21,7 +21,7 @@ export async function GET(
   const { sessionId } = await params;
 
   const session = await prisma.workoutSession.findFirst({
-    where: { id: sessionId, userId: userId! },
+    where: { id: sessionId, userId },
     include: {
       exerciseLogs: {
         include: {
@@ -51,7 +51,7 @@ export async function PATCH(
   if (invalid) return invalid;
 
   const session = await prisma.workoutSession.updateMany({
-    where: { id: sessionId, userId: userId! },
+    where: { id: sessionId, userId },
     data,
   });
 
@@ -67,7 +67,7 @@ export async function DELETE(
   const { sessionId } = await params;
 
   await prisma.workoutSession.deleteMany({
-    where: { id: sessionId, userId: userId! },
+    where: { id: sessionId, userId },
   });
 
   return NextResponse.json({ ok: true });

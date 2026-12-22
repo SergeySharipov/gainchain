@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
 
   const [sessions, weightedSets, goalForWeek] = await Promise.all([
     prisma.workoutSession.findMany({
-      where: { userId: userId!, date: { gte: prevStart, lte: end } },
+      where: { userId, date: { gte: prevStart, lte: end } },
       select: {
         date: true,
         attended: true,
@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
     prisma.exerciseSet.findMany({
       where: {
         completed: true,
-        exerciseLog: { session: { userId: userId!, date: { lte: end } } },
+        exerciseLog: { session: { userId, date: { lte: end } } },
       },
       select: {
         weight: true,
@@ -81,7 +81,7 @@ export async function GET(req: NextRequest) {
       },
       orderBy: { exerciseLog: { session: { date: "asc" } } },
     }),
-    findGoalForWeek(userId!),
+    findGoalForWeek(userId),
   ]);
 
   const current = emptyTotals();

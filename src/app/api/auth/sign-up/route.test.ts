@@ -80,8 +80,12 @@ describe("POST /api/auth/sign-up", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("returns 500 for malformed JSON or a DB failure", async () => {
-    expect((await post("{not json")).status).toBe(500);
+  it("returns 400 for malformed JSON", async () => {
+    expect((await post("{not json")).status).toBe(400);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("returns 500 for a DB failure", async () => {
     create.mockRejectedValue(new Error("db down"));
     expect((await post(valid)).status).toBe(500);
   });

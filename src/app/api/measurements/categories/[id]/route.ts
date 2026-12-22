@@ -57,8 +57,8 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   // so they go with it here. Left behind, the goals would show the raw key
   // and the entries would come back under a new category with the same key.
   await prisma.$transaction([
-    prisma.bodyMeasurement.deleteMany({ where: { userId: userId!, type: existing.key } }),
-    prisma.goal.deleteMany({ where: { userId: userId!, measurementKey: existing.key } }),
+    prisma.bodyMeasurement.deleteMany({ where: { userId, type: existing.key } }),
+    prisma.goal.deleteMany({ where: { userId, measurementKey: existing.key } }),
     prisma.measurementCategory.delete({ where: { id } }),
   ]);
   return NextResponse.json({ ok: true });

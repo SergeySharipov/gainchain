@@ -26,7 +26,7 @@ export async function GET(
     where: {
       exerciseId,
       session: {
-        userId: userId!,
+        userId,
         date: { lt: cutoff },
       },
       sets: { some: {} },

@@ -16,7 +16,7 @@ export async function GET(_req: Request, { params }: Ctx) {
 
   const { exerciseId } = await params;
   const setting = await prisma.userExerciseSetting.findUnique({
-    where: { userId_exerciseId: { userId: userId!, exerciseId } },
+    where: { userId_exerciseId: { userId, exerciseId } },
     select: { startingWeight: true },
   });
 
@@ -48,8 +48,8 @@ export async function PUT(req: Request, { params }: Ctx) {
   }
 
   await prisma.userExerciseSetting.upsert({
-    where: { userId_exerciseId: { userId: userId!, exerciseId } },
-    create: { userId: userId!, exerciseId, startingWeight },
+    where: { userId_exerciseId: { userId, exerciseId } },
+    create: { userId, exerciseId, startingWeight },
     update: { startingWeight },
   });
 

@@ -52,7 +52,7 @@ export async function PATCH(
   if (
     measurementKey &&
     !(await prisma.measurementCategory.findUnique({
-      where: { userId_key: { userId: userId!, key: measurementKey } },
+      where: { userId_key: { userId, key: measurementKey } },
       select: { id: true },
     }))
   ) {

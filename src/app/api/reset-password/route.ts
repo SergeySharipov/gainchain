@@ -1,32 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { reportError } from "@/lib/report-error";
+import { newPassword, parseBody } from "@/lib/request-body";
 import { hashResetToken } from "@/lib/reset-token";
+
+const TOKEN_MISSING = "Reset token is missing.";
+
+const resetSchema = z.object({
+  token: z.string(TOKEN_MISSING).min(1, TOKEN_MISSING),
+  password: newPassword,
+});
 
 export async function POST(req: NextRequest) {
   try {
-    const { token, password } = await req.json();
-
-    if (!token || typeof token !== "string") {
-      return NextResponse.json(
-        { error: "Reset token is missing." },
-        { status: 400 }
-      );
-    }
-    if (!password || typeof password !== "string" || password.length < 8) {
-      return NextResponse.json(
-        { error: "Password must be at least 8 characters." },
-        { status: 400 }
-      );
-    }
-    if (password.length > 128) {
-      return NextResponse.json(
-        { error: "Password must be 128 characters or fewer." },
-        { status: 400 }
-      );
-    }
+    const { data, error } = await parseBody(req, resetSchema, { nameField: false });
+    if (error) return error;
+    const { token, password } = data;
 
     const limited = await rateLimit("RESET_PASSWORD", clientIp(req));
     if (limited) return limited;

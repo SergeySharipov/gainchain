@@ -1,26 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { sendPasswordResetEmail } from "@/lib/email";
 import { normalizeEmail } from "@/lib/normalize-email";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { reportError } from "@/lib/report-error";
+import { parseBody } from "@/lib/request-body";
 import { hashResetToken } from "@/lib/reset-token";
 import { TIMINGS } from "@/constants";
 
+const EMAIL_REQUIRED = "Email is required.";
+
+const forgotSchema = z.object({
+  email: z.string(EMAIL_REQUIRED).trim().min(1, EMAIL_REQUIRED),
+});
+
 export async function POST(req: NextRequest) {
   try {
-    const { email } = await req.json();
-
-    if (typeof email !== "string" || !email.trim()) {
-      return NextResponse.json(
-        { error: "Email is required." },
-        { status: 400 },
-      );
-    }
+    const { data, error } = await parseBody(req, forgotSchema, { nameField: false });
+    if (error) return error;
 
     // Counted for any email, registered or not, so a 429 reveals nothing either.
-    const normalizedEmail = normalizeEmail(email);
+    const normalizedEmail = normalizeEmail(data.email);
     const limited =
       (await rateLimit("FORGOT_PASSWORD_IP", clientIp(req))) ??
       (await rateLimit("FORGOT_PASSWORD_EMAIL", normalizedEmail));

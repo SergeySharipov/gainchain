@@ -46,7 +46,7 @@ export async function GET() {
 
   try {
     const feedback = await prisma.aiFeedback.findFirst({
-      where: { userId: userId! },
+      where: { userId },
       orderBy: { createdAt: "desc" },
     });
 
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const limited = await rateLimit("AI", userId!);
+  const limited = await rateLimit("AI", userId);
   if (limited) return limited;
 
   const today = requestToday(req);
@@ -95,16 +95,16 @@ export async function POST(req: NextRequest) {
 
   const [user, todaySession, history, gymDaySessions, goals, goalForWeek, categories, measurements, doneSets] =
     await Promise.all([
-      prisma.user.findUnique({ where: { id: userId! }, select: { focus: true } }),
+      prisma.user.findUnique({ where: { id: userId }, select: { focus: true } }),
       prisma.workoutSession.findFirst({
-        where: { userId: userId!, date: todayDate },
+        where: { userId, date: todayDate },
         include: { exerciseLogs: logInclude(false) },
       }),
       // Sessions opened but never trained would read as missed days, so only
       // sessions with a completed set count as history.
       prisma.workoutSession.findMany({
         where: {
-          userId: userId!,
+          userId,
           date: { lt: todayDate },
           exerciseLogs: { some: { sets: { some: { completed: true } } } },
         },
@@ -114,25 +114,25 @@ export async function POST(req: NextRequest) {
       }),
       // All gym days up to today: the weekly goal and the streak depend on every earlier week.
       prisma.workoutSession.findMany({
-        where: { userId: userId!, date: { lte: todayDate }, ...gymDayWhere },
+        where: { userId, date: { lte: todayDate }, ...gymDayWhere },
         select: { date: true },
         orderBy: { date: "asc" },
       }),
-      loadGoals(userId!),
-      findGoalForWeek(userId!),
+      loadGoals(userId),
+      findGoalForWeek(userId),
       prisma.measurementCategory.findMany({
-        where: { userId: userId! },
+        where: { userId },
         orderBy: { sortOrder: "asc" },
       }),
       prisma.bodyMeasurement.findMany({
-        where: { userId: userId! },
+        where: { userId },
         orderBy: { date: "desc" },
       }),
       // All completed sets: a PR needs the best before it.
       prisma.exerciseSet.findMany({
         where: {
           completed: true,
-          exerciseLog: { session: { userId: userId!, date: { lte: todayDate } } },
+          exerciseLog: { session: { userId, date: { lte: todayDate } } },
         },
         select: {
           weight: true,
@@ -221,7 +221,7 @@ export async function POST(req: NextRequest) {
   );
 
   if (!result.ok) {
-    if (result.refund) await refundRateLimit("AI", userId!);
+    if (result.refund) await refundRateLimit("AI", userId);
     return result.response;
   }
 
@@ -229,7 +229,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const saved = await prisma.aiFeedback.create({
-      data: { userId: userId!, message },
+      data: { userId, message },
     });
     return NextResponse.json({ message, createdAt: saved.createdAt.toISOString() });
   } catch (err: unknown) {

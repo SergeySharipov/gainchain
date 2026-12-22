@@ -8,6 +8,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 
 export type UserProfile = {
   id: string;
@@ -25,7 +26,7 @@ export type UserProfile = {
 
 export function useProfile() {
   return useQuery<UserProfile>({
-    queryKey: ["profile"],
+    queryKey: queryKeys.profile,
     queryFn: () => apiFetch<UserProfile>("/api/profile"),
   });
 }
@@ -48,28 +49,28 @@ export function updateProfileMutationOptions(
     },
     // Optimistic so settings like the weekly goal change on tap.
     onMutate: async (data) => {
-      await queryClient.cancelQueries({ queryKey: ["profile"] });
-      const previous = queryClient.getQueryData<UserProfile>(["profile"]);
-      queryClient.setQueryData<UserProfile>(["profile"], (old) =>
+      await queryClient.cancelQueries({ queryKey: queryKeys.profile });
+      const previous = queryClient.getQueryData<UserProfile>(queryKeys.profile);
+      queryClient.setQueryData<UserProfile>(queryKeys.profile, (old) =>
         old ? { ...old, ...(data as Partial<UserProfile>) } : old,
       );
       return { previous };
     },
     onError: (_error, _data, context) => {
-      queryClient.setQueryData(["profile"], context?.previous);
+      queryClient.setQueryData(queryKeys.profile, context?.previous);
     },
     onSuccess: (updated, data) => {
-      queryClient.setQueryData<UserProfile>(["profile"], (old) =>
+      queryClient.setQueryData<UserProfile>(queryKeys.profile, (old) =>
         old ? { ...old, ...(updated as Partial<UserProfile>) } : old,
       );
       // A first weekly goal gives the streak and Analytics' goal weeks something to count.
       if ("settings" in data) {
-        queryClient.invalidateQueries({ queryKey: ["streak"] });
-        queryClient.invalidateQueries({ queryKey: ["analytics"] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.streak });
+        queryClient.invalidateQueries({ queryKey: queryKeys.analytics });
       }
       // Sex and age pick the group a strength comparison is made against.
       if ("sex" in data || "dateOfBirth" in data) {
-        queryClient.invalidateQueries({ queryKey: ["analytics", "strength-comparison"] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.strengthComparisons });
       }
     },
   });

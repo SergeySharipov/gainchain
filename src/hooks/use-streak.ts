@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 
 type MomentumData = {
   typicalGapDays: number | null;
@@ -11,7 +12,7 @@ type MomentumData = {
 
 export function useMomentum() {
   return useQuery<MomentumData>({
-    queryKey: ["momentum"],
+    queryKey: queryKeys.momentum,
     queryFn: () => apiFetch("/api/gym-days/momentum"),
   });
 }
@@ -31,7 +32,7 @@ export type StreakData = {
 
 export function useStreak() {
   return useQuery<StreakData>({
-    queryKey: ["streak"],
+    queryKey: queryKeys.streak,
     queryFn: () => apiFetch("/api/gym-days/streak"),
   });
 }

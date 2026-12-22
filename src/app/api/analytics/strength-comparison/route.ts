@@ -38,11 +38,11 @@ export async function GET(request: Request) {
 
   const [user, bodyweight, sets] = await Promise.all([
     prisma.user.findUnique({
-      where: { id: userId! },
+      where: { id: userId },
       select: { sex: true, dateOfBirth: true },
     }),
     prisma.bodyMeasurement.findFirst({
-      where: { userId: userId!, type: WEIGHT_KEY },
+      where: { userId, type: WEIGHT_KEY },
       orderBy: { date: "desc" },
       select: { value: true, unit: true, date: true },
     }),
@@ -51,7 +51,7 @@ export async function GET(request: Request) {
         completed: true,
         weight: { gt: 0 },
         reps: { gte: 1, lte: MAX_REPS },
-        exerciseLog: { exerciseId, session: { userId: userId!, date: { gte: since } } },
+        exerciseLog: { exerciseId, session: { userId, date: { gte: since } } },
       },
       select: { weight: true, reps: true, exerciseLog: { select: { session: { select: { date: true } } } } },
     }),

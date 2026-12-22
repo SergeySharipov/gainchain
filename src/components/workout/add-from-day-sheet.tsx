@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarGrid } from "./calendar-grid";
 import { apiFetch } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, Check } from "lucide-react";
@@ -19,7 +20,7 @@ import type { WorkoutSessionWithDetails, MuscleGroup } from "@/types";
 
 function useSessionForDate(date: string) {
   return useQuery<WorkoutSessionWithDetails | null>({
-    queryKey: ["workout-session", date],
+    queryKey: queryKeys.session(date),
     queryFn: () => apiFetch(`/api/workout-sessions?date=${date}`),
   });
 }

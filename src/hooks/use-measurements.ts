@@ -8,6 +8,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 import type { LengthUnit, WeightUnit } from "@/lib/measurement-presets";
 
 export type MeasurementPoint = {
@@ -32,14 +33,14 @@ export type MeasurementCategory = {
 
 export function useMeasurements() {
   return useQuery<MeasurementsData>({
-    queryKey: ["measurements"],
+    queryKey: queryKeys.measurements,
     queryFn: () => apiFetch("/api/measurements"),
   });
 }
 
 export function useMeasurementCategories() {
   return useQuery<MeasurementCategory[]>({
-    queryKey: ["measurement-categories"],
+    queryKey: queryKeys.measurementCategories,
     queryFn: () => apiFetch("/api/measurements/categories"),
   });
 }
@@ -49,9 +50,9 @@ export function useMeasurementCategories() {
  * it too, and the latest weight places the user in a strength comparison.
  */
 function refreshMeasurements(queryClient: QueryClient) {
-  queryClient.invalidateQueries({ queryKey: ["goals"] });
-  queryClient.invalidateQueries({ queryKey: ["analytics", "strength-comparison"] });
-  return queryClient.invalidateQueries({ queryKey: ["measurements"] });
+  queryClient.invalidateQueries({ queryKey: queryKeys.goals });
+  queryClient.invalidateQueries({ queryKey: queryKeys.strengthComparisons });
+  return queryClient.invalidateQueries({ queryKey: queryKeys.measurements });
 }
 
 function createMeasurementMutationOptions(queryClient: QueryClient) {
@@ -88,9 +89,9 @@ export function deleteMeasurementMutationOptions(queryClient: QueryClient) {
       apiFetch(`/api/measurements/${id}`, { method: "DELETE" }),
     meta: { errorMessage: "Couldn't delete the entry. Check your connection and try again." },
     onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: ["measurements"] });
-      const previous = queryClient.getQueryData<MeasurementsData>(["measurements"]);
-      queryClient.setQueryData<MeasurementsData>(["measurements"], (old) =>
+      await queryClient.cancelQueries({ queryKey: queryKeys.measurements });
+      const previous = queryClient.getQueryData<MeasurementsData>(queryKeys.measurements);
+      queryClient.setQueryData<MeasurementsData>(queryKeys.measurements, (old) =>
         old
           ? Object.fromEntries(
               Object.entries(old).map(([key, points]) => [
@@ -103,7 +104,7 @@ export function deleteMeasurementMutationOptions(queryClient: QueryClient) {
       return { previous };
     },
     onError: (_error, _id, context) => {
-      queryClient.setQueryData(["measurements"], context?.previous);
+      queryClient.setQueryData(queryKeys.measurements, context?.previous);
     },
     onSettled: () => refreshMeasurements(queryClient),
   });
@@ -119,7 +120,7 @@ function setUpCategoriesMutationOptions(queryClient: QueryClient) {
     mutationFn: (data: { keys: string[]; weightUnit: WeightUnit; lengthUnit: LengthUnit }) =>
       apiFetch("/api/measurements/categories/setup", { method: "POST", body: JSON.stringify(data) }),
     meta: { errorMessage: "Couldn't save your measurements. Check your connection and try again." },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurement-categories"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.measurementCategories }),
   });
 }
 
@@ -134,7 +135,7 @@ function createCategoryMutationOptions(queryClient: QueryClient) {
     mutationFn: (data: { key: string; label: string; unit: string; gainDirection?: GainDirection }) =>
       apiFetch("/api/measurements/categories", { method: "POST", body: JSON.stringify(data) }),
     meta: { errorMessage: "Couldn't save the category. Check your connection and try again." },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurement-categories"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.measurementCategories }),
   });
 }
 
@@ -148,7 +149,7 @@ function updateCategoryMutationOptions(queryClient: QueryClient) {
     mutationFn: ({ id, ...data }: { id: string; label?: string; unit?: string; gainDirection?: GainDirection }) =>
       apiFetch(`/api/measurements/categories/${id}`, { method: "PUT", body: JSON.stringify(data) }),
     meta: { errorMessage: "Couldn't save the category. Check your connection and try again." },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["measurement-categories"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.measurementCategories }),
   });
 }
 
@@ -164,11 +165,11 @@ function deleteCategoryMutationOptions(queryClient: QueryClient) {
     meta: { errorMessage: "Couldn't delete the category. Check your connection and try again." },
     onSuccess: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["measurement-categories"] }),
-        queryClient.invalidateQueries({ queryKey: ["measurements"] }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.measurementCategories }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.measurements }),
         // The server deletes the category's goals with it.
-        queryClient.invalidateQueries({ queryKey: ["goals"] }),
-        queryClient.invalidateQueries({ queryKey: ["analytics", "strength-comparison"] }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.goals }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.strengthComparisons }),
       ]),
   });
 }

@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 import { ANALYTICS } from "@/constants";
 import type { StrengthComparison } from "@/lib/strength-comparison";
 
@@ -23,7 +24,7 @@ type MuscleRecencyItem = {
 
 export function useWorkoutHistory() {
   return useQuery<{ items: HistoryItem[]; nextCursor: string | null }>({
-    queryKey: ["analytics", "history"],
+    queryKey: queryKeys.workoutHistory,
     queryFn: () => apiFetch(`/api/analytics/history?limit=${ANALYTICS.HISTORY_UI_LIMIT}`),
   });
 }
@@ -66,7 +67,7 @@ export type ProgressData = {
 
 export function useProgress(period: ProgressPeriod) {
   return useQuery<ProgressData>({
-    queryKey: ["analytics", "progress", period],
+    queryKey: queryKeys.progress(period),
     queryFn: () => apiFetch(`/api/analytics/progress?period=${period}`),
     // Keep the last period on screen while the next one loads.
     placeholderData: keepPreviousData,
@@ -75,7 +76,7 @@ export function useProgress(period: ProgressPeriod) {
 
 export function useMuscleRecency() {
   return useQuery<MuscleRecencyItem[]>({
-    queryKey: ["analytics", "muscle-recency"],
+    queryKey: queryKeys.muscleRecency,
     queryFn: () => apiFetch("/api/analytics/muscle-recency"),
   });
 }
@@ -106,7 +107,7 @@ export type ExerciseStatsData = {
 
 export function useExerciseStats(exerciseId: string | null, period: ExerciseStatsPeriod) {
   return useQuery<ExerciseStatsData>({
-    queryKey: ["analytics", "exercise-stats", exerciseId, period],
+    queryKey: queryKeys.exerciseStats(exerciseId, period),
     queryFn: () => apiFetch(`/api/analytics/exercise-stats?exerciseId=${exerciseId}&period=${period}`),
     enabled: !!exerciseId,
   });
@@ -115,7 +116,7 @@ export function useExerciseStats(exerciseId: string | null, period: ExerciseStat
 /** How the user's current strength on a competition lift compares; null for other exercises. */
 export function useStrengthComparison(exerciseId: string | null) {
   return useQuery<{ comparison: StrengthComparison | null }>({
-    queryKey: ["analytics", "strength-comparison", exerciseId],
+    queryKey: queryKeys.strengthComparison(exerciseId),
     queryFn: () => apiFetch(`/api/analytics/strength-comparison?exerciseId=${exerciseId}`),
     enabled: !!exerciseId,
   });

@@ -38,7 +38,9 @@ export const VALIDATION = {
   AGE_MAX: 120,
   HEIGHT_CM_MIN: 100,
   HEIGHT_CM_MAX: 250,
+  NAME_MAX_LENGTH: 100,
   PASSWORD_MIN_LENGTH: 8,
+  PASSWORD_MAX_LENGTH: 128,
   /** A short paragraph, kept small for the AI coach's prompt. */
   FOCUS_MAX_LENGTH: 500,
 } as const;

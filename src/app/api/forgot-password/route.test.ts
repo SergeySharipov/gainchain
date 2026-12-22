@@ -43,6 +43,11 @@ describe("POST /api/forgot-password", () => {
     },
   );
 
+  it("answers malformed JSON with 400", async () => {
+    expect((await post("{not json")).status).toBe(400);
+    expect(m.findUnique).not.toHaveBeenCalled();
+  });
+
   it("finds the account whatever case and spacing the email is typed with", async () => {
     await respond({ email: "  Sam@Example.com " });
     expect(m.findUnique).toHaveBeenCalledWith({ where: { email: "sam@example.com" } });

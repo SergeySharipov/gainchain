@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
 
   const sessions = await prisma.workoutSession.findMany({
     where: {
-      userId: userId!,
+      userId,
       date: { lt: before },
       exerciseLogs: { some: { sets: { some: { completed: true } } } },
     },

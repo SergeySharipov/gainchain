@@ -46,7 +46,7 @@ export async function GET(request: Request) {
       exerciseLog: {
         exerciseId,
         session: {
-          userId: userId!,
+          userId,
           ...(startDate ? { date: { gte: startDate } } : {}),
         },
       },
@@ -97,7 +97,7 @@ export async function GET(request: Request) {
       reps: { gt: 0 },
       exerciseLog: {
         exerciseId,
-        session: { userId: userId! },
+        session: { userId },
       },
     },
     include: {

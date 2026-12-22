@@ -13,7 +13,7 @@ vi.mock("@/lib/ai-generate", async (importOriginal) => ({
 
 import { POST } from "./route";
 
-const post = () => POST(jsonRequest({ prompt: "chest day" }));
+const post = (body: unknown = { prompt: "chest day" }) => POST(jsonRequest(body));
 
 beforeEach(() => {
   vi.stubEnv("GEMINI_API_KEY", "test-key");
@@ -45,6 +45,25 @@ describe("POST /api/ai-generate-workout", () => {
       expect(await res.json()).toEqual({ error: "Failed to generate. Please try again." });
     },
   );
+
+  it.each([
+    [{}, "Prompt is required"],
+    [{ prompt: "  " }, "Prompt is required"],
+    [{ prompt: "<>" }, "Prompt is required"],
+    [{ prompt: 5 }, "Prompt is required"],
+    ["{not json", "Request body must be JSON"],
+  ])("rejects %j without using up a request", async (body, error) => {
+    const res = await post(body);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error });
+    expect(m.rateLimit).not.toHaveBeenCalled();
+  });
+
+  it("cuts a long prompt to 500 characters instead of refusing it", async () => {
+    m.generateJson.mockResolvedValue({ ok: true, data: { exercises: [{ exerciseId: "e1", sets: [{ weight: 1, reps: 1 }] }] } });
+    expect((await post({ prompt: "x".repeat(600) })).status).toBe(200);
+    expect(m.generateJson.mock.calls[0][1]).toMatch(/User request: x{500}$/);
+  });
 
   it("calls no model once the user is over the limit", async () => {
     m.rateLimit.mockResolvedValue(NextResponse.json({ error: "Too many" }, { status: 429 }));

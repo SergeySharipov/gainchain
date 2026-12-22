@@ -25,7 +25,7 @@ export async function POST(
 
   // Verify the session belongs to the user
   const session = await prisma.workoutSession.findFirst({
-    where: { id: sessionId, userId: userId! },
+    where: { id: sessionId, userId },
   });
   if (!session) {
     return NextResponse.json({ error: "Session not found" }, { status: 404 });
@@ -38,7 +38,7 @@ export async function POST(
     where: {
       exerciseId,
       session: {
-        userId: userId!,
+        userId,
         date: { lt: session.date },
       },
       sets: { some: {} },
@@ -110,7 +110,7 @@ export async function PATCH(
   const { orderedIds } = data;
 
   const session = await prisma.workoutSession.findFirst({
-    where: { id: sessionId, userId: userId! },
+    where: { id: sessionId, userId },
   });
   if (!session) {
     return NextResponse.json({ error: "Session not found" }, { status: 404 });

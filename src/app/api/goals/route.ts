@@ -29,7 +29,7 @@ export async function GET() {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  return NextResponse.json(await loadGoals(userId!));
+  return NextResponse.json(await loadGoals(userId));
 }
 
 export async function POST(request: NextRequest) {
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     input.type === "EXERCISE"
       ? !(await prisma.exercise.findUnique({ where: { id: input.exerciseId }, select: { id: true } }))
       : !(await prisma.measurementCategory.findUnique({
-          where: { userId_key: { userId: userId!, key: input.measurementKey } },
+          where: { userId_key: { userId, key: input.measurementKey } },
           select: { id: true },
         }));
   if (unknown) {
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
 
   const goal = await prisma.goal.create({
     data: {
-      userId: userId!,
+      userId,
       type: input.type,
       exerciseId: input.type === "EXERCISE" ? input.exerciseId : null,
       measurementKey: input.type === "MEASUREMENT" ? input.measurementKey : null,

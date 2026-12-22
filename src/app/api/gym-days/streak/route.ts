@@ -15,11 +15,11 @@ export async function GET(req: NextRequest) {
   // All history: the monthly pause depends on every earlier week (about 150 gym days a year).
   const [sessions, goalForWeek] = await Promise.all([
     prisma.workoutSession.findMany({
-      where: { userId: userId!, ...gymDayWhere },
+      where: { userId, ...gymDayWhere },
       select: { date: true },
       orderBy: { date: "asc" },
     }),
-    findGoalForWeek(userId!),
+    findGoalForWeek(userId),
   ]);
 
   const gymDayDates = sessions.map((s) => utcDateString(s.date));

@@ -15,7 +15,7 @@ export async function GET(
   const { sessionId } = await params;
 
   const session = await prisma.workoutSession.findFirst({
-    where: { id: sessionId, userId: userId! },
+    where: { id: sessionId, userId },
     select: {
       date: true,
       exerciseLogs: {
@@ -39,7 +39,7 @@ export async function GET(
       completed: true,
       exerciseLog: {
         exerciseId: { in: [...timeBased.keys()] },
-        session: { userId: userId!, date: { lte: session.date } },
+        session: { userId, date: { lte: session.date } },
       },
     },
     select: {

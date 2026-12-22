@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
   const { limit, cursor } = query.data;
 
   const sessions = await prisma.workoutSession.findMany({
-    where: { userId: userId! },
+    where: { userId },
     include: {
       exerciseLogs: {
         include: {

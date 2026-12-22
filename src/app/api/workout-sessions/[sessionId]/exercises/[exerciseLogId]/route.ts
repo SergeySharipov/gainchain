@@ -29,7 +29,7 @@ export async function PATCH(
 
   // Verify session belongs to user
   const session = await prisma.workoutSession.findFirst({
-    where: { id: sessionId, userId: userId! },
+    where: { id: sessionId, userId },
   });
   if (!session) {
     return NextResponse.json({ error: "Session not found" }, { status: 404 });
@@ -71,7 +71,7 @@ export async function PATCH(
     : await prisma.exerciseLog.findFirst({
         where: {
           exerciseId: newExerciseId,
-          session: { userId: userId!, date: { lt: session.date } },
+          session: { userId, date: { lt: session.date } },
           sets: { some: {} },
         },
         include: { sets: { orderBy: { setNumber: "asc" } } },
@@ -116,7 +116,7 @@ export async function DELETE(
 
   // Verify the session belongs to the user
   const session = await prisma.workoutSession.findFirst({
-    where: { id: sessionId, userId: userId! },
+    where: { id: sessionId, userId },
   });
   if (!session) {
     return NextResponse.json({ error: "Session not found" }, { status: 404 });
