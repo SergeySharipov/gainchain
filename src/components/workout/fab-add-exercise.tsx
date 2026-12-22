@@ -48,7 +48,8 @@ export function FabAddExercise({
       )}
 
       <div className="pointer-events-none fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40">
-        <div className="pointer-events-auto mx-auto flex max-w-[480px] flex-col items-end gap-3">
+        {/* Only the buttons take taps: this row spans the page and lies over the rest timer. */}
+        <div className="mx-auto flex max-w-[480px] flex-col items-end gap-3 *:pointer-events-auto">
           {open && (
             <>
               <div className="flex items-center gap-2">

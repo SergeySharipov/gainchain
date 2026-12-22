@@ -609,6 +609,7 @@ function WorkoutPageContent() {
               onClick={() => {
                 deleteExercise.reset();
                 session?.exerciseLogs.forEach((log) => deleteExercise.mutate(log.id));
+                rest.stop();
                 setRemoveAllOpen(false);
               }}
             >
@@ -641,6 +642,11 @@ function WorkoutPageContent() {
                 if (removeTarget) {
                   deleteExercise.reset();
                   deleteExercise.mutate(removeTarget.id);
+                  // With no completed set left, there's nothing to rest from.
+                  const stillTraining = session?.exerciseLogs.some(
+                    (log) => log.id !== removeTarget.id && log.sets.some((s) => s.completed),
+                  );
+                  if (!stillTraining) rest.stop();
                 }
                 setRemoveTarget(null);
               }}
