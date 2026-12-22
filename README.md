@@ -36,11 +36,21 @@ Next.js 16, React 19, TypeScript, PostgreSQL, Prisma 7, Auth.js, TanStack Query,
 
 ## Run it locally
 
-You need Node.js and Docker.
+You need Node.js and a PostgreSQL database. Use any one of these:
+
+- **Docker:** run `docker compose up -d`.
+- **Your own PostgreSQL** (for example from Homebrew): create the user and database that [example.env](example.env) expects. Migrations need `CREATEDB`.
+
+  ```bash
+  psql -d postgres -c "CREATE ROLE gainchain LOGIN PASSWORD 'gainchain' CREATEDB" -c "CREATE DATABASE gainchain OWNER gainchain"
+  ```
+
+- **Hosted PostgreSQL** (for example Neon): put its address in `DATABASE_URL`. If it is a pooled address, also set `DIRECT_URL` to the direct one. Use a development database, not production.
+
+Then:
 
 ```bash
 cp example.env .env   # then set AUTH_SECRET
-docker compose up -d
 npm install
 npm run db:migrate
 npm run db:seed
