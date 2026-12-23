@@ -40,7 +40,8 @@ describe("apiFetch", () => {
   });
 
   describe("on 401", () => {
-    const location = { href: "" };
+    const location = { href: "", pathname: "/workout", search: "?date=2026-12-01" };
+    const signIn = "/sign-in?callbackUrl=%2Fworkout%3Fdate%3D2026-12-01";
 
     beforeEach(() => {
       location.href = "";
@@ -52,15 +53,15 @@ describe("apiFetch", () => {
 
     it("goes to sign-in, since the server has already dropped the session cookie", async () => {
       void apiFetch("/api/test"); // never settles: the page is navigating away
-      await vi.waitFor(() => expect(location.href).toBe("/sign-in"));
+      await vi.waitFor(() => expect(location.href).toBe(signIn));
     });
 
     it("does it every time, with no state carried between 401s", async () => {
       void apiFetch("/api/test");
-      await vi.waitFor(() => expect(location.href).toBe("/sign-in"));
+      await vi.waitFor(() => expect(location.href).toBe(signIn));
       location.href = "";
       void apiFetch("/api/test");
-      await vi.waitFor(() => expect(location.href).toBe("/sign-in"));
+      await vi.waitFor(() => expect(location.href).toBe(signIn));
     });
   });
 

@@ -37,9 +37,11 @@ export async function apiFetch<T>(
     }
     // The 401 already expired the session cookie (see requireAuth), so the
     // user is signed out: show the sign-in page. The page is navigating away,
-    // so the caller's promise never settles.
+    // so the caller's promise never settles. As the proxy does, it says which
+    // page to come back to.
     if (res.status === 401 && typeof window !== "undefined") {
-      window.location.href = ROUTES.SIGN_IN;
+      const { pathname, search } = window.location;
+      window.location.href = `${ROUTES.SIGN_IN}?callbackUrl=${encodeURIComponent(pathname + search)}`;
       return new Promise(() => {});
     }
 
