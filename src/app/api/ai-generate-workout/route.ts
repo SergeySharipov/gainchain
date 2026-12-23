@@ -7,6 +7,9 @@ import { sanitizeGeneratedPlan } from "@/lib/generated-workout";
 import { rateLimit, refundRateLimit } from "@/lib/rate-limit";
 import { parseBody } from "@/lib/request-body";
 
+// Longer than AI_TIMEOUTS_MS.TOTAL, so a slow model can fall back to the next.
+export const maxDuration = 60;
+
 const PROMPT_REQUIRED = "Prompt is required";
 
 const generateSchema = z.object({
@@ -54,14 +57,14 @@ Rules:
 - Match each exercise in the user's input to the closest exercise from the list by name (use the exact id)
 - If the user provides a table or CSV of sets, parse every set exactly as given — do not add or remove sets
 - Skip sets marked with "—" or empty
-- Keep weights in lb as-is (do not convert)
+- Copy weights exactly as the user wrote them, never converting, and set "unit" to the unit they used for that exercise: "kg" or "lb"; "lb" when they name none
 - BW (bodyweight) sets → weight: 0
 - For time-based sets (e.g. "1 min") → weight: 0, reps: duration in seconds (e.g. 60)
 - If the user provides no data, pick 3-5 exercises and suggest realistic sets and weights in lb
 - Use compact JSON with no extra whitespace
 
 Output format (exactly this structure):
-{"exercises":[{"exerciseId":"id","name":"name","muscleGroup":"GROUP","sets":[{"weight":60,"reps":10}]}]}`;
+{"exercises":[{"exerciseId":"id","name":"name","muscleGroup":"GROUP","unit":"lb","sets":[{"weight":60,"reps":10}]}]}`;
 
   const result = await generateJsonWithFallback<unknown>(
     apiKey,

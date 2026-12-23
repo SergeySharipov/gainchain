@@ -138,7 +138,9 @@ function SetEntryBody({
     setEditedStart(n);
     setWeight(round2(n + added));
   };
-  const [reps, setReps] = useState(() => startFrom?.reps ?? 10);
+  // An old set saved without reps keeps its 0, so saving it can't make reps up;
+  // a new set doesn't start from one.
+  const [reps, setReps] = useState(() => targetSet?.reps ?? (startFrom?.reps || 10));
   // Completing is the usual case, so it is one tap: Normal is pre-picked.
   // Future days can only plan.
   const [difficulty, setDifficulty] = useState<Difficulty | null>(() =>
@@ -384,6 +386,12 @@ function SetEntryBody({
           </div>
         )}
 
+        {reps < 1 && (
+          <p className="text-sm text-muted-foreground text-center">
+            Enter at least 1 {timeBased ? "second" : "rep"} to save this set.
+          </p>
+        )}
+
         {error && (
           <p role="alert" className="text-sm text-destructive text-center">
             {error}
@@ -412,7 +420,7 @@ function SetEntryBody({
               handleSave(true);
             }}
             pending={isPending && pressed === "plan"}
-            disabled={isPending}
+            disabled={isPending || reps < 1}
           >
             {isPending && pressed === "plan" ? "Saving…" : "Plan set"}
           </Button>
@@ -424,7 +432,7 @@ function SetEntryBody({
             handleSave(!difficulty);
           }}
           pending={isPending && pressed === "main"}
-          disabled={isPending}
+          disabled={isPending || reps < 1}
         >
           {isPending && pressed === "main"
             ? "Saving…"

@@ -3,7 +3,7 @@ import {
   type GenerationConfig,
 } from "@google/generative-ai";
 import { NextResponse } from "next/server";
-import { AI_MODEL_FALLBACK_CHAIN, AI_THINKING_MODELS } from "@/constants";
+import { AI_MODEL_FALLBACK_CHAIN, AI_THINKING_MODELS, AI_TIMEOUTS_MS } from "@/constants";
 import { reportError } from "@/lib/report-error";
 
 type GeminiError = {
@@ -48,8 +48,8 @@ function configFor(modelId: string, generationConfig: GenerationConfig): Generat
 /**
  * Runs `prompt` against each model in `models`, returning the first success.
  * Any failure is treated as "try the next model": 503 (unavailable), 404/400
- * (retired or invalid model id), transient 500s, and 429 too, since each model
- * has its own quota. Only when every model is out of quota does the client get
+ * (retired or invalid model id), transient 500s, no answer in time, and 429
+ * too, since each model has its own quota. Only when every model is out of quota does the client get
  * the 429 with a retry hint. `system`, when given, goes as the system
  * instruction rather than in the prompt.
  */
@@ -67,15 +67,24 @@ async function runWithFallback<T>(
   // A model that replies has done the work, even if the reply is blocked or
   // unusable. Refunding those would let a prompt built to fail run for free.
   let answered = false;
+  const deadline = Date.now() + AI_TIMEOUTS_MS.TOTAL;
 
   for (const modelId of models) {
+    const timeLeft = deadline - Date.now();
+    if (timeLeft < AI_TIMEOUTS_MS.MIN_ATTEMPT) break;
+    const modelLimit = AI_THINKING_MODELS[modelId]
+      ? AI_TIMEOUTS_MS.THINKING_MODEL
+      : AI_TIMEOUTS_MS.MODEL;
     try {
       const model = genAI.getGenerativeModel({ model: modelId });
-      const result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: configFor(modelId, generationConfig),
-        ...(system ? { systemInstruction: system } : {}),
-      });
+      const result = await model.generateContent(
+        {
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: configFor(modelId, generationConfig),
+          ...(system ? { systemInstruction: system } : {}),
+        },
+        { timeout: Math.min(modelLimit, timeLeft) },
+      );
       answered = true;
       return parse(result.response.text());
     } catch (e: unknown) {
@@ -107,7 +116,7 @@ async function runWithFallback<T>(
         );
       }
       console.warn(
-        `[ai] ${modelId} failed (status ${geminiErr?.status ?? "?"}), trying next model`,
+        `[ai] ${modelId} failed (${geminiErr?.status ?? (e instanceof Error ? e.message : "?")}), trying next model`,
       );
       lastErr = e;
     }

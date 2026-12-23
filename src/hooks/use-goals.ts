@@ -7,7 +7,7 @@ import {
   mutationOptions,
   type QueryClient,
 } from "@tanstack/react-query";
-import { apiFetch } from "@/lib/api-client";
+import { ApiError, apiFetch } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 
 export type GoalType = "EXERCISE" | "MEASUREMENT";
@@ -93,8 +93,15 @@ export function useUpdateGoal() {
 
 export function deleteGoalMutationOptions(queryClient: QueryClient) {
   return mutationOptions({
-    mutationFn: (id: string) =>
-      apiFetch(`/api/goals/${id}`, { method: "DELETE" }),
+    mutationFn: async (id: string) => {
+      try {
+        // Outlives the page: a goal deleted just before a reload is sent as it closes.
+        await apiFetch(`/api/goals/${id}`, { method: "DELETE", keepalive: true });
+      } catch (error) {
+        // Already gone, which is what was asked for.
+        if (!(error instanceof ApiError && error.status === 404)) throw error;
+      }
+    },
     meta: { errorMessage: "Couldn't delete the goal. Check your connection and try again." },
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.goals });

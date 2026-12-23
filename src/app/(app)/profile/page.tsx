@@ -7,6 +7,7 @@ import { StreakLine, TargetPicker, WeekProgressBlock } from "@/components/streak
 import { FocusCard } from "@/components/profile/focus-card";
 import { DeleteAccount } from "@/components/profile/delete-account";
 import { AboutYouCard } from "@/components/profile/about-you-card";
+import { LoadError, loadFailed } from "@/components/layout/load-error";
 import { localDateString } from "@/lib/date";
 import { isWeeklyTarget, restDaysAllowed, suggestedWeeklyTarget, weekStreak } from "@/lib/habit";
 import { useSession } from "next-auth/react";
@@ -29,7 +30,9 @@ function ProfileHeader() {
 
 export default function ProfilePage() {
   const { data: session } = useSession();
-  const { data: profile, isLoading } = useProfile();
+  const profileQuery = useProfile();
+  const { data: profile } = profileQuery;
+  const failed = loadFailed(profileQuery);
   const updateProfile = useUpdateProfile();
   const { data: momentum } = useMomentum();
   const { data: streak } = useStreak();
@@ -48,7 +51,7 @@ export default function ProfilePage() {
     }
   }
 
-  if (isLoading) {
+  if (!profile && !failed) {
     return (
       <div className="p-4 space-y-6">
         <ProfileHeader />
@@ -85,13 +88,22 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <FocusCard focus={profile?.focus ?? null} />
+      {/* Without the profile these would show blanks, and a tap would save over the real values. */}
+      {!profile && (
+        <LoadError
+          title="Couldn't load your profile"
+          onRetry={() => profileQuery.refetch()}
+          className="py-12"
+        />
+      )}
 
-      <AboutYouCard profile={profile} />
+      {profile && <FocusCard focus={profile.focus} />}
+
+      {profile && <AboutYouCard profile={profile} />}
 
       {/* Weekly goal */}
-      {(() => {
-        const saved = profile?.settings?.weeklyTarget;
+      {profile && (() => {
+        const saved = profile.settings?.weeklyTarget;
         const target = isWeeklyTarget(saved) ? saved : null;
         const today = localDateString();
         const gymDayDates = momentum?.gymDayDates ?? [];
@@ -119,7 +131,7 @@ export default function ProfilePage() {
             <TargetPicker
               value={target}
               onPick={(n) =>
-                updateProfile.mutate({ settings: { ...profile?.settings, weeklyTarget: n } })
+                updateProfile.mutate({ settings: { ...profile.settings, weeklyTarget: n } })
               }
             />
             {target != null && momentum && (

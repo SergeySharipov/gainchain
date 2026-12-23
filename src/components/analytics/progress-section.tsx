@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { LoadError, loadFailed } from "@/components/layout/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExerciseStatsSheet } from "@/components/workout/exercise-stats-sheet";
 import {
@@ -279,7 +280,8 @@ export function ProgressSection() {
   const [period, setPeriod] = useState<ProgressPeriod>("3m");
   const [selected, setSelected] = useState<LiftTrend | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const { data, isLoading, isPlaceholderData } = useProgress(period);
+  const progressQuery = useProgress(period);
+  const { data, isPlaceholderData } = progressQuery;
   const { data: recency } = useMuscleRecency();
   // A "vs last time" trend reaches before the period, so show its whole history.
   const sheetPeriod: ExerciseStatsPeriod =
@@ -318,7 +320,13 @@ export function ProgressSection() {
         </div>
       </div>
 
-      {isLoading || !data ? (
+      {loadFailed(progressQuery) ? (
+        <LoadError
+          title="Couldn't load your progress"
+          onRetry={() => progressQuery.refetch()}
+          className="bg-card rounded-xl py-8"
+        />
+      ) : !data ? (
         <div role="status" aria-label="Loading progress" className="space-y-3">
           <div className="grid grid-cols-2 gap-2">
             <Skeleton className="h-24 rounded-xl" />

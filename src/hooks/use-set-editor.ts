@@ -82,7 +82,8 @@ export function useSetEditor({
   }
 
   function completeAll(log: ExerciseLogWithDetails) {
-    const planned = log.sets.filter((s) => !s.completed);
+    // One saved without reps can't be completed as it is; it stays planned.
+    const planned = log.sets.filter((s) => !s.completed && s.reps);
     if (planned.length > 0) celebrateFirstSet();
     for (const set of planned) {
       updateSet.mutate({

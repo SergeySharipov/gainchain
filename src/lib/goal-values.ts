@@ -40,6 +40,8 @@ export async function loadGoals(userId: string) {
         const sets = await prisma.exerciseSet.findMany({
           where: {
             completed: true,
+            // A set without reps lifted nothing, whatever weight was on the bar.
+            reps: { gt: 0 },
             exerciseLog: {
               exerciseId: goal.exerciseId,
               session: {

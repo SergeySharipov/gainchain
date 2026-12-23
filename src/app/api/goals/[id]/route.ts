@@ -82,11 +82,11 @@ export async function DELETE(
 
   const { id } = await params;
 
-  const goal = await prisma.goal.findUnique({ where: { id } });
-  if (!goal || goal.userId !== userId) {
+  // One step, so of two deletes at once (one sent as the page closed, one after
+  // the reload) the later finds nothing instead of failing.
+  const { count } = await prisma.goal.deleteMany({ where: { id, userId } });
+  if (count === 0) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-
-  await prisma.goal.delete({ where: { id } });
   return new NextResponse(null, { status: 204 });
 }

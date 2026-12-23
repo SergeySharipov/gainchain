@@ -94,6 +94,20 @@ export const AI_MODEL_FALLBACK_CHAIN = [
 export const AI_COACH_MODEL_CHAIN = ["gemini-3.8-flash", ...AI_MODEL_FALLBACK_CHAIN] as const;
 
 /**
+ * How long to wait for an AI answer. A model that hangs would otherwise hold
+ * the request until the platform ends it (`maxDuration`, 60 s on the AI
+ * routes) and the next model would never get its turn, so TOTAL stays below
+ * that with room to load the user's data and save the reply.
+ */
+export const AI_TIMEOUTS_MS = {
+  TOTAL: 50_000,
+  MODEL: 20_000,
+  THINKING_MODEL: 30_000,
+  /** With less than this left, another model has no real chance to answer. */
+  MIN_ATTEMPT: 3_000,
+} as const;
+
+/**
  * Models that think before answering. Thinking counts toward the output
  * limit, so they get this many tokens on top of the answer's, at a low
  * thinking level; without it the answer is cut off.

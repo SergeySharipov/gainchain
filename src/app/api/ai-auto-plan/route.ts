@@ -5,6 +5,9 @@ import { generateJsonWithFallback, malformedReply } from "@/lib/ai-generate";
 import { sanitizeGeneratedPlan } from "@/lib/generated-workout";
 import { rateLimit, refundRateLimit } from "@/lib/rate-limit";
 
+// Longer than AI_TIMEOUTS_MS.TOTAL, so a slow model can fall back to the next.
+export const maxDuration = 60;
+
 export async function POST() {
   const { userId, error } = await requireAuth();
   if (error) return error;

@@ -471,7 +471,7 @@ export function useReorderExercises(sessionId: string | undefined) {
 }
 
 // Replace an exercise in the session (swap to a different exercise)
-function replaceExerciseMutationOptions(
+export function replaceExerciseMutationOptions(
   queryClient: QueryClient,
   sessionId: string | undefined,
 ) {
@@ -497,6 +497,7 @@ function replaceExerciseMutationOptions(
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.calendar });
       queryClient.invalidateQueries({ queryKey: queryKeys.analytics });
+      queryClient.invalidateQueries({ queryKey: queryKeys.goals });
       queryClient.invalidateQueries({ queryKey: queryKeys.previousSets });
       refreshHabit(queryClient);
       // Returned so the mutation stays pending until the new exercise is on screen.
@@ -572,8 +573,9 @@ export function deleteExerciseMutationOptions(
     onError: (_error, _variables, snapshot) => restoreSessions(queryClient, snapshot),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.calendar });
-      // The removed exercise's sets no longer count toward PRs, trends or stats.
+      // The removed exercise's sets no longer count toward PRs, trends, stats or goals.
       queryClient.invalidateQueries({ queryKey: queryKeys.analytics });
+      queryClient.invalidateQueries({ queryKey: queryKeys.goals });
       refreshHabit(queryClient);
     },
     onSettled: () => {

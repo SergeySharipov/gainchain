@@ -12,7 +12,7 @@ const m = vi.hoisted(() => ({
 vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    goal: { findUnique: m.findUnique, update: m.update, delete: m.del },
+    goal: { findUnique: m.findUnique, update: m.update, deleteMany: m.del },
     exercise: { findUnique: m.exerciseFindUnique },
     measurementCategory: { findUnique: m.categoryFindUnique },
   },
@@ -31,10 +31,9 @@ beforeEach(() => {
   m.categoryFindUnique.mockResolvedValue({ id: "cat1" });
 });
 
-describe.each([
-  ["PATCH", () => patch({ targetValue: 1 })],
-  ["DELETE", () => DELETE(jsonRequest({}, "DELETE"), ctx)],
-])("%s /api/goals/[id] access control", (_name, call) => {
+describe("PATCH /api/goals/[id] access control", () => {
+  const call = () => patch({ targetValue: 1 });
+
   it("returns the auth error and touches nothing when signed out", async () => {
     m.requireAuth.mockResolvedValue(signedOut());
     expect((await call()).status).toBe(401);
@@ -45,7 +44,6 @@ describe.each([
     m.findUnique.mockResolvedValue(null);
     expect((await call()).status).toBe(404);
     expect(m.update).not.toHaveBeenCalled();
-    expect(m.del).not.toHaveBeenCalled();
   });
 
   it("returns 404, not 403, for another user's goal and leaves it alone", async () => {
@@ -54,7 +52,6 @@ describe.each([
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: "Not found" });
     expect(m.update).not.toHaveBeenCalled();
-    expect(m.del).not.toHaveBeenCalled();
   });
 });
 
@@ -112,9 +109,24 @@ describe("PATCH /api/goals/[id]", () => {
 });
 
 describe("DELETE /api/goals/[id]", () => {
-  it("deletes the user's goal and returns 204", async () => {
-    const res = await DELETE(jsonRequest({}, "DELETE"), ctx);
-    expect(res.status).toBe(204);
-    expect(m.del).toHaveBeenCalledWith({ where: { id: "g1" } });
+  const call = () => DELETE(jsonRequest({}, "DELETE"), ctx);
+
+  it("returns the auth error and deletes nothing when signed out", async () => {
+    m.requireAuth.mockResolvedValue(signedOut());
+    expect((await call()).status).toBe(401);
+    expect(m.del).not.toHaveBeenCalled();
+  });
+
+  it("deletes only the user's own goal and returns 204", async () => {
+    m.del.mockResolvedValue({ count: 1 });
+    expect((await call()).status).toBe(204);
+    expect(m.del).toHaveBeenCalledWith({ where: { id: "g1", userId: TEST_USER_ID } });
+  });
+
+  it("returns 404 for a goal that is gone or someone else's", async () => {
+    m.del.mockResolvedValue({ count: 0 });
+    const res = await call();
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "Not found" });
   });
 });

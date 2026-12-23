@@ -125,10 +125,11 @@ export type AnyPR =
 
 /**
  * Every PR in the history, at most one per exercise per day: a weight PR, or
- * else a rep PR. Input must be ordered by date ascending.
+ * else a rep PR. A set without reps lifted nothing, so it never counts. Input
+ * must be ordered by date ascending.
  */
 export function findPRs(sets: RepSet[]): AnyPR[] {
-  const weight = findWeightPRs(sets.filter((s) => s.weight > 0));
+  const weight = findWeightPRs(sets.filter((s) => s.weight > 0 && s.reps > 0));
   const done = new Set(weight.map((pr) => `${pr.exerciseId}|${pr.dateKey}`));
   return [
     ...weight.map((pr): AnyPR => ({ kind: "weight", ...pr })),

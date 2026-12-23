@@ -272,6 +272,15 @@ describe("exerciseGoalLine", () => {
     expect(exerciseGoalLine([goal], "ex1", [], TODAY)).toEqual({ goal, pct: 0, reached: false });
   });
 
+  it("ignores a completed set with no reps, however heavy", () => {
+    const goal = exerciseGoal();
+    expect(exerciseGoalLine([goal], "ex1", [set(300, 0)], TODAY, ["g1"])).toEqual({
+      goal,
+      pct: 0,
+      reached: false,
+    });
+  });
+
   it("counts this log's completed sets before the goals refetch", () => {
     const goal = exerciseGoal({ currentValue: 100 });
     expect(exerciseGoalLine([goal], "ex1", [set(170, 5), set(190, 5, false)], TODAY)).toEqual({

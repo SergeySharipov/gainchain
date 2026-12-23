@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { dateOnly, goalTarget, parseBody } from "./request-body";
+import { dateOnly, goalTarget, parseBody, setReps } from "./request-body";
 
 const request = (body: string) => new Request("http://localhost/api/test", { method: "POST", body });
 const schema = z.object({ reps: z.number().int(), note: z.string().optional() });
@@ -27,6 +27,11 @@ describe("parseBody", () => {
 });
 
 describe("field schemas", () => {
+  it("setReps refuses a set with no reps", () => {
+    expect(setReps.safeParse(1).success).toBe(true);
+    expect(setReps.safeParse(0).success).toBe(false);
+  });
+
   it("dateOnly takes only real calendar days", () => {
     expect(dateOnly.safeParse("2026-12-01").success).toBe(true);
     expect(dateOnly.safeParse("2026-02-30").success).toBe(false);

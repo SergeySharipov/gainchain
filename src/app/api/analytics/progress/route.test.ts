@@ -38,6 +38,7 @@ const session = (date: string, logs: ReturnType<typeof log>[] = [], attended = f
 });
 const prRow = (id: string, weight: number, date: string) => ({
   weight,
+  reps: 5,
   exerciseLog: { exercise: { id, name: `Exercise ${id}` }, session: { date: day(date) } },
 });
 // A completed weighted set from the all-time history query.

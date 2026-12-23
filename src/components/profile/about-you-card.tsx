@@ -18,9 +18,9 @@ const SEXES = [
  * focus: typing passes through dates nobody means (year 0019, month 01 on the
  * way to 12), and a half-typed date reads as empty.
  */
-export function AboutYouCard({ profile }: { profile: UserProfile | undefined }) {
+export function AboutYouCard({ profile }: { profile: UserProfile }) {
   const updateProfile = useUpdateProfile();
-  const saved = profile?.dateOfBirth?.slice(0, 10) ?? null;
+  const saved = profile.dateOfBirth?.slice(0, 10) ?? null;
   const [draft, setDraft] = useState<string | null>(null);
 
   return (
@@ -37,11 +37,11 @@ export function AboutYouCard({ profile }: { profile: UserProfile | undefined }) 
             key={value}
             type="button"
             role="radio"
-            aria-checked={profile?.sex === value}
-            onClick={() => updateProfile.mutate({ sex: profile?.sex === value ? null : value })}
+            aria-checked={profile.sex === value}
+            onClick={() => updateProfile.mutate({ sex: profile.sex === value ? null : value })}
             className={cn(
               "h-9 flex-1 rounded-lg border text-sm font-semibold transition-colors",
-              profile?.sex === value
+              profile.sex === value
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border text-muted-foreground hover:border-primary/50",
             )}

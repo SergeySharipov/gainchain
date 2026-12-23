@@ -13,6 +13,14 @@ export const PLAN_LIMITS = {
   MAX_REPS: 100,
 } as const;
 
+const LB_PER_KG = 2.20462;
+
+/** A weight from a reply in pounds, as sets store it; kg to the nearest half pound. */
+function toPounds(weight: number, unit: unknown): number {
+  const isKg = typeof unit === "string" && /^kgs?$/i.test(unit.trim());
+  return isKg ? Math.round(weight * LB_PER_KG * 2) / 2 : weight;
+}
+
 type KnownExercise = { id: string; name: string; muscleGroup: string };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -20,7 +28,8 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 /**
  * Keep the usable part of a model's JSON reply: exercises that exist, named as
- * in the database, with numeric sets clamped to sane ranges. Returns null when
+ * in the database, with numeric sets clamped to sane ranges and weights the
+ * model marked as kg turned into pounds. Returns null when
  * the reply has no `exercises` list at all, so the caller can report a failed
  * generation instead of crashing on it.
  */
@@ -43,7 +52,7 @@ export function sanitizeGeneratedPlan(
           name: exercise.name,
           muscleGroup: exercise.muscleGroup,
           sets: sets.slice(0, PLAN_LIMITS.SETS).map((s) => ({
-            weight: Math.max(0, Math.min(Number(s.weight) || 0, PLAN_LIMITS.MAX_WEIGHT)),
+            weight: Math.max(0, Math.min(toPounds(Number(s.weight) || 0, item.unit), PLAN_LIMITS.MAX_WEIGHT)),
             reps: Math.max(1, Math.min(Math.round(Number(s.reps)) || 10, PLAN_LIMITS.MAX_REPS)),
           })),
         },

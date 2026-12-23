@@ -24,6 +24,18 @@ describe("sanitizeGeneratedPlan", () => {
     ]);
   });
 
+  it("turns weights marked as kg into pounds, to the nearest half", () => {
+    const weights = (unit?: unknown) =>
+      sanitizeGeneratedPlan(
+        { exercises: [{ exerciseId: "e1", unit, sets: [25, 100, 0].map((weight) => ({ weight, reps: 5 })) }] },
+        known,
+      )?.[0].sets.map((s) => s.weight);
+    expect(weights("kg")).toEqual([55, 220.5, 0]);
+    expect(weights("KG")).toEqual([55, 220.5, 0]);
+    expect(weights("lb")).toEqual([25, 100, 0]);
+    expect(weights()).toEqual([25, 100, 0]);
+  });
+
   it("drops unknown ids and entries that aren't exercise objects", () => {
     const plan = sanitizeGeneratedPlan(
       { exercises: [null, "e1", { exerciseId: 7 }, { exerciseId: "nope", sets: [] }, { exerciseId: "e2", sets: [] }] },

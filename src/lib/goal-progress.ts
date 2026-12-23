@@ -272,7 +272,7 @@ type LoggedSet = { completed: boolean; weight: number | null; reps: number | nul
  * `chasing` holds the goals already shown as unfinished on this card; only
  * those earn the acknowledgement, so a goal reached on an earlier day stays
  * hidden. The log's completed sets count straight away, before the goals
- * refetch; sets logged on a day before the goal began don't count.
+ * refetch; sets without reps or on a day before the goal began don't count.
  */
 export function exerciseGoalLine(
   goals: Goal[],
@@ -290,7 +290,8 @@ export function exerciseGoalLine(
     let logBest: number | null = null;
     if (date >= goal.startDate) {
       for (const s of sets) {
-        const value = s.completed ? (goal.metric === "REPS" ? s.reps : s.weight) : null;
+        if (!s.completed || !s.reps) continue;
+        const value = goal.metric === "REPS" ? s.reps : s.weight;
         if (value != null && value > 0 && (logBest == null || value > logBest)) logBest = value;
       }
     }

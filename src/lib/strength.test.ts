@@ -299,6 +299,15 @@ describe("findPRs", () => {
     expect(prs.map((p) => p.kind)).toEqual(["reps"]);
   });
 
+  it("ignores a heavier set with no reps, both as a PR and as the best to beat", () => {
+    const prs = findPRs([
+      rep("bench", 190, 5, "2026-12-01"),
+      rep("bench", 315, 0, "2026-12-03"),
+      rep("bench", 195, 5, "2026-12-05"),
+    ]);
+    expect(prs).toMatchObject([{ kind: "weight", weight: 195, previousWeight: 190, dateKey: "2026-12-05" }]);
+  });
+
   it("does not count a weight PR from bodyweight sets", () => {
     expect(findPRs([rep("pullup", 0, 8, "2026-12-01"), rep("pullup", 0, 8, "2026-12-03")])).toEqual([]);
   });

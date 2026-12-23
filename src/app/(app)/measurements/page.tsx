@@ -13,6 +13,7 @@ import type {
   MeasurementPoint,
 } from "@/hooks/use-measurements";
 import { useGoals } from "@/hooks/use-goals";
+import { LoadError, loadFailed } from "@/components/layout/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MeasurementEntrySheet } from "@/components/measurements/measurement-entry-sheet";
 import { MeasurementCategorySheet } from "@/components/measurements/measurement-category-sheet";
@@ -36,14 +37,10 @@ const MeasurementChart = dynamic(
 );
 
 export default function MeasurementsPage() {
-  const { data: measurements, isLoading: measurementsLoading } =
-    useMeasurements();
-  const {
-    data: categories,
-    isLoading: categoriesLoading,
-    isError: categoriesError,
-    error: categoriesErrorValue,
-  } = useMeasurementCategories();
+  const measurementsQuery = useMeasurements();
+  const categoriesQuery = useMeasurementCategories();
+  const { data: measurements } = measurementsQuery;
+  const { data: categories } = categoriesQuery;
   const deleteEntry = useDeleteMeasurement();
   const { data: goals } = useGoals();
 
@@ -63,7 +60,9 @@ export default function MeasurementsPage() {
     category: (MeasurementCategory & { color: string }) | null;
   }>({ open: false, category: null });
 
-  const isLoading = measurementsLoading || categoriesLoading;
+  // Categories without their entries would read as "nothing logged yet".
+  const failed = [measurementsQuery, categoriesQuery].filter(loadFailed);
+  const isLoading = !measurements || !categories;
   const categoriesWithColor = (categories ?? []).map((category, index) => ({
     ...category,
     color: getMeasurementCategoryColor(index),
@@ -108,7 +107,12 @@ export default function MeasurementsPage() {
         )}
       </header>
 
-      {isLoading ? (
+      {failed.length > 0 ? (
+        <LoadError
+          title="Couldn't load your measurements"
+          onRetry={() => failed.forEach((query) => query.refetch())}
+        />
+      ) : isLoading ? (
         <div role="status" aria-label="Loading measurements" className="space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="bg-card rounded-xl p-4 space-y-3">
@@ -118,10 +122,6 @@ export default function MeasurementsPage() {
               <Skeleton className="h-4 w-44" />
             </div>
           ))}
-        </div>
-      ) : categoriesError ? (
-        <div className="bg-card rounded-xl p-6 text-sm text-destructive">
-          Failed to load categories: {categoriesErrorValue.message}
         </div>
       ) : categoriesWithColor.length === 0 ? (
         // Weight can't be removed, so an empty list means the user hasn't picked yet.

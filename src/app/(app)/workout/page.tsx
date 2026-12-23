@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { Flag } from "lucide-react";
+import { LoadError } from "@/components/layout/load-error";
 import { WeekLine } from "@/components/streak/week-summary";
 import { Button } from "@/components/ui/button";
 import { AddFromDaySheet } from "@/components/workout/add-from-day-sheet";
@@ -128,7 +129,15 @@ function WorkoutPageContent() {
     setReplacement(null);
   }
 
-  if (isError && !session) return <LoadError onRetry={refetch} />;
+  if (isError && !session) {
+    return (
+      <LoadError
+        title="Couldn't load this day"
+        description="Your workout is safe. Check your connection and try again."
+        onRetry={refetch}
+      />
+    );
+  }
 
   return (
     <>
@@ -280,23 +289,6 @@ function removeDescription(setCount: number): string {
   if (setCount === 0) return "This removes the exercise from this day.";
   const sets = `${setCount} ${setCount === 1 ? "set" : "sets"}`;
   return `This deletes the exercise and its ${sets} from this day. It can't be undone.`;
-}
-
-function LoadError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className="flex flex-col items-center justify-center px-6 py-24 text-center">
-      <h2 className="text-lg font-semibold mb-1">Couldn&apos;t load this day</h2>
-      <p className="text-sm text-muted-foreground mb-6">
-        Your workout is safe. Check your connection and try again.
-      </p>
-      <Button
-        onClick={onRetry}
-        className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
-      >
-        Retry
-      </Button>
-    </div>
-  );
 }
 
 export default function WorkoutPage() {

@@ -193,7 +193,7 @@ function formatSet(set: FeedbackSet, isTimeBased: boolean): string {
 export function topSet(sets: FeedbackSet[]): FeedbackSet | null {
   let best: FeedbackSet | null = null;
   for (const set of sets) {
-    if (!set.completed || set.difficulty === "WARMUP") continue;
+    if (!set.completed || !set.reps || set.difficulty === "WARMUP") continue;
     if (
       !best ||
       (set.weight ?? 0) > (best.weight ?? 0) ||

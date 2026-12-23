@@ -180,7 +180,7 @@ export async function POST(req: NextRequest) {
     if (goal.type !== "EXERCISE") return { ...goal, baseline: goal.startValue };
     let best = 0;
     for (const set of setRows) {
-      if (set.exerciseId !== goal.exerciseId || set.dateKey >= goal.startDate) continue;
+      if (set.exerciseId !== goal.exerciseId || set.dateKey >= goal.startDate || set.reps <= 0) continue;
       best = Math.max(best, goal.metric === "REPS" ? set.reps : set.weight);
     }
     return { ...goal, baseline: best };

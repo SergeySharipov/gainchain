@@ -85,6 +85,7 @@ describe("GET /api/goals", () => {
     });
     const where = m.setFindMany.mock.calls[0][0].where;
     expect(where.completed).toBe(true);
+    expect(where.reps).toEqual({ gt: 0 });
     expect(where.exerciseLog.exerciseId).toBe("ex1");
     expect(where.exerciseLog.session).toEqual({ userId: TEST_USER_ID, date: { gte: day("2026-11-01") } });
   });

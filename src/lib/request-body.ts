@@ -61,11 +61,12 @@ export const dateOnly = z.string().refine(isDateOnly, "Must be a YYYY-MM-DD date
 
 /**
  * Bounds for a logged set: well past anything real, low enough to reject
- * garbage. Reps hold seconds for timed exercises, hence the high ceiling.
+ * garbage. Reps hold seconds for timed exercises, hence the high ceiling. A set
+ * has at least one: a lift that never went up isn't a set.
  */
 export const SET_LIMITS = { MAX_WEIGHT: 10_000, MAX_REPS: 10_000 } as const;
 export const setWeight = z.number().min(0).max(SET_LIMITS.MAX_WEIGHT);
-export const setReps = z.number().int().min(0).max(SET_LIMITS.MAX_REPS);
+export const setReps = z.number().int().min(1).max(SET_LIMITS.MAX_REPS);
 export const difficulty = z.enum(["WARMUP", "NORMAL", "HARD"]);
 
 /** A measurement category's key, as stored on its entries and goals. */

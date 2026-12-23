@@ -29,6 +29,16 @@ describe("deleteGoal", () => {
     await saving;
   });
 
+  it("sends a request that outlives the page, and accepts a goal already gone", async () => {
+    const saving = mutate(queryClient, deleteGoalMutationOptions(queryClient), "g1");
+    const request = await requestSent(requests);
+    expect(request.init).toMatchObject({ method: "DELETE", keepalive: true });
+
+    request.respond(404);
+    await saving;
+    expect(goalIds()).toEqual(["g2"]);
+  });
+
   it("brings the goal back when the delete fails", async () => {
     const saving = mutate(queryClient, deleteGoalMutationOptions(queryClient), "g1");
     (await requestSent(requests)).respond(500);

@@ -5,6 +5,7 @@ import { Plus, Trophy } from "lucide-react";
 import type { GoalRowHandlers } from "@/components/goals/goal-row";
 import { GoalSectionView } from "@/components/goals/goal-section";
 import { GoalSheet } from "@/components/goals/goal-sheet";
+import { LoadError, loadFailed } from "@/components/layout/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UndoToast } from "@/components/workout/undo-toast";
 import { useDelayedDelete } from "@/hooks/use-delayed-delete";
@@ -54,14 +55,16 @@ function NoGoals({ onAdd }: { onAdd: () => void }) {
 }
 
 export default function GoalsPage() {
-  const { data: goals, isLoading } = useGoals();
+  const goalsQuery = useGoals();
+  const { data: goals } = goalsQuery;
+  const failed = loadFailed(goalsQuery);
   const { mutate: removeGoal } = useDeleteGoal();
   const { mutate: updateGoal } = useUpdateGoal();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editGoal, setEditGoal] = useState<Goal | null>(null);
   const [achievedToggled, setAchievedToggled] = useState<boolean | null>(null);
 
-  const deletion = useDelayedDelete(removeGoal);
+  const deletion = useDelayedDelete(removeGoal, "pending-goal-delete");
 
   function openSheet(goal: Goal | null) {
     setEditGoal(goal);
@@ -96,7 +99,7 @@ export default function GoalsPage() {
       <header className="page-bar -mx-4 -mt-4 px-4 pt-5 pb-3 flex h-9 box-content items-center justify-between">
         <div className="flex items-baseline gap-2">
           <h1 className="text-lg font-bold leading-tight">Goals</h1>
-          {!isLoading && totalGoals > 0 && (
+          {totalGoals > 0 && (
             <p className="text-xs text-muted-foreground">
               {achievedGoals} of {totalGoals} achieved
             </p>
@@ -112,9 +115,12 @@ export default function GoalsPage() {
         </button>
       </header>
 
-      {isLoading && <GoalsSkeleton />}
-      {!isLoading && totalGoals === 0 && <NoGoals onAdd={() => openSheet(null)} />}
-      {!isLoading && (
+      {failed && (
+        <LoadError title="Couldn't load your goals" onRetry={() => goalsQuery.refetch()} />
+      )}
+      {!goals && !failed && <GoalsSkeleton />}
+      {goals && totalGoals === 0 && <NoGoals onAdd={() => openSheet(null)} />}
+      {goals && (
         <>
           <GoalSectionView section="attention" goals={sections.attention} {...handlers} />
           <GoalSectionView section="active" goals={sections.active} {...handlers} />

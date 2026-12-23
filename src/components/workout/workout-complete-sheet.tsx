@@ -66,7 +66,7 @@ export function WorkoutCompleteSheet({
         (a, s) => a + (s.weight ?? 0) * (s.reps ?? 0),
         0,
       );
-      const top = done.reduce<(typeof done)[number] | null>(
+      const top = done.filter((s) => s.reps).reduce<(typeof done)[number] | null>(
         (best, s) =>
           !best ||
           (s.weight ?? 0) > (best.weight ?? 0) ||

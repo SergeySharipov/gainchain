@@ -8,6 +8,7 @@ import {
   deleteExerciseMutationOptions,
   deleteSetMutationOptions,
   reorderExercisesMutationOptions,
+  replaceExerciseMutationOptions,
   setAttendedMutationOptions,
   updateExerciseNotesMutationOptions,
   updateSetMutationOptions,
@@ -258,13 +259,14 @@ describe("deleteExercise", () => {
     await saving;
   });
 
-  it("refetches analytics once the exercise is gone", async () => {
+  it("refetches analytics and goals once the exercise is gone", async () => {
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     const saving = remove();
     (await requestSent(requests)).respond(200);
     await saving;
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["analytics"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["goals"] });
   });
 
   it("brings the card back when the delete fails", async () => {
@@ -273,6 +275,20 @@ describe("deleteExercise", () => {
 
     await expect(saving).rejects.toThrow();
     expect(logIds()).toEqual(["log1", "log2", "log3"]);
+  });
+});
+
+describe("replaceExercise", () => {
+  it("refetches the goals its sets counted toward", async () => {
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const saving = mutate(queryClient, replaceExerciseMutationOptions(queryClient, "s1"), {
+      exerciseLogId: "log1",
+      newExerciseId: "ex-new",
+    });
+    (await requestSent(requests)).respond(200);
+    await saving;
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["goals"] });
   });
 });
 

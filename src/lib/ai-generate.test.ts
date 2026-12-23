@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AI_COACH_MODEL_CHAIN, AI_MODEL_FALLBACK_CHAIN } from "@/constants";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AI_COACH_MODEL_CHAIN, AI_MODEL_FALLBACK_CHAIN, AI_TIMEOUTS_MS } from "@/constants";
 
 const { generateContent, getGenerativeModel } = vi.hoisted(() => {
   const generateContent = vi.fn();
@@ -45,7 +45,7 @@ describe("generateTextWithFallback", () => {
     expect(generateContent).toHaveBeenCalledWith({
       contents: [{ role: "user", parts: [{ text: "my prompt" }] }],
       generationConfig: { maxOutputTokens: 256 },
-    });
+    }, expect.anything());
   });
 
   it("sends a system instruction apart from the prompt when given one", async () => {
@@ -55,7 +55,7 @@ describe("generateTextWithFallback", () => {
       contents: [{ role: "user", parts: [{ text: "facts" }] }],
       generationConfig: { maxOutputTokens: 256 },
       systemInstruction: "be a coach",
-    });
+    }, expect.anything());
   });
 
   it("falls through to the next model on a non-quota error", async () => {
@@ -87,6 +87,38 @@ describe("generateTextWithFallback", () => {
     });
     // The Lite model after it gets the plain limit.
     expect(generateContent.mock.calls[1][0].generationConfig).toEqual({ maxOutputTokens: 1024 });
+  });
+
+  describe("a model that doesn't answer", () => {
+    const timeouts = () => generateContent.mock.calls.map((call) => call[1].timeout);
+    /** Hangs until the limit it was given, as the SDK does. */
+    const hang = (_request: unknown, { timeout }: { timeout: number }) =>
+      new Promise((_, reject) => setTimeout(() => reject(new Error("Request aborted")), timeout));
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("gives way to the next model, with longer for one that thinks", async () => {
+      generateContent.mockImplementationOnce(hang).mockResolvedValueOnce(reply("second"));
+      const result = generateTextWithFallback("key", "p", 1024, undefined, AI_COACH_MODEL_CHAIN);
+      await vi.runAllTimersAsync();
+      expect(await result).toEqual({ ok: true, data: "second" });
+      expect(timeouts()).toEqual([AI_TIMEOUTS_MS.THINKING_MODEL, AI_TIMEOUTS_MS.MODEL]);
+    });
+
+    it("gives up within the total when every model hangs, and refunds the request", async () => {
+      generateContent.mockImplementation(hang);
+      const startedAt = Date.now();
+      const result = generateTextWithFallback("key", "p", 1024, undefined, AI_COACH_MODEL_CHAIN);
+      await vi.runAllTimersAsync();
+      expect(await result).toMatchObject({ ok: false, refund: true });
+      expect(Date.now() - startedAt).toBeLessThanOrEqual(AI_TIMEOUTS_MS.TOTAL);
+      generateContent.mockReset();
+    });
   });
 
   describe("quota (429)", () => {
@@ -173,6 +205,7 @@ describe("generateJsonWithFallback", () => {
       expect.objectContaining({
         generationConfig: { maxOutputTokens: 8192, responseMimeType: "application/json" },
       }),
+      expect.anything(),
     );
   });
 
