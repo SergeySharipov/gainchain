@@ -81,6 +81,9 @@ export const goalTarget = z.preprocess(
 /** An empty string, like null, means no deadline. */
 export const goalDeadline = z.union([dateOnly, z.literal(""), z.null()]).optional();
 
+export const pastDeadline = () =>
+  NextResponse.json({ error: "deadline: can't be in the past" }, { status: 400 });
+
 /** A body measurement reading, e.g. a weight in lb or a waist in cm. */
 export const measurementValue = z.number().min(0).max(100_000);
 export const measurementUnit = z.string().trim().min(1).max(20);

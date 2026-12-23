@@ -1,6 +1,8 @@
 // The small win shown right after the habit happens. The wording is the same
 // for a five-minute session and a sixty-minute one: showing up is the win.
 
+import { plural } from "@/lib/plural";
+
 const SHOWED_UP = [
   "Showed up. That counts.",
   "You're here. That's the hard part.",
@@ -32,8 +34,6 @@ type WinInput = {
   /** Workout time in ms, when the sets are timed well enough to tell. */
   elapsedMs: number | null;
 };
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /**
  * The first line of the workout summary: the first of these that applies.

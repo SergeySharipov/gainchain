@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, Brain, Hourglass, MoreVertical, Trash2 } from "lucide-react";
+import { Calendar, Brain, Hourglass, MoreVertical, Trash2, Undo2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,16 +32,17 @@ export function WorkoutHeader({
   const todayStr = localDateString();
   const isToday = !viewDate || viewDate === todayStr;
   const displayDate = viewDate ? new Date(viewDate + "T12:00:00") : new Date();
-  const dateStr = displayDate.toLocaleDateString("en-US", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
+  const weekday = displayDate.toLocaleDateString("en-US", { weekday: "short" });
+  const dayStr = displayDate.toLocaleDateString("en-US", { day: "numeric", month: "short" });
 
   return (
     <header className="page-bar flex h-9 box-content items-center justify-between px-4 pt-5 pb-3">
       <div className="flex items-center gap-2">
-        <h1 className="whitespace-nowrap text-lg font-bold leading-tight">{dateStr}</h1>
+        <h1 className="whitespace-nowrap text-lg max-[374px]:text-base font-bold leading-tight">
+          {/* No room for it beside the buttons on the narrowest phones. */}
+          <span className="max-[359px]:hidden">{weekday}, </span>
+          {dayStr}
+        </h1>
         {isToday && (
           <span className="whitespace-nowrap rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
             Today
@@ -51,9 +52,15 @@ export function WorkoutHeader({
           <button
             type="button"
             onClick={onGoToToday}
+            aria-label="Show today"
             className="flex h-8 items-center whitespace-nowrap rounded-full bg-secondary px-3 text-xs font-semibold text-foreground active:bg-white/15"
           >
-            Show today
+            <span className="max-[399px]:hidden">Show today</span>
+            {/* Shorter on a phone; the arrow tells it from the "Today" badge. */}
+            <span className="flex items-center gap-1 min-[400px]:hidden">
+              <Undo2 className="h-3 w-3" aria-hidden />
+              Today
+            </span>
           </button>
         )}
       </div>

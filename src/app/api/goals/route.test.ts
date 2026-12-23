@@ -279,6 +279,16 @@ describe("POST /api/goals", () => {
     expect(m.goalCreate).not.toHaveBeenCalled();
   });
 
+  it("rejects a deadline that has passed, but takes today", async () => {
+    const withDeadline = (deadline: string) =>
+      POST(jsonRequest({ type: "EXERCISE", exerciseId: "ex1", metric: "REPS", targetValue: 10, deadline }));
+    const res = await withDeadline("2026-12-08");
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/^deadline:/);
+    expect(m.goalCreate).not.toHaveBeenCalled();
+    expect((await withDeadline("2026-12-09")).status).toBe(201);
+  });
+
   it("creates an exercise goal owned by the user, starting on the local day", async () => {
     const res = await POST(
       jsonRequest({ type: "EXERCISE", exerciseId: "ex1", metric: "WEIGHT", targetValue: "225", deadline: "2027-03-01" }),

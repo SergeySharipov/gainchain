@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { loadGoals } from "@/lib/goal-values";
 import { parseDateOnlyUTC, requestToday } from "@/lib/date";
-import { goalDeadline, goalTarget, measurementKey, parseBody, recordId } from "@/lib/request-body";
+import { goalDeadline, goalTarget, measurementKey, parseBody, pastDeadline, recordId } from "@/lib/request-body";
 
 // An exercise goal tracks its best reps or weight; a measurement goal tracks
 // the latest reading, so each kind takes only its own metrics.
@@ -39,6 +39,9 @@ export async function POST(request: NextRequest) {
   const { data: input, error: invalid } = await parseBody(request, createGoalSchema);
   if (invalid) return invalid;
 
+  const today = requestToday(request);
+  if (input.deadline && input.deadline < today) return pastDeadline();
+
   const unknown =
     input.type === "EXERCISE"
       ? !(await prisma.exercise.findUnique({ where: { id: input.exerciseId }, select: { id: true } }))
@@ -61,7 +64,7 @@ export async function POST(request: NextRequest) {
       measurementKey: input.type === "MEASUREMENT" ? input.measurementKey : null,
       metric: input.metric,
       targetValue: input.targetValue,
-      startDate: parseDateOnlyUTC(requestToday(request)),
+      startDate: parseDateOnlyUTC(today),
       deadline: input.deadline ? parseDateOnlyUTC(input.deadline) : null,
     },
   });

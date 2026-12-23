@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import { WeekDone } from "@/components/streak/week-summary";
 import { useStreak } from "@/hooks/use-streak";
+import { plural } from "@/lib/plural";
 import { winLine } from "@/lib/win";
 import { formatDateOnly, localDateString } from "@/lib/date";
 import { useSessionSummary, type SessionPr } from "@/hooks/use-workout-session";
@@ -108,11 +109,11 @@ export function WorkoutCompleteSheet({
   const copyText = () => {
     const lines = [
       `Workout · ${dateLabel}`,
-      `${rows.length} exercises · ${totals.sets} sets · ${totals.reps} reps · ${lb(totals.volume)} lb` +
+      `${plural(rows.length, "exercise")} · ${plural(totals.sets, "set")} · ${plural(totals.reps, "rep")} · ${lb(totals.volume)} lb` +
         (pacing ? ` · ${fmtDuration(pacing.elapsed)}` : ""),
       "",
       ...rows.map(
-        (r) => `${r.log.exercise.name}: ${r.sets} sets` + (r.top ? `, ${r.top}` : ""),
+        (r) => `${r.log.exercise.name}: ${plural(r.sets, "set")}` + (r.top ? `, ${r.top}` : ""),
       ),
       ...(prs.length
         ? [
@@ -239,7 +240,7 @@ export function WorkoutCompleteSheet({
                         {r.log.exercise.name}
                       </div>
                       <div className="tabular-nums text-xs text-muted-foreground">
-                        {r.sets} sets
+                        {plural(r.sets, "set")}
                         {r.top ? ` · ${r.top}` : ""}
                         {r.volume > 0 ? ` · ${lb(r.volume)} lb` : ""}
                       </div>

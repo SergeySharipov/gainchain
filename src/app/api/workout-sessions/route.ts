@@ -47,6 +47,11 @@ export async function POST(req: NextRequest) {
   const targetDate = requestDay(req, body.date);
   if (!targetDate) return invalidDate();
 
+  // A future day can be planned, but nobody has trained on it yet.
+  if (attended && targetDate > parseDateOnlyUTC(requestToday(req))) {
+    return NextResponse.json({ error: "A future day can't be a gym day" }, { status: 400 });
+  }
+
   const where = { userId, date: targetDate };
 
   // Return existing session if one exists for the target day

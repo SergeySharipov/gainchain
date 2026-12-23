@@ -11,12 +11,14 @@ import { showedUpMessage } from "@/lib/win";
 export function EmptyDay({
   date,
   isToday,
+  isFutureDay,
   attended,
   onOpenPicker,
   onAddExercises,
 }: {
   date: string;
   isToday: boolean;
+  isFutureDay: boolean;
   attended: boolean;
   onOpenPicker: () => void;
   onAddExercises: (exerciseIds: string[]) => Promise<void>;
@@ -60,7 +62,7 @@ export function EmptyDay({
               Undo
             </button>
           </p>
-        ) : (
+        ) : !isFutureDay && (
           <Button
             onClick={() =>
               setAttended.mutate(

@@ -28,7 +28,7 @@ When deciding what to build, keep, or cut, rank by these, in order:
 ```
 / (landing) ──► /sign-up or /sign-in     signed in: / ──► /workout (home)
 /sign-up ──► /onboarding ──► /workout
-/sign-in ──► /workout          /forgot-password ──► email ──► /reset-password ──► /sign-in
+/sign-in ──► /workout (or the page asked for)          /forgot-password ──► email ──► /reset-password ──► /sign-in
 
 Bottom nav:  Workout · Analytics · Body · Goals · Profile
 ```
@@ -47,7 +47,7 @@ Open to everyone, signed in or not. Linked from the landing page footer, sign-up
 
 | Screen | What it does |
 | --- | --- |
-| `/sign-up`, `/sign-in` | Email/password or Google. Sign-up needs the "18 or older and agree to the terms" box ticked, and lands on onboarding; sign-in lands on Workout. Someone new who uses Google on sign-in is sent to sign-up to tick it. |
+| `/sign-up`, `/sign-in` | Email/password or Google. Sign-up needs the "18 or older and agree to the terms" box ticked, and lands on onboarding; sign-in lands on the page the visitor asked for, or else Workout. Someone new who uses Google on sign-in is sent to sign-up to tick it. |
 | `/forgot-password`, `/reset-password` | Emails a one-hour reset link. Resetting invalidates sessions signed in before it. |
 | `/onboarding` | Picks the weekly goal (days a week to train, 3 preselected). It can be changed any time on Profile. |
 
@@ -56,7 +56,7 @@ Open to everyone, signed in or not. Linked from the landing page footer, sign-up
 The day-by-day logger. Everything else feeds into or reads from what is logged here.
 
 - **Header:** previous/next day arrows, a calendar sheet to jump to any day, an AI feedback button (a short coach review of your week, lifts and goals), and the rest-timer duration picker.
-- **Empty day:** the *Today panel* shows the weekly-goal habit card, a one-tap "add your most overdue past workout" suggestion (the past session whose muscle groups have gone untrained longest), and the goal you're closest to. You can also mark the day as *attended* (a gym day without logged sets), which still counts toward the streak.
+- **Empty day:** the *Today panel* shows the weekly-goal habit card, a one-tap "add your most overdue past workout" suggestion (the past session whose muscle groups have gone untrained longest), and the goal you're closest to. You can also mark the day (today or a past one) as *attended* (a gym day without logged sets), which still counts toward the streak.
 - **Adding exercises:** the **+** button offers *From list* (exercise picker by muscle group, with video previews), *From a day* (copy exercises from a previous session), *Plan today's workout* (auto-plan from history) and *Enter an AI prompt* (free text or a pasted table of sets becomes a structured session).
 - **Exercise cards:** drag to reorder, tap a set to open the set sheet (weight in 1 lb steps or typed on the number pad, reps or seconds, difficulty warmup/normal/hard, defaults to the last values, plus a one-tap "Beat it" that fills in last time's weight with one more rep; barbell and plate-loaded lifts also show which plates to load), complete all planned sets at once, add notes, watch the exercise video, or open the exercise's stats chart. Deletes can be undone from a toast. Logging a set starts the rest timer.
 - **Week line:** on any day that has exercises, a one-line "2 of 4 this week · 5 weeks" keeps the weekly goal and streak in view.

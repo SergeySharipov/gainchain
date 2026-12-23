@@ -18,11 +18,11 @@ import {
   WEEKLY_TARGET_MIN,
   type BreakStatus,
 } from "@/lib/habit";
+import { plural } from "@/lib/plural";
 import { weekGymDays } from "@/lib/today";
 import { cn } from "@/lib/utils";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export function TargetPicker({
   value,

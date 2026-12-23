@@ -39,7 +39,7 @@ export function proxy(req: NextRequest) {
 
   if (!isLoggedIn) {
     const signInUrl = new URL(ROUTES.SIGN_IN, req.url);
-    signInUrl.searchParams.set("callbackUrl", pathname);
+    signInUrl.searchParams.set("callbackUrl", pathname + req.nextUrl.search);
     return NextResponse.redirect(signInUrl);
   }
 

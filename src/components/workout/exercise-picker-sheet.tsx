@@ -31,7 +31,7 @@ function ExercisePickerBody({
   const [filterGroup, setFilterGroup] = useState<MuscleGroup | null>(
     initialFilterGroup ?? null,
   );
-  const { data: exercises = [], isLoading } = useExercises();
+  const { data: exercises = [], isPending, isLoadingError } = useExercises();
 
   const excludeSet = new Set(excludeExerciseIds ?? []);
 
@@ -101,7 +101,7 @@ function ExercisePickerBody({
 
       {/* Exercise List */}
       <div className="overflow-y-auto max-h-[50vh] space-y-4 py-1">
-        {isLoading && (
+        {isPending && (
           <div role="status" aria-label="Loading exercises" className="space-y-1">
             <Skeleton className="mb-2 h-4 w-16" />
             {Array.from({ length: 6 }).map((_, i) => (
@@ -110,6 +110,25 @@ function ExercisePickerBody({
                 <Skeleton className="h-4 w-44" />
               </div>
             ))}
+          </div>
+        )}
+        {isLoadingError && (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            Couldn&apos;t load the exercises. Check your connection and try again.
+          </p>
+        )}
+        {!isPending && !isLoadingError && filtered.length === 0 && (
+          <div className="py-8 text-center text-sm text-muted-foreground">
+            <p>No exercises found</p>
+            {filterGroup && (
+              <button
+                type="button"
+                onClick={() => setFilterGroup(null)}
+                className="mt-2 font-semibold text-primary"
+              >
+                Look in all muscle groups
+              </button>
+            )}
           </div>
         )}
         {Object.entries(grouped).map(([group, exercises]) => (

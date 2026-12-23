@@ -18,7 +18,7 @@ import {
   useReplaceExercise,
   useReorderExercises,
 } from "@/hooks/use-workout-session";
-import { localDateString } from "@/lib/date";
+import { isDateOnly, localDateString } from "@/lib/date";
 import type { WorkoutSessionWithDetails } from "@/types";
 
 type WorkoutContextValue = {
@@ -62,7 +62,8 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
   const searchParams = useSearchParams();
   const dateParam = searchParams.get("date");
   const viewDate =
-    dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) && dateParam !== localDateString()
+    // A day that doesn't exist, such as Feb 31, shows today.
+    isDateOnly(dateParam) && dateParam !== localDateString()
       ? dateParam
       : undefined;
   const effectiveDate = viewDate ?? localDateString();

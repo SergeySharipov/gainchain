@@ -23,7 +23,7 @@ export function useSetEditor({
   rest,
 }: {
   isToday: boolean;
-  rest: Pick<ReturnType<typeof useRestTimer>, "start" | "stop">;
+  rest: Pick<ReturnType<typeof useRestTimer>, "start" | "stop" | "finished">;
 }) {
   const { session, addSet, updateSet, deleteSet } = useWorkout();
   const [open, setOpen] = useState(false);
@@ -39,8 +39,9 @@ export function useSetEditor({
   const pendingDeleteRef = useRef<Promise<unknown> | null>(null);
 
   function openSheet(log: ExerciseLogWithDetails, set: ExerciseSet | null) {
-    // Rest is over once the next set is started; no need to skip it by hand.
-    rest.stop();
+    // A rest still running goes on: opening a set may be just a look. Completing
+    // it starts the next rest. One already at zero has said what it had to.
+    if (rest.finished) rest.stop();
     setExerciseLog(log);
     setTargetSet(set);
     addSet.reset();

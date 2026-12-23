@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { day, jsonRequest, params, signedIn, signedOut, TEST_USER_ID } from "../../../../../test/route-helpers";
+import { day, fromLocalDate, jsonRequest, params, signedIn, signedOut, TEST_USER_ID } from "../../../../../test/route-helpers";
 
 const m = vi.hoisted(() => ({
   requireAuth: vi.fn(),
@@ -21,7 +21,7 @@ vi.mock("@/lib/prisma", () => ({
 import { DELETE, PATCH } from "./route";
 
 const ctx = params({ id: "g1" });
-const patch = (body: unknown) => PATCH(jsonRequest(body, "PATCH"), ctx);
+const patch = (body: unknown) => PATCH(fromLocalDate(jsonRequest(body, "PATCH"), "2026-12-09"), ctx);
 
 beforeEach(() => {
   m.requireAuth.mockResolvedValue(signedIn());
@@ -69,6 +69,16 @@ describe("PATCH /api/goals/[id]", () => {
     expect(m.update.mock.calls[1][0].data).toEqual({ deadline: null });
     await patch({ deadline: "" });
     expect(m.update.mock.calls[2][0].data).toEqual({ deadline: null });
+  });
+
+  it("rejects a new deadline that has passed, but keeps an overdue goal's own", async () => {
+    m.findUnique.mockResolvedValue({
+      id: "g1", userId: TEST_USER_ID, type: "EXERCISE", deadline: day("2026-12-01"),
+    });
+    expect((await patch({ deadline: "2026-12-02" })).status).toBe(400);
+    expect(m.update).not.toHaveBeenCalled();
+    expect((await patch({ targetValue: 5, deadline: "2026-12-01" })).status).toBe(200);
+    expect((await patch({ deadline: "2026-12-09" })).status).toBe(200);
   });
 
   it("updates the metric and exercise of an exercise goal", async () => {

@@ -9,8 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useGoogleSignIn } from "@/hooks/use-google-sign-in";
-import { ROUTES, SIGN_IN_RATE_LIMITED } from "@/constants";
+import { SIGN_IN_RATE_LIMITED } from "@/constants";
+import { callbackPath } from "@/lib/callback-path";
 import { NO_CONNECTION } from "@/lib/post-json";
+
+/** Read when signing in, not while rendering, so the page can stay static. */
+const nextPage = () =>
+  callbackPath(new URLSearchParams(window.location.search).get("callbackUrl"));
 
 export default function SignInPage() {
   const router = useRouter();
@@ -43,7 +48,7 @@ export default function SignInPage() {
       );
     } else {
       // Stays loading until the next page replaces this one.
-      router.push(ROUTES.HOME);
+      router.push(nextPage());
       router.refresh();
     }
   }
@@ -124,7 +129,7 @@ export default function SignInPage() {
             disabled={loading}
             onClick={async () => {
               setError("");
-              if (!(await google.start(ROUTES.HOME))) setError(NO_CONNECTION);
+              if (!(await google.start(nextPage()))) setError(NO_CONNECTION);
             }}
             className="w-full border-border h-11"
           >

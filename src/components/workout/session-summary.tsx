@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import type { WorkoutSessionWithDetails } from "@/types";
 
 export function fmtDuration(ms: number) {
@@ -69,7 +70,6 @@ export function SessionSummary({
     0,
   );
   const pacing = computePacing(session);
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
   const parts = [
     plural(exerciseCount, "exercise"),

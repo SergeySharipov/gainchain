@@ -75,6 +75,14 @@ describe("POST /api/workout-sessions", () => {
     expect(m.create.mock.calls[0][0].data).toEqual({ userId: TEST_USER_ID, date: day("2026-12-01"), attended: true });
   });
 
+  it("won't mark a future day as trained, but lets it be planned", async () => {
+    m.findFirst.mockResolvedValue(null);
+    m.create.mockResolvedValue({ id: "new" });
+    expect((await post({ date: "2026-12-10", attended: true })).status).toBe(400);
+    expect(m.create).not.toHaveBeenCalled();
+    expect((await post({ date: "2026-12-10" })).status).toBe(201);
+  });
+
   it("tolerates an empty or invalid body", async () => {
     m.findFirst.mockResolvedValue(null);
     m.create.mockResolvedValue({ id: "new" });

@@ -176,6 +176,7 @@ export default function MeasurementsPage() {
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
+                    aria-label={`Edit ${category.label}`}
                     onClick={() => openEditCategory(category)}
                     className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
                   >
@@ -183,6 +184,7 @@ export default function MeasurementsPage() {
                   </button>
                   <button
                     type="button"
+                    aria-label={`Add ${category.label} entry`}
                     onClick={() => openAddEntry(category)}
                     className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
                   >
@@ -305,6 +307,7 @@ export default function MeasurementsPage() {
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
+                    aria-label={`Edit entry from ${formatDateOnly(entry.date, { month: "short", day: "numeric" })}`}
                     onClick={() => {
                       setEntriesDialog((s) => ({ ...s, open: false }));
                       if (dialogCategory) openEditEntry(dialogCategory, entry);
@@ -315,6 +318,7 @@ export default function MeasurementsPage() {
                   </button>
                   <button
                     type="button"
+                    aria-label={`Delete entry from ${formatDateOnly(entry.date, { month: "short", day: "numeric" })}`}
                     onClick={() => deletion.start(entry.id)}
                     className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                   >

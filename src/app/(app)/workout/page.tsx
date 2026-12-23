@@ -172,6 +172,7 @@ function WorkoutPageContent() {
             <EmptyDay
               date={date}
               isToday={isToday}
+              isFutureDay={date > today}
               attended={session?.attended ?? false}
               onOpenPicker={() => setOpenSheet("picker")}
               onAddExercises={handleAddMultipleExercises}

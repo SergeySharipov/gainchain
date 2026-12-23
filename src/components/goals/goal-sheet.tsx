@@ -19,6 +19,7 @@ import {
 } from "@/hooks/use-goals";
 import { useExercises } from "@/hooks/use-exercises";
 import { useMeasurementCategories } from "@/hooks/use-measurements";
+import { localDateString } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
 const GOAL_TYPES: { value: GoalType; label: string }[] = [
@@ -37,7 +38,8 @@ function GoalForm({ editGoal, onClose }: { editGoal: Goal | null; onClose: () =>
   const [measurementKey, setMeasurementKey] = useState(editGoal?.measurementKey ?? "");
   const [metric, setMetric] = useState<GoalMetric>(editGoal?.metric ?? "REPS");
   const [targetValue, setTargetValue] = useState(editGoal ? String(editGoal.targetValue) : "");
-  const [deadline, setDeadline] = useState(editGoal?.deadline?.slice(0, 10) ?? "");
+  const savedDeadline = editGoal?.deadline?.slice(0, 10) ?? "";
+  const [deadline, setDeadline] = useState(savedDeadline);
 
   const { data: categories = [] } = useMeasurementCategories();
   const { data: exercises = [] } = useExercises();
@@ -47,7 +49,10 @@ function GoalForm({ editGoal, onClose }: { editGoal: Goal | null; onClose: () =>
 
   const isExercise = goalType === "EXERCISE";
   const target = parseFloat(targetValue);
-  const canSubmit = target > 0 && !!(isExercise ? exerciseId : measurementKey);
+  // An overdue goal keeps its deadline while the rest of it is edited.
+  const today = localDateString();
+  const deadlinePassed = !!deadline && deadline < today && deadline !== savedDeadline;
+  const canSubmit = target > 0 && !deadlinePassed && !!(isExercise ? exerciseId : measurementKey);
 
   const measurementUnit = categories.find((c) => c.key === measurementKey)?.unit ?? "";
   const timed = exercises.find((e) => e.id === exerciseId)?.isTimeBased ?? false;
@@ -121,10 +126,16 @@ function GoalForm({ editGoal, onClose }: { editGoal: Goal | null; onClose: () =>
         <GoalField label="Deadline (optional)">
           <input
             type="date"
+            min={today}
             value={deadline}
             onChange={(e) => setDeadline(e.target.value)}
             className={cn(goalInputClass, "text-foreground [color-scheme:dark]")}
           />
+          {deadlinePassed && (
+            <p role="alert" className="mt-1.5 text-xs text-destructive">
+              Pick today or a later day.
+            </p>
+          )}
         </GoalField>
       </div>
 

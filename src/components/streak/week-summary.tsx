@@ -4,8 +4,7 @@ import { Flame } from "lucide-react";
 import { useStreak } from "@/hooks/use-streak";
 import { formatDateOnly } from "@/lib/date";
 import { nextWorkoutBy } from "@/lib/habit";
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+import { plural } from "@/lib/plural";
 
 /**
  * "2 of 4 this week · 5-week streak" on a day that already has exercises, where

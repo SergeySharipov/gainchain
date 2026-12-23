@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
-import { parseDateOnlyUTC } from "@/lib/date";
-import { goalDeadline, goalTarget, measurementKey, parseBody, recordId } from "@/lib/request-body";
+import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
+import { goalDeadline, goalTarget, measurementKey, parseBody, pastDeadline, recordId } from "@/lib/request-body";
 
 const editGoalSchema = z.object({
   targetValue: goalTarget.optional(),
@@ -32,6 +32,12 @@ export async function PATCH(
   const { data: input, error: invalid } = await parseBody(request, editGoalSchema);
   if (invalid) return invalid;
   const { targetValue, deadline, metric, exerciseId, measurementKey } = input;
+
+  // An overdue goal's own deadline comes back with every edit; only a new one must be ahead.
+  const savedDeadline = goal.deadline && utcDateString(goal.deadline);
+  if (deadline && deadline !== savedDeadline && deadline < requestToday(request)) {
+    return pastDeadline();
+  }
 
   // The goal keeps its kind, so whatever changes must still fit it.
   if (metric && !(METRICS_BY_TYPE[goal.type] as readonly string[]).includes(metric)) {

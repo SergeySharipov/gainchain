@@ -25,6 +25,7 @@ describe("proxy", () => {
 
   it("still asks signed-out visitors to sign in for app pages", () => {
     expect(visit("/goals")).toBe("/sign-in?callbackUrl=%2Fgoals");
+    expect(visit("/workout?date=2026-12-01")).toBe("/sign-in?callbackUrl=%2Fworkout%3Fdate%3D2026-12-01");
     expect(visit("/sign-up")).toBeNull();
     expect(visit("/goals", true)).toBeNull();
   });
