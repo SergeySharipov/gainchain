@@ -32,6 +32,16 @@ describe("deleteMeasurement", () => {
     await saving;
   });
 
+  it("sends a request that outlives the page, and accepts an entry already gone", async () => {
+    const saving = mutate(queryClient, deleteMeasurementMutationOptions(queryClient), "m1");
+    const request = await requestSent(requests);
+    expect(request.init).toMatchObject({ method: "DELETE", keepalive: true });
+
+    request.respond(404);
+    await saving;
+    expect(cached()?.weight).toEqual([point("m2")]);
+  });
+
   it("brings the entry back when the delete fails", async () => {
     const before = cached();
     const saving = mutate(queryClient, deleteMeasurementMutationOptions(queryClient), "m1");

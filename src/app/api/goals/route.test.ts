@@ -90,6 +90,13 @@ describe("GET /api/goals", () => {
     expect(where.exerciseLog.session).toEqual({ userId: TEST_USER_ID, date: { gte: day("2026-11-01") } });
   });
 
+  it("counts a timed exercise in seconds", async () => {
+    const plank = { id: "ex2", name: "Plank", muscleGroup: "ABS", isTimeBased: true };
+    m.goalFindMany.mockResolvedValue([goal({ metric: "REPS", exercise: plank }), goal({ metric: "REPS" })]);
+    const units = (await (await GET()).json()).map((g: { unit: string }) => g.unit);
+    expect(units).toEqual(["s", "reps"]);
+  });
+
   it("uses the best reps for a REPS goal", async () => {
     m.goalFindMany.mockResolvedValue([goal({ metric: "REPS", targetValue: 20 })]);
     m.setFindMany.mockResolvedValue([set(50, 12), set(40, 15)]);

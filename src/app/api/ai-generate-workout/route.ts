@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
 
   const exercises = await prisma.exercise.findMany({
-    select: { id: true, name: true, muscleGroup: true },
+    select: { id: true, name: true, muscleGroup: true, isTimeBased: true },
     orderBy: { name: "asc" },
   });
 

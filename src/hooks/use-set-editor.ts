@@ -31,6 +31,9 @@ export function useSetEditor({
   const [exerciseLog, setExerciseLog] = useState<ExerciseLogWithDetails | null>(null);
   /** The set being edited; null when adding one. */
   const [targetSet, setTargetSet] = useState<ExerciseSet | null>(null);
+  const [openId, setOpenId] = useState(0);
+  // The set whose completion started the running rest.
+  const restingAfterRef = useRef<string | null>(null);
   const [undoable, setUndoable] = useState<{ exerciseLogId: string; set: ExerciseSet } | null>(null);
   // Undo re-adds the set at its old setNumber, so it must wait for the delete to land.
   const pendingDeleteRef = useRef<Promise<unknown> | null>(null);
@@ -41,59 +44,74 @@ export function useSetEditor({
     setExerciseLog(log);
     setTargetSet(set);
     addSet.reset();
+    setOpenId((id) => id + 1);
     setOpen(true);
-  }
-
-  function closeSheet() {
-    setOpen(false);
-    setTargetSet(null);
   }
 
   // The day's first completed set is the moment "I showed up" becomes true, so
   // acknowledge it then. A day already marked attended was acknowledged.
-  function celebrateFirstSet() {
-    if (!session || session.attended) return;
-    const hasCompleted = session.exerciseLogs.some((l) => l.sets.some((s) => s.completed));
-    if (!hasCompleted) showSuccessToast(showedUpMessage());
+  // Asked before saving, since the set shows as completed right away; the
+  // message itself waits for the save, which can still fail.
+  function isFirstCompletedSet() {
+    if (!session || session.attended) return false;
+    return !session.exerciseLogs.some((l) => l.sets.some((s) => s.completed));
   }
 
   async function save({ setId, weight, reps, difficulty }: SetInput) {
     if (!exerciseLog) return;
     const completesSet = !!difficulty && !targetSet?.completed;
+    const isFirst = completesSet && isFirstCompletedSet();
     const input = { exerciseLogId: exerciseLog.id, weight, reps, difficulty };
 
     if (setId) {
       // Optimistic: the set updates on screen right away. On failure it
       // rolls back and the mutation cache shows an error toast.
-      updateSet.mutate({ ...input, setId });
+      setOpen(false);
+      if (completesSet && isToday) {
+        rest.start();
+        restingAfterRef.current = setId;
+      }
+      try {
+        await updateSet.mutateAsync({ ...input, setId });
+      } catch {
+        // The set is back to planned, so there's nothing to rest from, unless
+        // another one was completed meanwhile.
+        if (completesSet && restingAfterRef.current === setId) rest.stop();
+        return;
+      }
     } else {
       try {
         await addSet.mutateAsync(input);
       } catch {
         return; // Keep the sheet open: it shows the error and the user can retry.
       }
+      setOpen(false);
+      if (completesSet && isToday) {
+        rest.start();
+        restingAfterRef.current = null;
+      }
     }
 
-    if (completesSet) {
-      if (isToday) rest.start();
-      celebrateFirstSet();
-    }
-    closeSheet();
+    if (isFirst) showSuccessToast(showedUpMessage());
   }
 
-  function completeAll(log: ExerciseLogWithDetails) {
+  async function completeAll(log: ExerciseLogWithDetails) {
     // One saved without reps can't be completed as it is; it stays planned.
     const planned = log.sets.filter((s) => !s.completed && s.reps);
-    if (planned.length > 0) celebrateFirstSet();
-    for (const set of planned) {
-      updateSet.mutate({
-        exerciseLogId: log.id,
-        setId: set.id,
-        weight: set.weight ?? 0,
-        reps: set.reps ?? 0,
-        difficulty: "NORMAL",
-      });
-    }
+    const isFirst = isFirstCompletedSet();
+    const saves = await Promise.allSettled(
+      planned.map((set) =>
+        updateSet.mutateAsync({
+          exerciseLogId: log.id,
+          setId: set.id,
+          weight: set.weight ?? 0,
+          reps: set.reps ?? 0,
+          difficulty: "NORMAL",
+        }),
+      ),
+    );
+    // Failed ones roll back with an error toast; one saved is enough to count.
+    if (isFirst && saves.some((s) => s.status === "fulfilled")) showSuccessToast(showedUpMessage());
   }
 
   function remove(setId: string) {
@@ -105,7 +123,7 @@ export function useSetEditor({
       .mutateAsync({ exerciseLogId: exerciseLog.id, setId })
       .catch(() => setUndoable(null));
     if (removed) setUndoable({ exerciseLogId: exerciseLog.id, set: removed });
-    closeSheet();
+    setOpen(false);
   }
 
   async function undoRemove() {
@@ -139,6 +157,7 @@ export function useSetEditor({
     /** Props for SetEntrySheet. */
     sheet: {
       open,
+      openId,
       onOpenChange: setOpen,
       exerciseLog,
       targetSet,

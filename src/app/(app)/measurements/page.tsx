@@ -12,6 +12,7 @@ import type {
   MeasurementCategory,
   MeasurementPoint,
 } from "@/hooks/use-measurements";
+import { useDelayedDelete } from "@/hooks/use-delayed-delete";
 import { useGoals } from "@/hooks/use-goals";
 import { LoadError, loadFailed } from "@/components/layout/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,6 +20,7 @@ import { MeasurementEntrySheet } from "@/components/measurements/measurement-ent
 import { MeasurementCategorySheet } from "@/components/measurements/measurement-category-sheet";
 import { MeasurementPicker } from "@/components/measurements/measurement-picker";
 import { MeasurementGoalLine } from "@/components/measurements/measurement-goal-line";
+import { UndoToast } from "@/components/workout/undo-toast";
 import {
   Sheet,
   SheetContent,
@@ -41,7 +43,8 @@ export default function MeasurementsPage() {
   const categoriesQuery = useMeasurementCategories();
   const { data: measurements } = measurementsQuery;
   const { data: categories } = categoriesQuery;
-  const deleteEntry = useDeleteMeasurement();
+  const { mutate: removeEntry } = useDeleteMeasurement();
+  const deletion = useDelayedDelete(removeEntry, "pending-measurement-delete");
   const { data: goals } = useGoals();
 
   const [entrySheet, setEntrySheet] = useState<{
@@ -84,12 +87,27 @@ export default function MeasurementsPage() {
     setEntriesDialog({ open: true, category });
   }
 
+  /** A category's entries, without one whose delete can still be undone. */
+  const entriesOf = (key: string) =>
+    (measurements?.[key] ?? []).filter((entry) => !deletion.hiddenIds.has(entry.id));
+
   const dialogCategory = entriesDialog.category;
   const dialogEntries = dialogCategory
-    ? [...(measurements?.[dialogCategory.key] ?? [])].sort((a, b) =>
+    ? entriesOf(dialogCategory.key).sort((a, b) =>
         b.date.localeCompare(a.date),
       )
     : [];
+
+  const undoToast = (className: string) =>
+    deletion.pendingId && (
+      <UndoToast
+        key={deletion.pendingId}
+        message="Entry deleted"
+        onUndo={deletion.undo}
+        onDismiss={deletion.commit}
+        className={className}
+      />
+    );
 
   return (
     <div className="p-4 space-y-4">
@@ -128,7 +146,7 @@ export default function MeasurementsPage() {
         <MeasurementPicker />
       ) : (
         categoriesWithColor.map((category) => {
-          const points = measurements?.[category.key] ?? [];
+          const points = entriesOf(category.key);
           const sorted = [...points].sort((a, b) =>
             a.date.localeCompare(b.date),
           );
@@ -297,7 +315,7 @@ export default function MeasurementsPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => deleteEntry.mutate(entry.id)}
+                    onClick={() => deletion.start(entry.id)}
                     className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                   >
                     <Trash2 className="h-3 w-3" />
@@ -311,6 +329,8 @@ export default function MeasurementsPage() {
               </div>
             )}
           </div>
+          {/* The page's own toast would be under this sheet. */}
+          {entriesDialog.open && undoToast("static shrink-0 px-4 pt-2")}
           {dialogCategory && (
             <div className="px-4 pb-4">
               <button
@@ -328,6 +348,9 @@ export default function MeasurementsPage() {
           )}
         </SheetContent>
       </Sheet>
+
+      {!entriesDialog.open &&
+        undoToast("bottom-[calc(5.25rem+env(safe-area-inset-bottom))]")}
 
       <MeasurementEntrySheet
         open={entrySheet.open}

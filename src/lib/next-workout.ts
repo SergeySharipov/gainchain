@@ -7,6 +7,7 @@ export type PastWorkout = {
     id: string;
     name: string;
     muscleGroup: MuscleGroup;
+    isTimeBased?: boolean;
     /** The completed sets, in order; absent where the caller didn't load them. */
     sets?: { weight: number | null; reps: number | null }[];
   }[];
@@ -56,6 +57,7 @@ export function planFromWorkout(workout: PastWorkout): GeneratedExercise[] {
       exerciseId: e.id,
       name: e.name,
       muscleGroup: e.muscleGroup,
+      isTimeBased: e.isTimeBased,
       sets: (e.sets ?? [])
         .filter((s) => s.reps != null && s.reps >= 1)
         .slice(0, PLAN_LIMITS.SETS)

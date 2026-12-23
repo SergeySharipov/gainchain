@@ -7,7 +7,7 @@ import {
   mutationOptions,
   type QueryClient,
 } from "@tanstack/react-query";
-import { apiFetch } from "@/lib/api-client";
+import { ApiError, apiFetch } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import type { LengthUnit, WeightUnit } from "@/lib/measurement-presets";
 
@@ -85,8 +85,15 @@ export function useUpdateMeasurement() {
 
 export function deleteMeasurementMutationOptions(queryClient: QueryClient) {
   return mutationOptions({
-    mutationFn: (id: string) =>
-      apiFetch(`/api/measurements/${id}`, { method: "DELETE" }),
+    mutationFn: async (id: string) => {
+      try {
+        // Outlives the page: an entry deleted just before a reload is sent as it closes.
+        await apiFetch(`/api/measurements/${id}`, { method: "DELETE", keepalive: true });
+      } catch (error) {
+        // Already gone, which is what was asked for.
+        if (!(error instanceof ApiError && error.status === 404)) throw error;
+      }
+    },
     meta: { errorMessage: "Couldn't delete the entry. Check your connection and try again." },
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.measurements });

@@ -17,25 +17,12 @@ export function FabAddExercise({
 }) {
   const [open, setOpen] = useState(false);
 
-  const handleFromList = () => {
-    setOpen(false);
-    onFromList();
-  };
-
-  const handleFromDay = () => {
-    setOpen(false);
-    onFromDay();
-  };
-
-  const handleGenerate = () => {
-    setOpen(false);
-    onGenerate();
-  };
-
-  const handleAutoPlan = () => {
-    setOpen(false);
-    onAutoPlan();
-  };
+  const choices = [
+    { label: "From list", Icon: List, onPick: onFromList },
+    { label: "From a day", Icon: CalendarDays, onPick: onFromDay },
+    { label: "Plan today's workout", Icon: Sparkles, onPick: onAutoPlan, highlighted: true },
+    { label: "Enter an AI prompt", Icon: Sparkles, onPick: onGenerate },
+  ];
 
   return (
     <>
@@ -50,61 +37,30 @@ export function FabAddExercise({
       <div className="pointer-events-none fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40">
         {/* Only the buttons take taps: this row spans the page and lies over the rest timer. */}
         <div className="mx-auto flex max-w-[480px] flex-col items-end gap-3 *:pointer-events-auto">
-          {open && (
-            <>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold border border-white/20 bg-secondary text-foreground px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap">
-                  From list
+          {open &&
+            choices.map(({ label, Icon, onPick, highlighted }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onPick();
+                }}
+                className="group flex items-center gap-2 rounded-full active:scale-95 transition-transform"
+              >
+                <span className="text-sm font-semibold border border-white/20 bg-secondary text-foreground px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap transition-colors group-hover:brightness-125">
+                  {label}
                 </span>
-                <button
-                  onClick={handleFromList}
-                  aria-label="Add from exercise list"
-                  className="w-12 h-12 rounded-full border border-white/20 bg-secondary text-foreground shadow-lg flex items-center justify-center hover:brightness-125 transition-colors active:scale-95"
+                <span
+                  className={cn(
+                    "w-12 h-12 rounded-full border border-white/20 bg-secondary shadow-lg flex items-center justify-center transition-colors group-hover:brightness-125",
+                    highlighted ? "text-primary" : "text-foreground",
+                  )}
                 >
-                  <List className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold border border-white/20 bg-secondary text-foreground px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap">
-                  From a day
+                  <Icon className="h-5 w-5" aria-hidden />
                 </span>
-                <button
-                  onClick={handleFromDay}
-                  aria-label="Add from a previous day"
-                  className="w-12 h-12 rounded-full border border-white/20 bg-secondary text-foreground shadow-lg flex items-center justify-center hover:brightness-125 transition-colors active:scale-95"
-                >
-                  <CalendarDays className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold border border-white/20 bg-secondary text-foreground px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap">
-                  Plan today&apos;s workout
-                </span>
-                <button
-                  onClick={handleAutoPlan}
-                  aria-label="Plan today's workout"
-                  className="w-12 h-12 rounded-full border border-white/20 bg-secondary text-primary shadow-lg flex items-center justify-center hover:brightness-125 transition-colors active:scale-95"
-                >
-                  <Sparkles className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold border border-white/20 bg-secondary text-foreground px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap">
-                  Enter an AI prompt
-                </span>
-                <button
-                  onClick={handleGenerate}
-                  aria-label="Enter an AI prompt"
-                  className="w-12 h-12 rounded-full border border-white/20 bg-secondary text-foreground shadow-lg flex items-center justify-center hover:brightness-125 transition-colors active:scale-95"
-                >
-                  <Sparkles className="h-5 w-5" />
-                </button>
-              </div>
-            </>
-          )}
+              </button>
+            ))}
 
           <button
             onClick={() => setOpen((v) => !v)}

@@ -17,6 +17,7 @@ import {
   type GoalMetric,
   type GoalType,
 } from "@/hooks/use-goals";
+import { useExercises } from "@/hooks/use-exercises";
 import { useMeasurementCategories } from "@/hooks/use-measurements";
 import { cn } from "@/lib/utils";
 
@@ -25,8 +26,8 @@ const GOAL_TYPES: { value: GoalType; label: string }[] = [
   { value: "MEASUREMENT", label: "Measurement" },
 ];
 
-const EXERCISE_METRICS: { value: GoalMetric; label: string }[] = [
-  { value: "REPS", label: "Reps" },
+const exerciseMetrics = (timed: boolean): { value: GoalMetric; label: string }[] => [
+  { value: "REPS", label: timed ? "Time" : "Reps" },
   { value: "WEIGHT", label: "Weight" },
 ];
 
@@ -39,6 +40,7 @@ function GoalForm({ editGoal, onClose }: { editGoal: Goal | null; onClose: () =>
   const [deadline, setDeadline] = useState(editGoal?.deadline?.slice(0, 10) ?? "");
 
   const { data: categories = [] } = useMeasurementCategories();
+  const { data: exercises = [] } = useExercises();
   const createGoal = useCreateGoal();
   const updateGoal = useUpdateGoal();
   const isPending = createGoal.isPending || updateGoal.isPending;
@@ -48,7 +50,8 @@ function GoalForm({ editGoal, onClose }: { editGoal: Goal | null; onClose: () =>
   const canSubmit = target > 0 && !!(isExercise ? exerciseId : measurementKey);
 
   const measurementUnit = categories.find((c) => c.key === measurementKey)?.unit ?? "";
-  const exerciseUnit = metric === "REPS" ? "reps" : "weight";
+  const timed = exercises.find((e) => e.id === exerciseId)?.isTimeBased ?? false;
+  const exerciseUnit = metric === "WEIGHT" ? "lb" : timed ? "seconds" : "reps";
   const targetUnit = isExercise ? exerciseUnit : measurementKey && measurementUnit;
 
   async function handleSubmit() {
@@ -90,7 +93,7 @@ function GoalForm({ editGoal, onClose }: { editGoal: Goal | null; onClose: () =>
               <ExerciseChooser value={exerciseId} onChange={setExerciseId} />
             </GoalField>
             <GoalField label="Metric">
-              <ChoiceButtons options={EXERCISE_METRICS} value={metric} onChange={setMetric} />
+              <ChoiceButtons options={exerciseMetrics(timed)} value={metric} onChange={setMetric} />
             </GoalField>
           </>
         ) : (

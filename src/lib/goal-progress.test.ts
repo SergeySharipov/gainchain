@@ -184,7 +184,8 @@ describe("labels", () => {
   });
 
   it("joins a value to its goal's unit", () => {
-    expect(withUnit(12, exerciseGoal({ metric: "REPS" }))).toBe("12 reps");
+    expect(withUnit(12, exerciseGoal({ metric: "REPS", unit: "reps" }))).toBe("12 reps");
+    expect(withUnit(60, exerciseGoal({ metric: "REPS", unit: "s" }))).toBe("60 s");
     expect(withUnit(155, exerciseGoal({ unit: undefined }))).toBe("155 lb");
     expect(withUnit(85.5, measurementGoal())).toBe("85.5 kg");
     expect(withUnit(3, measurementGoal({ unit: undefined }))).toBe("3");

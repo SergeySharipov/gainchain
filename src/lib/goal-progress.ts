@@ -106,7 +106,8 @@ export function reachedLabel(reachedAt: string, today: string = localDateString(
 // ── labels ───────────────────────────────────────────────────
 
 export function goalUnit(goal: Pick<Goal, "metric" | "unit">): string {
-  if (goal.metric === "REPS") return "reps";
+  // "s" for a timed exercise, whose sets keep their seconds as reps.
+  if (goal.metric === "REPS") return goal.unit ?? "reps";
   if (goal.metric === "WEIGHT") return goal.unit ?? "lb";
   return goal.unit ?? "";
 }

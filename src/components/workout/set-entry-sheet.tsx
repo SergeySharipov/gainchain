@@ -129,9 +129,14 @@ function SetEntryBody({
   const startFrom = targetSet ?? lastSet ?? lastTimeSet;
   // `weight` is always the total, as sets store it; the screen shows what's
   // added to the starting weight, so a late-loading setting changes nothing saved.
-  const [weight, setWeight] = useState(() => startFrom?.weight ?? 0);
+  // Null, a set with no weight yet, is the starting weight alone: a 45 lb bar
+  // with nothing added is 45 lb, not 0. A completed set shows what it saved.
+  const [enteredWeight, setWeight] = useState<number | null>(() =>
+    targetSet?.completed ? (targetSet.weight ?? 0) : startFrom?.weight || null,
+  );
   const [editedStart, setEditedStart] = useState<number | null>(null);
   const start = canHaveStart ? (editedStart ?? savedStart) : 0;
+  const weight = enteredWeight ?? start;
   const added = Math.max(0, round2(weight - start));
   const setAdded = (n: number) => setWeight(round2(start + n));
   const setStart = (n: number) => {
@@ -151,7 +156,7 @@ function SetEntryBody({
   // One more rep (5 seconds) at last time's weight, unless it's already filled in.
   const beat =
     lastTimeSet && !targetSet?.completed && !isFutureDay && (lastTimeSet.reps ?? 0) > 0
-      ? { weight: lastTimeSet.weight ?? 0, reps: (lastTimeSet.reps ?? 0) + (timeBased ? 5 : 1) }
+      ? { weight: lastTimeSet.weight || start, reps: (lastTimeSet.reps ?? 0) + (timeBased ? 5 : 1) }
       : null;
 
   const [entry, setEntry] = useState<Entry | null>(null);
@@ -449,6 +454,7 @@ function SetEntryBody({
 
 export function SetEntrySheet({
   open,
+  openId,
   onOpenChange,
   exerciseLog,
   targetSet,
@@ -460,6 +466,8 @@ export function SetEntrySheet({
   viewDate,
 }: {
   open: boolean;
+  /** New each time the sheet opens, so it starts afresh but keeps its content while closing. */
+  openId: number;
   onOpenChange: (open: boolean) => void;
   exerciseLog: ExerciseLogWithDetails | null;
   targetSet: ExerciseSet | null;
@@ -504,7 +512,7 @@ export function SetEntrySheet({
 
         {exerciseLog && (
           <SetEntryBody
-            key={open ? (targetSet?.id ?? "new") : "closed"}
+            key={openId}
             exerciseLog={exerciseLog}
             savedStart={setting?.startingWeight ?? 0}
             onSaveStart={(startingWeight) =>

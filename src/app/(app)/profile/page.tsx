@@ -136,7 +136,7 @@ export default function ProfilePage() {
             />
             {target != null && momentum && (
               <div className="space-y-3 border-t border-border pt-4">
-                <WeekProgressBlock today={today} gymDayDates={gymDayDates} target={target} />
+                <WeekProgressBlock today={today} gymDayDates={gymDayDates} target={streak?.weeklyGoal ?? target} />
                 <div className="flex justify-center text-xs text-muted-foreground">
                   <StreakLine streak={streak?.currentStreak ?? weekStreak(gymDayDates, today, target)} />
                 </div>

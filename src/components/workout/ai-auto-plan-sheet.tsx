@@ -19,7 +19,7 @@ import { planFromWorkout } from "@/lib/next-workout";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import { cn } from "@/lib/utils";
 import type { MuscleGroup } from "@/types";
-import type { GeneratedExercise } from "@/lib/generated-workout";
+import { planSetLabel, type GeneratedExercise } from "@/lib/generated-workout";
 
 type Phase = "loading" | "preview" | "error";
 
@@ -189,8 +189,7 @@ export function AiAutoPlanSheet({
                             key={i}
                             className="text-xs bg-white/[0.06] border border-border rounded-lg px-2.5 py-1 text-muted-foreground"
                           >
-                            {set.weight > 0 ? `${set.weight} lb × ` : ""}
-                            {set.reps} reps
+                            {planSetLabel(set, ex.isTimeBased)}
                           </span>
                         ))}
                       </div>

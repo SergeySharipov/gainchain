@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
       exerciseLogs: {
         orderBy: { order: "asc" },
         select: {
-          exercise: { select: { id: true, name: true, muscleGroup: true } },
+          exercise: { select: { id: true, name: true, muscleGroup: true, isTimeBased: true } },
           sets: {
             where: { completed: true },
             orderBy: { setNumber: "asc" },

@@ -31,7 +31,7 @@ export async function POST() {
       include: {
         exerciseLogs: {
           include: {
-            exercise: { select: { id: true, name: true, muscleGroup: true } },
+            exercise: { select: { id: true, name: true, muscleGroup: true, isTimeBased: true } },
             sets: {
               select: { weight: true, reps: true, completed: true },
               orderBy: { setNumber: "asc" },
@@ -41,13 +41,13 @@ export async function POST() {
       },
     }),
     prisma.exercise.findMany({
-      select: { id: true, name: true, muscleGroup: true },
+      select: { id: true, name: true, muscleGroup: true, isTimeBased: true },
       orderBy: { name: "asc" },
     }),
   ]);
 
   const exerciseList = exercises
-    .map((e) => `${e.id} | ${e.name} | ${e.muscleGroup}`)
+    .map((e) => `${e.id} | ${e.name} | ${e.muscleGroup}${e.isTimeBased ? " | timed" : ""}`)
     .join("\n");
 
   const historySummary = sessions
@@ -59,7 +59,7 @@ export async function POST() {
           const setsStr =
             completedSets.length > 0
               ? completedSets
-                  .map((s) => `${s.weight ?? 0}lb×${s.reps ?? 0}rep`)
+                  .map((s) => `${s.weight ?? 0}lb×${s.reps ?? 0}${log.exercise.isTimeBased ? "s" : "rep"}`)
                   .join(", ")
               : "no completed sets";
           return `  - ${log.exercise.name} (${log.exercise.muscleGroup}): ${setsStr}`;
@@ -71,7 +71,7 @@ export async function POST() {
 
   const systemPrompt = `You are a hypertrophy-focused gym coach. Output ONLY a raw JSON object — no markdown, no code fences, no explanation. Start with { and end with }.
 
-Available exercises (format: id | name | muscleGroup):
+Available exercises (format: id | name | muscleGroup, plus "timed" when sets are held for time):
 ${exerciseList}
 
 User's last 5 workouts:
@@ -88,6 +88,7 @@ Rules:
 - If no history exists for an exercise, use conservative beginner-friendly weights
 - Pick 4–6 exercises total
 - 3–5 sets per exercise, 8–15 reps per set (hypertrophy range)
+- For exercises marked "timed", "reps" is the seconds to hold, e.g. 45
 - Use compact JSON with no extra whitespace
 
 Output format (exactly this structure):

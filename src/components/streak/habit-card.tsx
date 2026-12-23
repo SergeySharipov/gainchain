@@ -235,7 +235,10 @@ export function HabitCard({
   const { data: streak } = useStreak();
   const saved = profile?.settings?.weeklyTarget;
   const target = isWeeklyTarget(saved) ? saved : null;
-  const status = breakStatus(daysSinceLast, target ?? suggestedWeeklyTarget(typicalGapDays));
+  // A goal changed this week counts from Sunday, so until then the week is
+  // judged by the old one, as the streak and the summary do.
+  const weekGoal = streak?.weeklyGoal ?? target;
+  const status = breakStatus(daysSinceLast, weekGoal ?? suggestedWeeklyTarget(typicalGapDays));
 
   const alert = status.kind === "due" || status.kind === "overdue";
   // The server knows the goal history; until it answers, today's goal is close.
@@ -261,9 +264,14 @@ export function HabitCard({
       <WeekProgressBlock
         today={today}
         gymDayDates={gymDayDates}
-        target={target}
+        target={weekGoal}
         next={nextWorkoutBy(status, today)}
       />
+      {target != null && weekGoal !== target && (
+        <p className="text-center text-xs text-muted-foreground">
+          Your new goal of {target} starts Sunday.
+        </p>
+      )}
       {streak && <PauseNote streak={streak} today={today} />}
     </section>
   );

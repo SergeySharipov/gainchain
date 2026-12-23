@@ -10,7 +10,7 @@ import { firstReachedDate, goalDirection } from "@/lib/goal-progress";
 export async function loadGoals(userId: string) {
   const goals = await prisma.goal.findMany({
     where: { userId },
-    include: { exercise: { select: { id: true, name: true, muscleGroup: true } } },
+    include: { exercise: { select: { id: true, name: true, muscleGroup: true, isTimeBased: true } } },
     orderBy: { createdAt: "asc" },
   });
 
@@ -106,6 +106,8 @@ export async function loadGoals(userId: string) {
           ? categoryMap[goal.measurementKey]
           : undefined;
 
+      const repsUnit = goal.exercise?.isTimeBased ? "s" : "reps";
+
       return {
         id: goal.id,
         type: goal.type,
@@ -122,7 +124,7 @@ export async function loadGoals(userId: string) {
         currentValue,
         startValue,
         reachedAt,
-        unit: unit ?? (goal.metric === "WEIGHT" ? "lb" : goal.metric === "REPS" ? "reps" : undefined),
+        unit: unit ?? (goal.metric === "WEIGHT" ? "lb" : goal.metric === "REPS" ? repsUnit : undefined),
       };
     }),
   );

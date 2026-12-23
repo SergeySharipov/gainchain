@@ -327,7 +327,7 @@ function goalsBlock(input: FeedbackInput): string {
   if (input.goals.length === 0) return "No goals set.";
   const rows = input.goals.map((goal) => {
     const progress = goalProgress(goal, input.today);
-    const label = goal.type === "EXERCISE" ? `${goalName(goal)} ${goal.metric === "REPS" ? "reps" : "weight"}` : goalName(goal);
+    const label = goal.type === "EXERCISE" ? `${goalName(goal)} ${goal.metric === "WEIGHT" ? "weight" : goal.unit === "s" ? "time" : "reps"}` : goalName(goal);
     const current =
       goal.currentValue == null
         ? "no result yet"

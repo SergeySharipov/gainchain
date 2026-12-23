@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { PLAN_LIMITS, sanitizeGeneratedPlan } from "./generated-workout";
+import { PLAN_LIMITS, planSetLabel, sanitizeGeneratedPlan } from "./generated-workout";
 
 const known = [
   { id: "e1", name: "Bench Press", muscleGroup: "CHEST" },
   { id: "e2", name: "Squat", muscleGroup: "LEGS" },
 ];
+
+describe("planSetLabel", () => {
+  it("shows seconds for a timed exercise and leaves out a missing weight", () => {
+    expect(planSetLabel({ weight: 135, reps: 8 })).toBe("135 lb × 8 reps");
+    expect(planSetLabel({ weight: 0, reps: 1 })).toBe("1 rep");
+    expect(planSetLabel({ weight: 0, reps: 60 }, true)).toBe("60 s");
+  });
+});
 
 describe("sanitizeGeneratedPlan", () => {
   it.each([[null], ["text"], [[]], [{}], [{ exercises: "none" }], [{ workout: [] }]])(
@@ -22,6 +30,14 @@ describe("sanitizeGeneratedPlan", () => {
     expect(plan).toEqual([
       { exerciseId: "e1", name: "Bench Press", muscleGroup: "CHEST", sets: [{ weight: 135, reps: 8 }] },
     ]);
+  });
+
+  it("says which exercises are timed", () => {
+    const plan = sanitizeGeneratedPlan(
+      { exercises: [{ exerciseId: "e3", sets: [{ weight: 0, reps: 45 }] }] },
+      [{ id: "e3", name: "Plank", muscleGroup: "ABS", isTimeBased: true }],
+    );
+    expect(plan?.[0].isTimeBased).toBe(true);
   });
 
   it("turns weights marked as kg into pounds, to the nearest half", () => {
