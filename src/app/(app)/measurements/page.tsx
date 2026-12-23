@@ -72,6 +72,9 @@ export default function MeasurementsPage() {
   }));
 
   function openAddEntry(category: MeasurementCategory) {
+    // Logging onto the deleted entry's day reuses its record, so a delete still
+    // waiting for Undo would take the new value with it.
+    deletion.commit();
     setEntrySheet({ open: true, category, editEntry: null });
   }
 
@@ -362,6 +365,7 @@ export default function MeasurementsPage() {
         categoryKey={entrySheet.category?.key ?? ""}
         categoryLabel={entrySheet.category?.label ?? ""}
         unit={entrySheet.category?.unit ?? ""}
+        entries={entriesOf(entrySheet.category?.key ?? "")}
         editEntry={entrySheet.editEntry}
       />
 

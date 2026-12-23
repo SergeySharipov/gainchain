@@ -15,7 +15,7 @@ import {
   useUpdateMeasurement,
 } from "@/hooks/use-measurements";
 import type { MeasurementPoint } from "@/hooks/use-measurements";
-import { localDateString } from "@/lib/date";
+import { formatDateOnly, localDateString } from "@/lib/date";
 
 type Props = {
   open: boolean;
@@ -23,12 +23,15 @@ type Props = {
   categoryKey: string;
   categoryLabel: string;
   unit: string;
+  /** The category's entries, to tell when a new one takes an old one's day. */
+  entries: MeasurementPoint[];
   editEntry?: MeasurementPoint | null;
 };
 
 type BodyProps = {
   categoryKey: string;
   unit: string;
+  entries: MeasurementPoint[];
   editEntry?: MeasurementPoint | null;
   today: string;
   onClose: () => void;
@@ -37,6 +40,7 @@ type BodyProps = {
 function MeasurementSheetBody({
   categoryKey,
   unit,
+  entries,
   editEntry,
   today,
   onClose,
@@ -65,6 +69,10 @@ function MeasurementSheetBody({
   const update = useUpdateMeasurement();
 
   const isEditing = !!editEntry;
+  // One entry a day, so logging onto a day that has one overwrites it. As the
+  // entries were on opening: after saving, the new one would match itself.
+  const [entriesBefore] = useState(entries);
+  const replaced = isEditing ? undefined : entriesBefore.find((e) => e.date === date);
   const isPending = create.isPending || update.isPending;
 
   async function handleSubmit() {
@@ -115,6 +123,14 @@ function MeasurementSheetBody({
           onChange={(e) => setDate(e.target.value)}
           className="w-full bg-white/[0.06] border border-white/[0.08] rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:border-white/20 [color-scheme:dark]"
         />
+        <p role="status" className="text-xs text-muted-foreground empty:hidden">
+          {replaced &&
+            `Replaces ${
+              date === today
+                ? "today's entry"
+                : `the entry from ${formatDateOnly(date, { month: "short", day: "numeric" })}`
+            } (${replaced.value} ${replaced.unit}).`}
+        </p>
       </div>
 
       <Button
@@ -139,6 +155,7 @@ export function MeasurementEntrySheet({
   categoryKey,
   categoryLabel,
   unit,
+  entries,
   editEntry,
 }: Props) {
   const today = localDateString();
@@ -160,6 +177,7 @@ export function MeasurementEntrySheet({
           key={`${categoryKey}:${editEntry?.id ?? "new"}`}
           categoryKey={categoryKey}
           unit={unit}
+          entries={entries}
           editEntry={editEntry}
           today={today}
           onClose={() => onOpenChange(false)}
