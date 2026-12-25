@@ -4,6 +4,7 @@ import { signedIn, TEST_USER_ID } from "../../../../test/route-helpers";
 
 const m = vi.hoisted(() => ({
   requireAuth: vi.fn(),
+  findUser: vi.fn(),
   findSessions: vi.fn(),
   findExercises: vi.fn(),
   generateJson: vi.fn(),
@@ -12,7 +13,11 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
 vi.mock("@/lib/prisma", () => ({
-  prisma: { workoutSession: { findMany: m.findSessions }, exercise: { findMany: m.findExercises } },
+  prisma: {
+    user: { findUnique: m.findUser },
+    workoutSession: { findMany: m.findSessions },
+    exercise: { findMany: m.findExercises },
+  },
 }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: m.rateLimit, refundRateLimit: m.refundRateLimit }));
 vi.mock("@/lib/ai-generate", async (importOriginal) => ({
@@ -26,6 +31,7 @@ beforeEach(() => {
   vi.stubEnv("GEMINI_API_KEY", "test-key");
   m.requireAuth.mockResolvedValue(signedIn());
   m.rateLimit.mockResolvedValue(null);
+  m.findUser.mockResolvedValue({ focus: null });
   m.findSessions.mockResolvedValue([]);
   m.findExercises.mockResolvedValue([{ id: "e1", name: "Bench Press", muscleGroup: "CHEST" }]);
 });
@@ -39,6 +45,24 @@ describe("POST /api/ai-auto-plan", () => {
     expect((await POST()).status).toBe(200);
     expect(m.rateLimit).toHaveBeenCalledWith("AI", TEST_USER_ID);
     expect(m.refundRateLimit).not.toHaveBeenCalled();
+  });
+
+  it("plans for the user's focus, in its order", async () => {
+    m.findUser.mockResolvedValue({ focus: "Get stronger\nLose fat" });
+    m.generateJson.mockResolvedValue({ ok: true, data: { exercises: [{ exerciseId: "e1", sets: [{ weight: 135, reps: 5 }] }] } });
+    await POST();
+    const prompt = m.generateJson.mock.lastCall![1];
+    expect(prompt).toContain("User's focus (their own words):\nGet stronger\nLose fat");
+    expect(prompt).toContain("in order of importance");
+    expect(prompt).not.toContain("hypertrophy");
+  });
+
+  it("plans for muscle gain when no focus is written", async () => {
+    m.generateJson.mockResolvedValue({ ok: true, data: { exercises: [{ exerciseId: "e1", sets: [{ weight: 135, reps: 8 }] }] } });
+    await POST();
+    const prompt = m.generateJson.mock.lastCall![1];
+    expect(prompt).toContain("optimized for hypertrophy");
+    expect(prompt).not.toContain("User's focus");
   });
 
   it("calls no model once the user is over the limit", async () => {

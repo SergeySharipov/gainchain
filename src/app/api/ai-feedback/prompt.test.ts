@@ -439,6 +439,7 @@ describe("feedbackSystemPrompt", () => {
   it("weighs the sections by the user's focus only when one is written", () => {
     const withFocus = feedbackSystemPrompt(input({ history: sessions(3), focus: "Lose waist, keep muscle." }));
     expect(withFocus).toContain(`what they are training for ("User's Focus")`);
+    expect(withFocus).toContain("in order of importance, the first most");
     expect(withFocus).toContain(`unless a goal in "Goals" or the user's focus is about them`);
     const without = feedbackSystemPrompt(input({ history: sessions(3) }));
     expect(without).not.toContain("User's Focus");

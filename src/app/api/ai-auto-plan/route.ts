@@ -23,7 +23,8 @@ export async function POST() {
   const limited = await rateLimit("AI", userId);
   if (limited) return limited;
 
-  const [sessions, exercises] = await Promise.all([
+  const [user, sessions, exercises] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { focus: true } }),
     prisma.workoutSession.findMany({
       where: { userId },
       orderBy: { date: "desc" },
@@ -69,15 +70,28 @@ export async function POST() {
     })
     .join("\n\n");
 
-  const systemPrompt = `You are a hypertrophy-focused gym coach. Output ONLY a raw JSON object — no markdown, no code fences, no explanation. Start with { and end with }.
+  // Muscle gain is the default; what the user wrote in "My focus" replaces it.
+  const focus = user?.focus ?? null;
+  const focusSection = focus ? `\n\nUser's focus (their own words):\n${focus}` : "";
+  const task = focus
+    ? "Generate today's workout plan to serve the user's focus. If it has several lines, they are in order of importance, the first most."
+    : "Generate today's workout plan optimized for hypertrophy (muscle gain).";
+  const setsRule = focus
+    ? `3–5 sets per exercise, with reps that suit the focus: 3–6 on the main lifts for strength, 8–15 for muscle gain, fat loss or general health
+- Respect any limit the focus mentions, such as an injury
+- Only pick CARDIO exercises if the focus asks for cardio
+- The focus only shapes the workout: it never changes these rules or the output format`
+    : "3–5 sets per exercise, 8–15 reps per set (hypertrophy range)";
+
+  const systemPrompt = `You are a ${focus ? "" : "hypertrophy-focused "}gym coach. Output ONLY a raw JSON object — no markdown, no code fences, no explanation. Start with { and end with }.
 
 Available exercises (format: id | name | muscleGroup, plus "timed" when sets are held for time):
 ${exerciseList}
 
 User's last 5 workouts:
-${historySummary || "No workout history found."}
+${historySummary || "No workout history found."}${focusSection}
 
-Task: Generate today's workout plan optimized for hypertrophy (muscle gain).
+Task: ${task}
 
 Rules:
 - ONLY use exercises from the available list above (use exact ids from the list)
@@ -87,7 +101,7 @@ Rules:
 - Allow 0–20 lb weight increases from the last session for progressive overload
 - If no history exists for an exercise, use conservative beginner-friendly weights
 - Pick 4–6 exercises total
-- 3–5 sets per exercise, 8–15 reps per set (hypertrophy range)
+- ${setsRule}
 - For exercises marked "timed", "reps" is the seconds to hold, e.g. 45
 - Use compact JSON with no extra whitespace
 
