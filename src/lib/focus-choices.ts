@@ -1,36 +1,30 @@
-/** Ready-made aims for "My focus". Each goes on a line of its own, most important first. */
+/** Ready-made aims for "My focus". */
 export const FOCUS_CHOICES = ["Build muscle", "Get stronger", "Lose fat", "Stay healthy"] as const;
 
 export type FocusChoice = (typeof FOCUS_CHOICES)[number];
 
-const aims = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
+/** The picked aims, most important first, and what the user added in their own words. */
+export type Focus = { aims: FocusChoice[]; note: string };
 
-const bare = (line: string) => line.replace(/\.$/, "").toLowerCase();
+const isChoice = (line: string): line is FocusChoice => (FOCUS_CHOICES as readonly string[]).includes(line);
 
-/** Whether a line starts with the choice, alone or with the user's own words after it. */
-function isAbout(line: string, choice: FocusChoice): boolean {
-  const start = choice.toLowerCase();
-  return line.toLowerCase().startsWith(start) && !/^[\p{L}\p{N}]/u.test(line.slice(start.length));
-}
-
-/** The choice's place among the lines, from 1, or null when it isn't there. */
-export function focusRank(text: string, choice: FocusChoice): number | null {
-  const index = aims(text).findIndex((line) => isAbout(line, choice));
-  return index === -1 ? null : index + 1;
-}
-
-/**
- * Adds the choice as the last line, or takes it out when it is there. Null when
- * neither can be done: the user added words to its line, which removing it
- * would lose, or the text would get longer than maxLength.
- */
-export function toggleFocusChoice(text: string, choice: FocusChoice, maxLength: number): string | null {
-  if (focusRank(text, choice) != null) {
-    const lines = text.split("\n");
-    const kept = lines.filter((line) => bare(line.trim()) !== choice.toLowerCase());
-    return kept.length === lines.length ? null : kept.join("\n");
+/** Reads a saved focus: the aims are its first lines, the note is everything after them. */
+export function parseFocus(text: string | null): Focus {
+  const lines = (text ?? "").split("\n");
+  const aims: FocusChoice[] = [];
+  for (const line of lines) {
+    if (!isChoice(line) || aims.includes(line)) break;
+    aims.push(line);
   }
-  const before = text.trimEnd();
-  const next = before ? `${before}\n${choice}` : choice;
-  return next.length > maxLength ? null : next;
+  return { aims, note: lines.slice(aims.length).join("\n").trim() };
+}
+
+/** The focus as it is saved and sent to the AI, or null when there is none. */
+export function formatFocus({ aims, note }: Focus): string | null {
+  return [...aims, note.trim()].filter(Boolean).join("\n") || null;
+}
+
+/** Adds the aim as the least important one, or takes it out so the ones after it move up. */
+export function toggleAim(aims: FocusChoice[], choice: FocusChoice): FocusChoice[] {
+  return aims.includes(choice) ? aims.filter((aim) => aim !== choice) : [...aims, choice];
 }

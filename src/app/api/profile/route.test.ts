@@ -113,9 +113,9 @@ describe("PATCH /api/profile focus", () => {
     expect(update.mock.calls.map(([q]) => q.data)).toEqual([{ focus: null }, { focus: null }]);
   });
 
-  it("rejects a focus that is not text or is over 500 characters", async () => {
+  it("rejects a focus that is not text or is over 600 characters", async () => {
     expect((await patch({ focus: 42 })).status).toBe(400);
-    expect((await patch({ focus: "x".repeat(501) })).status).toBe(400);
+    expect((await patch({ focus: "x".repeat(601) })).status).toBe(400);
     expect(update).not.toHaveBeenCalled();
   });
 });

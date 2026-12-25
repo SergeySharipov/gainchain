@@ -42,7 +42,9 @@ export const VALIDATION = {
   PASSWORD_MIN_LENGTH: 8,
   PASSWORD_MAX_LENGTH: 128,
   /** A short paragraph, kept small for the AI coach's prompt. */
-  FOCUS_MAX_LENGTH: 500,
+  FOCUS_NOTE_MAX_LENGTH: 500,
+  /** The note plus the picked aims, which are saved as lines above it. */
+  FOCUS_MAX_LENGTH: 600,
 } as const;
 
 export const TIMINGS = {

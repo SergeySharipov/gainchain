@@ -74,7 +74,7 @@ export async function POST() {
   const focus = user?.focus ?? null;
   const focusSection = focus ? `\n\nUser's focus (their own words):\n${focus}` : "";
   const task = focus
-    ? "Generate today's workout plan to serve the user's focus. If it has several lines, they are in order of importance, the first most."
+    ? "Generate today's workout plan to serve the user's focus. Aims on lines of their own at the start are in order of importance, the first most; anything after them is a note that applies to all of them."
     : "Generate today's workout plan optimized for hypertrophy (muscle gain).";
   const setsRule = focus
     ? `3–5 sets per exercise, with reps that suit the focus: 3–6 on the main lifts for strength, 8–15 for muscle gain, fat loss or general health

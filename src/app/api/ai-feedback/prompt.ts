@@ -52,7 +52,7 @@ export function feedbackSystemPrompt(input: FeedbackInput): string {
   const extra = Math.max(0, input.goals.length - BASE_GOALS) * GOAL_WORDS;
   const [min, max] = isNew ? [100, 160] : [150, 230];
   const focus = input.focus
-    ? `\n\nThe user also wrote what they are training for ("User's Focus"). Keep to the sections below, but weigh them by it: what matters for their focus comes first, and when strength is not their aim, read lift progress as a sign of muscle growth rather than an aim of its own. A goal you suggest should serve their focus. If it has several lines, they are in order of importance, the first most.`
+    ? `\n\nThe user also wrote what they are training for ("User's Focus"). Keep to the sections below, but weigh them by it: what matters for their focus comes first, and when strength is not their aim, read lift progress as a sign of muscle growth rather than an aim of its own. A goal you suggest should serve their focus. Aims on lines of their own at the start are in order of importance, the first most; anything after them is a note that applies to all of them.`
     : "";
   const newUser = isNew
     ? `\n\nThis user has logged ${sessions === 1 ? "1 session" : `${sessions} sessions`} so far: too few to judge progress, so there is no Overload section. Focus on building the habit.`

@@ -80,7 +80,7 @@ Two kinds: **exercise** goals (a weight or reps target on a lift) and **measurem
 
 ### Profile (`/profile`)
 
-Name and email, **My focus** (common aims to tap in order of importance, or your own words; it shapes AI feedback and auto-plan), **About you** (sex and date of birth, 18+, for strength comparisons), the **weekly goal** (1 to 7 workouts a week) with this week's progress and the current streak, sign out (which also clears the local query cache), and **delete account**, which asks you to type "gain" and then permanently removes the account and everything logged in it.
+Name and email, **My focus** (common aims to tap in order of importance, and an optional note; it shapes AI feedback and auto-plan), **About you** (sex and date of birth, 18+, for strength comparisons), the **weekly goal** (1 to 7 workouts a week) with this week's progress and the current streak, sign out (which also clears the local query cache), and **delete account**, which asks you to type "gain" and then permanently removes the account and everything logged in it.
 
 ### How it all fits together
 
