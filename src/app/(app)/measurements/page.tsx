@@ -73,12 +73,14 @@ export default function MeasurementsPage() {
 
   function openAddEntry(category: MeasurementCategory) {
     // Logging onto the deleted entry's day reuses its record, so a delete still
-    // waiting for Undo would take the new value with it.
+    // waiting for Undo would take the new value with it. Sent now, it goes first.
     deletion.commit();
     setEntrySheet({ open: true, category, editEntry: null });
   }
 
   function openEditEntry(category: MeasurementCategory, entry: MeasurementPoint) {
+    // The entry may be moved onto the deleted one's day, which must be free by then.
+    deletion.commit();
     setEntrySheet({ open: true, category, editEntry: entry });
   }
 

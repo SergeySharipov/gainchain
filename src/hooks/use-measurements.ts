@@ -55,8 +55,16 @@ function refreshMeasurements(queryClient: QueryClient) {
   return queryClient.invalidateQueries({ queryKey: queryKeys.measurements });
 }
 
-function createMeasurementMutationOptions(queryClient: QueryClient) {
+/**
+ * Changes to entries are sent one at a time, in order. A day has one entry, so
+ * a save sent alongside a delete for that day could be refused, or be deleted
+ * itself when the delete lands last.
+ */
+const ENTRY_SCOPE = { id: "measurement-entries" };
+
+export function createMeasurementMutationOptions(queryClient: QueryClient) {
   return mutationOptions({
+    scope: ENTRY_SCOPE,
     mutationFn: (data: { type: string; value: number; unit: string; date: string }) =>
       apiFetch("/api/measurements", { method: "POST", body: JSON.stringify(data) }),
     meta: { errorMessage: "Couldn't save the entry. Check your connection and try again." },
@@ -69,8 +77,9 @@ export function useCreateMeasurement() {
   return useMutation(createMeasurementMutationOptions(queryClient));
 }
 
-function updateMeasurementMutationOptions(queryClient: QueryClient) {
+export function updateMeasurementMutationOptions(queryClient: QueryClient) {
   return mutationOptions({
+    scope: ENTRY_SCOPE,
     mutationFn: ({ id, value, date }: { id: string; value?: number; date?: string }) =>
       apiFetch(`/api/measurements/${id}`, { method: "PUT", body: JSON.stringify({ value, date }) }),
     meta: { errorMessage: "Couldn't save the entry. Check your connection and try again." },
@@ -85,6 +94,7 @@ export function useUpdateMeasurement() {
 
 export function deleteMeasurementMutationOptions(queryClient: QueryClient) {
   return mutationOptions({
+    scope: ENTRY_SCOPE,
     mutationFn: async (id: string) => {
       try {
         // Outlives the page: an entry deleted just before a reload is sent as it closes.
@@ -113,7 +123,10 @@ export function deleteMeasurementMutationOptions(queryClient: QueryClient) {
     onError: (_error, _id, context) => {
       queryClient.setQueryData(queryKeys.measurements, context?.previous);
     },
-    onSettled: () => refreshMeasurements(queryClient),
+    // Not awaited: a save waiting for this delete shouldn't wait for the refetch too.
+    onSettled: () => {
+      refreshMeasurements(queryClient);
+    },
   });
 }
 
