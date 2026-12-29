@@ -2,20 +2,24 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TIMINGS } from "@/constants";
-import { adjustedRestDuration, DEFAULT_REST_DURATION, parseRestDuration } from "@/lib/rest-duration";
 
 const DURATION_KEY = "gainchain-rest-duration";
 const TIMER_KEY = "gainchain-rest-timer";
+export const REST_DURATIONS = [0, 60, 90, 120, 180] as const;
+const DEFAULT_DURATION = 90;
 // A rest that ended longer ago than this isn't restored after a reload.
 const RESTORE_FINISHED_MS = 10 * 60 * 1000;
 
 function readDuration(): number {
   try {
-    return parseRestDuration(localStorage.getItem(DURATION_KEY));
+    const n = Number(localStorage.getItem(DURATION_KEY));
+    if (REST_DURATIONS.includes(n as (typeof REST_DURATIONS)[number]) && localStorage.getItem(DURATION_KEY) !== null) {
+      return n;
+    }
   } catch {
     // Storage unavailable: use default.
-    return DEFAULT_REST_DURATION;
   }
+  return DEFAULT_DURATION;
 }
 
 /**
@@ -24,9 +28,9 @@ function readDuration(): number {
  * stopped or restarted. A duration of 0 disables it.
  */
 export function useRestTimer() {
-  const [duration, setDurationState] = useState(DEFAULT_REST_DURATION);
+  const [duration, setDurationState] = useState(DEFAULT_DURATION);
   const [endsAt, setEndsAt] = useState<number | null>(null);
-  const [total, setTotal] = useState(DEFAULT_REST_DURATION);
+  const [total, setTotal] = useState(DEFAULT_DURATION);
   const [now, setNow] = useState(() => Date.now());
 
   const [hydrated, setHydrated] = useState(false);
@@ -105,17 +109,6 @@ export function useRestTimer() {
     setEndsAt(t + duration * 1000);
   }, [duration]);
 
-  const setDuration = useCallback((sec: number) => {
-    setDurationState(sec);
-    if (sec === 0) setEndsAt(null);
-    try {
-      localStorage.setItem(DURATION_KEY, String(sec));
-    } catch {
-      // Preference just won't persist.
-    }
-  }, []);
-
-  /** Adds or takes off time now, and for the rests after this one. */
   const adjust = useCallback(
     (deltaSec: number) => {
       if (endsAt == null) return;
@@ -126,17 +119,25 @@ export function useRestTimer() {
         setTotal(deltaSec);
         setEndsAt(t + deltaSec * 1000);
       } else {
-        const next = adjustedRestDuration({ duration, total, remainingMs: endsAt - t, deltaSec });
-        if (next !== duration) setDuration(next);
-        setTotal(Math.max(1, total + deltaSec));
+        setTotal((prev) => Math.max(1, prev + deltaSec));
         setEndsAt(endsAt + deltaSec * 1000);
       }
       setNow(t);
     },
-    [endsAt, duration, total, setDuration],
+    [endsAt],
   );
 
   const stop = useCallback(() => setEndsAt(null), []);
+
+  const setDuration = useCallback((sec: number) => {
+    setDurationState(sec);
+    if (sec === 0) setEndsAt(null);
+    try {
+      localStorage.setItem(DURATION_KEY, String(sec));
+    } catch {
+      // Preference just won't persist.
+    }
+  }, []);
 
   return { duration, setDuration, running, remaining, total, finished, start, adjust, stop };
 }
