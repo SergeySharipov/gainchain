@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { Flag, MessageCircleQuestion } from "lucide-react";
+import { Flag } from "lucide-react";
 import { LoadError } from "@/components/layout/load-error";
 import { WeekLine } from "@/components/streak/week-summary";
 import { Button } from "@/components/ui/button";
@@ -146,6 +146,8 @@ function WorkoutPageContent() {
       <WorkoutHeader
         onCalendarClick={() => setOpenSheet("calendar")}
         onAiFeedbackClick={() => setOpenSheet("feedback")}
+        // Advice can only change a workout that isn't over yet.
+        onAskClick={logs.length > 0 && date >= today ? () => setOpenSheet("advice") : undefined}
         onGoToToday={() => selectDate(localDateString())}
         onRemoveAll={logs.length > 0 ? () => setOpenSheet("removeAll") : undefined}
         viewDate={viewDate}
@@ -204,18 +206,6 @@ function WorkoutPageContent() {
           {pendingExerciseIds.map((exerciseId, index) => (
             <PendingExerciseCard key={`${exerciseId}-${index}`} exerciseId={exerciseId} />
           ))}
-
-          {/* Advice can only change a workout that isn't over yet. */}
-          {logs.length > 0 && date >= today && (
-            <Button
-              variant="outline"
-              className="h-11 w-full rounded-full text-base"
-              onClick={() => setOpenSheet("advice")}
-            >
-              <MessageCircleQuestion className="mr-1.5 h-4 w-4" />
-              Ask about this workout
-            </Button>
-          )}
 
           {logs.some((log) => log.sets.some((s) => s.completed)) && (
             <Button

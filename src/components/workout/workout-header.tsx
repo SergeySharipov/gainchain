@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, Brain, Hourglass, MoreVertical, Trash2, Undo2 } from "lucide-react";
+import { Calendar, Brain, Hourglass, MessageCircleQuestion, MoreVertical, Trash2, Undo2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 export function WorkoutHeader({
   onCalendarClick,
   onAiFeedbackClick,
+  onAskClick,
   onGoToToday,
   onRemoveAll,
   viewDate,
@@ -23,6 +24,8 @@ export function WorkoutHeader({
 }: {
   onCalendarClick?: () => void;
   onAiFeedbackClick?: () => void;
+  /** Asks about the day's workout; without it, the AI button opens the feedback directly. */
+  onAskClick?: () => void;
   onGoToToday?: () => void;
   onRemoveAll?: () => void;
   viewDate?: string;
@@ -90,15 +93,36 @@ export function WorkoutHeader({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          className="rounded-full text-foreground"
-          aria-label="AI feedback"
-          onClick={onAiFeedbackClick}
-        >
-          <Brain className="h-5 w-5" />
-        </Button>
+        {onAskClick ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="AI coach"
+              className="inline-flex size-9 items-center justify-center rounded-full text-foreground hover:bg-white/[0.06]"
+            >
+              <Brain className="h-4 w-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-auto">
+              <DropdownMenuItem onClick={onAskClick} className="min-h-11 whitespace-nowrap">
+                <MessageCircleQuestion className="h-4 w-4" />
+                Ask about this workout
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onAiFeedbackClick} className="min-h-11 whitespace-nowrap">
+                <Brain className="h-4 w-4" />
+                AI feedback
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            className="rounded-full text-foreground"
+            aria-label="AI feedback"
+            onClick={onAiFeedbackClick}
+          >
+            <Brain className="h-5 w-5" />
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon-lg"
