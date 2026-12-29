@@ -34,6 +34,13 @@ describe("nextWorkout", () => {
     expect(nextWorkout([b, a])).toBe(b);
   });
 
+  it("doesn't let a group trained since water down an overdue one", () => {
+    const chest = w("2026-12-09", "CHEST", "TRICEPS", "BICEPS");
+    const legs = w("2026-12-12", "LEGS", "CALVES");
+    const pull = w("2026-12-20", "BACK", "BICEPS", "ABS");
+    expect(nextWorkout([pull, legs, chest])).toBe(chest);
+  });
+
   it("favors the workout covering the most neglected groups", () => {
     const upper = w("2026-12-01", "CHEST", "BACK");
     const legsAndChest = w("2026-12-05", "LEGS", "CHEST");

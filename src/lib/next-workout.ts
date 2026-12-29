@@ -14,15 +14,18 @@ export type PastWorkout = {
 };
 
 /**
- * Of the user's recent workouts, the one worth doing next: the one whose
- * muscle groups have gone untrained the longest. Each group's staleness is the
- * last date it was trained across all of `workouts`; a workout scores the mean
- * of its groups' last dates, and the oldest score wins, ties to the newest.
+ * Of the user's recent workouts, the one worth doing next: the one training the
+ * muscle group that has gone untrained the longest. Each group's staleness is
+ * the last date it was trained across all of `workouts`. Workouts are ranked by
+ * their stalest group, ties by the mean of their groups' last dates, then the
+ * newest.
+ *
+ * The stalest group comes first so that a group trained since (arms or abs added
+ * to a chest day) can't make that day look fresher than it is.
  *
  * This fits any routine without knowing it: on an A/B/C split it returns the
  * workout from three sessions back; for someone who always does the same
- * full-body day it returns that day; mixed in-between routines land on the
- * session that best covers what's been neglected.
+ * full-body day it returns that day.
  */
 export function nextWorkout(workouts: PastWorkout[]): PastWorkout | null {
   const lastTrained = new Map<MuscleGroup, string>();
@@ -33,14 +36,16 @@ export function nextWorkout(workouts: PastWorkout[]): PastWorkout | null {
     }
   }
 
-  let best: { workout: PastWorkout; score: number } | null = null;
+  let best: { workout: PastWorkout; oldest: number; mean: number } | null = null;
   for (const w of workouts) {
     const groups = [...new Set(w.exercises.map((e) => e.muscleGroup))];
     if (groups.length === 0) continue;
-    const score =
-      groups.reduce((sum, g) => sum + Date.parse(lastTrained.get(g)!), 0) / groups.length;
-    if (!best || score < best.score || (score === best.score && w.date > best.workout.date)) {
-      best = { workout: w, score };
+    const dates = groups.map((g) => Date.parse(lastTrained.get(g)!));
+    const oldest = Math.min(...dates);
+    const mean = dates.reduce((sum, d) => sum + d, 0) / dates.length;
+    const diff = best ? oldest - best.oldest || mean - best.mean : -1;
+    if (diff < 0 || (diff === 0 && w.date > best!.workout.date)) {
+      best = { workout: w, oldest, mean };
     }
   }
   return best?.workout ?? null;

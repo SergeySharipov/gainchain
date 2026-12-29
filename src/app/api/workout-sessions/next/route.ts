@@ -9,7 +9,7 @@ const HISTORY_SESSIONS = 12;
 
 /**
  * The workout to suggest for `before` (default: the user's today): of their
- * recent workouts with a completed set, the one whose muscle groups have gone
+ * recent workouts with a completed set, the one training the muscle group gone
  * untrained longest (see nextWorkout), with its exercises in order; null if
  * there is none. Each exercise carries its completed sets, so the workout can
  * be added again as a plan.
