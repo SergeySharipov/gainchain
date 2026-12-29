@@ -162,11 +162,13 @@ export function malformedReply(reply: unknown): NextResponse {
   return NextResponse.json({ error: FAILED_TO_GENERATE }, { status: 500 });
 }
 
-/** Generate and parse a JSON response with model fallback. */
+/** Generate and parse a JSON response with model fallback; `system` and `models` as for text. */
 export function generateJsonWithFallback<T>(
   apiKey: string,
   prompt: string,
   maxOutputTokens = 8192,
+  system?: string,
+  models?: readonly string[],
 ): Promise<Result<T>> {
   return runWithFallback<T>(
     apiKey,
@@ -187,5 +189,7 @@ export function generateJsonWithFallback<T>(
         );
       }
     },
+    system,
+    models,
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { Flag } from "lucide-react";
+import { Flag, MessageCircleQuestion } from "lucide-react";
 import { LoadError } from "@/components/layout/load-error";
 import { WeekLine } from "@/components/streak/week-summary";
 import { Button } from "@/components/ui/button";
 import { AddFromDaySheet } from "@/components/workout/add-from-day-sheet";
+import { AiAdviceSheet } from "@/components/workout/ai-advice-sheet";
 import { AiAutoPlanSheet } from "@/components/workout/ai-auto-plan-sheet";
 import { AiFeedbackSheet } from "@/components/workout/ai-feedback-sheet";
 import { AiGenerateSheet } from "@/components/workout/ai-generate-sheet";
@@ -45,6 +46,7 @@ type SheetName =
   | "autoPlan"
   | "calendar"
   | "feedback"
+  | "advice"
   | "complete"
   | "removeAll";
 
@@ -203,6 +205,18 @@ function WorkoutPageContent() {
             <PendingExerciseCard key={`${exerciseId}-${index}`} exerciseId={exerciseId} />
           ))}
 
+          {/* Advice can only change a workout that isn't over yet. */}
+          {logs.length > 0 && date >= today && (
+            <Button
+              variant="outline"
+              className="h-11 w-full rounded-full text-base"
+              onClick={() => setOpenSheet("advice")}
+            >
+              <MessageCircleQuestion className="mr-1.5 h-4 w-4" />
+              Ask about this workout
+            </Button>
+          )}
+
           {logs.some((log) => log.sets.some((s) => s.completed)) && (
             <Button
               variant="secondary"
@@ -253,6 +267,8 @@ function WorkoutPageContent() {
       <AiGenerateSheet {...sheetProps("generate")} />
       <AiAutoPlanSheet {...sheetProps("autoPlan")} today={date} />
       <AiFeedbackSheet {...sheetProps("feedback")} />
+      {/* Keyed by day: an answer is about one day's workout. */}
+      <AiAdviceSheet key={`advice-${date}`} {...sheetProps("advice")} date={date} />
       <CalendarSheet
         {...sheetProps("calendar")}
         onSelectDate={selectDate}

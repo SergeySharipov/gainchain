@@ -58,6 +58,7 @@ The day-by-day logger. Everything else feeds into or reads from what is logged h
 - **Header:** previous/next day arrows, a calendar sheet to jump to any day, an AI feedback button (a short coach review of your week, lifts and goals), and the rest-timer duration picker.
 - **Empty day:** the *Today panel* shows the weekly-goal habit card, a one-tap "add your most overdue past workout" suggestion (the past session that trains your longest-untrained muscle group), and the goal you're closest to. You can also mark the day (today or a past one) as *attended* (a gym day without logged sets), which still counts toward the streak.
 - **Adding exercises:** the **+** button offers *From list* (exercise picker by muscle group, with video previews), *From a day* (copy exercises from a previous session), *Plan today's workout* (auto-plan from history) and *Enter an AI prompt* (free text or a pasted table of sets becomes a structured session).
+- **Ask about this workout:** under the exercises on today or a planned day. Ask the AI coach in your own words or tap a ready-made question (what's missing, whether to add an exercise). It sees what is done, what is still planned, your recent sessions and your focus, answers in a few sentences, and can suggest up to two exercises to add with one tap.
 - **Exercise cards:** drag to reorder, tap a set to open the set sheet (weight in 1 lb steps or typed on the number pad, reps or seconds, difficulty warmup/normal/hard, defaults to the last values, plus a one-tap "Beat it" that fills in last time's weight with one more rep; barbell and plate-loaded lifts also show which plates to load), complete all planned sets at once, add notes, watch the exercise video, or open the exercise's stats chart. Deletes can be undone from a toast. Logging a set starts the rest timer.
 - **Week line:** on any day that has exercises, a one-line "2 of 4 this week · 5 weeks" keeps the weekly goal and streak in view.
 - **Finish workout:** opens the summary sheet: this week's progress, the streak and the day to train again by, then volume, top sets, PRs (a heavier weight, or more reps at a weight), pacing and copyable text.
@@ -80,7 +81,7 @@ Two kinds: **exercise** goals (a weight or reps target on a lift) and **measurem
 
 ### Profile (`/profile`)
 
-Name and email, **My focus** (common aims to tap in order of importance, and an optional note; it shapes AI feedback and auto-plan), **About you** (sex and date of birth, 18+, for strength comparisons), the **weekly goal** (1 to 7 workouts a week) with this week's progress and the current streak, sign out (which also clears the local query cache), and **delete account**, which asks you to type "gain" and then permanently removes the account and everything logged in it.
+Name and email, **My focus** (common aims to tap in order of importance, and an optional note; it shapes AI feedback, workout advice and auto-plan), **About you** (sex and date of birth, 18+, for strength comparisons), the **weekly goal** (1 to 7 workouts a week) with this week's progress and the current streak, sign out (which also clears the local query cache), and **delete account**, which asks you to type "gain" and then permanently removes the account and everything logged in it.
 
 ### How it all fits together
 
@@ -88,4 +89,4 @@ Name and email, **My focus** (common aims to tap in order of importance, and an 
 - **Gym days → streak.** Any day with a completed set, or one marked attended, is a gym day. Gym days feed the heatmap and the weekly-goal streak. The target is set on Profile and shown as the habit card on an empty Workout day; a change takes effect from the next Sunday (`WeeklyGoalChange`), so the current week isn't rewritten.
 - **Body → Goals.** Measurement goals read the entries logged on Body, and Body shows each goal on its category.
 - **Goals → Workout.** The goal you're closest to appears on the empty Today panel and under its exercise card in the logger.
-- **AI** (Gemini, optional): feedback (consistency, overload and goals, in that order, from your weekly goal, streak, PRs and goals), prompt-to-workout and auto-plan, all built from your history. Without `GEMINI_API_KEY` these features are unavailable and the rest of the app works.
+- **AI** (Gemini, optional): feedback (consistency, overload and goals, in that order, from your weekly goal, streak, PRs and goals), advice on the current workout, prompt-to-workout and auto-plan, all built from your history. Without `GEMINI_API_KEY` these features are unavailable and the rest of the app works.

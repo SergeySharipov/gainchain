@@ -178,13 +178,13 @@ export type FeedbackInput = {
 };
 
 /** What the weights of an exercise mean, said only where "lb" alone would mislead. */
-const LOAD_NOTE: Partial<Record<LoadType, string>> = {
+export const LOAD_NOTE: Partial<Record<LoadType, string>> = {
   PER_DUMBBELL: "lb per dumbbell",
   ONE_SIDE: "lb and reps per side",
   BODYWEIGHT: "bodyweight, lb added",
 };
 
-function formatSet(set: FeedbackSet, isTimeBased: boolean): string {
+export function formatSet(set: FeedbackSet, isTimeBased: boolean): string {
   const amount = `${set.reps ?? 0}${isTimeBased ? "s" : ""}`;
   return set.weight ? `${set.weight}lb×${amount}` : isTimeBased ? amount : `${amount} reps`;
 }

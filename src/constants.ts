@@ -45,6 +45,8 @@ export const VALIDATION = {
   FOCUS_NOTE_MAX_LENGTH: 500,
   /** The note plus the picked aims, which are saved as lines above it. */
   FOCUS_MAX_LENGTH: 600,
+  /** A question to the coach about a workout. */
+  WORKOUT_QUESTION_MAX_LENGTH: 300,
 } as const;
 
 export const TIMINGS = {
