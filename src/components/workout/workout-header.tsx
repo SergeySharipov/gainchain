@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { REST_DURATIONS } from "@/hooks/use-rest-timer";
+import { restDurationChoices } from "@/lib/rest-duration";
 import { Button } from "@/components/ui/button";
 import { localDateString } from "@/lib/date";
 import { cn } from "@/lib/utils";
@@ -81,7 +81,7 @@ export function WorkoutHeader({
               <Hourglass className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {REST_DURATIONS.map((sec) => (
+              {restDurationChoices(restDuration).map((sec) => (
                 <DropdownMenuItem
                   key={sec}
                   onClick={() => onRestDurationChange(sec)}
