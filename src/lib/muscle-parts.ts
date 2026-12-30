@@ -34,13 +34,12 @@ export const MUSCLE_PART_CONFIG: Record<MusclePart, { label: string; fullLabel: 
 export const PART_OVERDUE_DAYS = 7;
 
 /**
- * The parts each exercise emphasizes, by its exact name in prisma/seed.ts. Only
- * parts of the exercise's own group, so a group's parts never show sets the
- * group itself doesn't. Empty for one that targets none of them (adductors).
+ * The parts each exercise emphasizes, by its own group and its exact name in
+ * prisma/seed.ts. A part can be of another group (deadlifts train hamstrings),
+ * so a part can have sets its group's total doesn't count. Empty for an exercise
+ * that targets none of them (adductors).
  */
-export const EXERCISE_PARTS: {
-  [G in SplitGroup]: Record<string, readonly (typeof MUSCLE_PARTS)[G][number][]>;
-} = {
+export const EXERCISE_PARTS: Record<SplitGroup, Record<string, readonly MusclePart[]>> = {
   CHEST: {
     "Barbell Bench Press": ["MID_CHEST"],
     "Incline Barbell Bench Press": ["UPPER_CHEST"],
@@ -74,7 +73,7 @@ export const EXERCISE_PARTS: {
     "One Arm Dumbbell Row": ["LATS", "UPPER_BACK"],
     "Seated Cable Row": ["UPPER_BACK", "LATS"],
     Hyperextension: ["LOWER_BACK"],
-    Deadlift: ["LOWER_BACK", "UPPER_BACK"],
+    Deadlift: ["LOWER_BACK", "UPPER_BACK", "HAMSTRINGS", "GLUTES"],
     "T-Bar Row": ["UPPER_BACK", "LATS"],
     "Machine Row": ["UPPER_BACK", "LATS"],
     "Incline Dumbbell Row": ["UPPER_BACK", "LATS"],
@@ -172,11 +171,13 @@ export function groupOfPart(part: MusclePart): MuscleGroup {
   return groups.find((group) => partsOfGroup(group).includes(part))!;
 }
 
-/** Names of the exercises, all in `groupOfPart(part)`, that emphasize `part`. */
-export function exerciseNamesForPart(part: MusclePart): string[] {
-  const labels: Record<string, readonly MusclePart[]> =
-    EXERCISE_PARTS[groupOfPart(part) as SplitGroup];
-  return Object.keys(labels).filter((name) => labels[name].includes(part));
+/** The exercises, of any group, that emphasize `part`. */
+export function exercisesForPart(part: MusclePart): NamedExercise[] {
+  return (Object.keys(EXERCISE_PARTS) as SplitGroup[]).flatMap((muscleGroup) =>
+    Object.entries(EXERCISE_PARTS[muscleGroup])
+      .filter(([, parts]) => parts.includes(part))
+      .map(([name]) => ({ name, muscleGroup })),
+  );
 }
 
 export type PartCoverage = {
@@ -187,8 +188,10 @@ export type PartCoverage = {
 };
 
 /**
- * How a day's exercises cover the parts of each split group they train, in the
- * order the groups come up. Planned and completed sets both count.
+ * How a day's exercises cover the parts of each split group they belong to, in
+ * the order the groups come up. Planned and completed sets both count. A part
+ * of another group counts only on a day that group has an exercise of its own:
+ * deadlifts on a back day don't make it a leg day that misses quads.
  */
 export function dayCoverage(
   logs: { exercise: NamedExercise; sets: unknown[] }[],

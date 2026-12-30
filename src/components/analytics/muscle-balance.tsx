@@ -107,7 +107,8 @@ export function MuscleBalance({
         b.sets - a.sets ||
         (a.daysSince ?? Infinity) - (b.daysSince ?? Infinity),
     );
-  const max = Math.max(1, ...rows.map((r) => r.sets));
+  // A part can have more sets than any group: other groups' exercises count for it too.
+  const max = Math.max(1, ...rows.map((r) => r.sets), ...partSetsBy.values());
   const today = localDateString();
 
   function partDaysSince(part: MusclePart) {
@@ -183,7 +184,8 @@ export function MuscleBalance({
                   </button>
                 ))}
                 <p className="pl-3 text-[10px] text-muted-foreground">
-                  By what each exercise emphasizes. A set can count for two parts.
+                  By what each exercise emphasizes. A set can count for several parts,
+                  even in another group.
                 </p>
               </div>
             )}

@@ -5,7 +5,7 @@ import type { MuscleGroup } from "@/types";
 import {
   dayCoverage,
   EXERCISE_PARTS,
-  exerciseNamesForPart,
+  exercisesForPart,
   groupOfPart,
   isMusclePart,
   MUSCLE_PART_CONFIG,
@@ -42,7 +42,7 @@ describe("exercise labels", () => {
     expect(Object.keys(MUSCLE_PART_CONFIG).sort()).toEqual([...parts].sort());
     for (const part of parts) {
       expect(partsOfGroup(groupOfPart(part))).toContain(part);
-      expect(exerciseNamesForPart(part).length, part).toBeGreaterThan(0);
+      expect(exercisesForPart(part).length, part).toBeGreaterThan(0);
     }
   });
 
@@ -84,6 +84,20 @@ describe("dayCoverage", () => {
     expect(legs.HAMSTRINGS.sets).toBe(3);
     expect(legs.GLUTES.sets).toBe(3);
     expect(legs.QUADS.covered).toBe(false);
+  });
+
+  it("counts deadlifts for hamstrings and glutes on a leg day", () => {
+    const legs = partsFor(
+      dayCoverage([log("Deadlift", "BACK", 3), log("Leg Extension", "LEGS", 2)]),
+      "LEGS",
+    );
+    expect(legs.HAMSTRINGS).toMatchObject({ sets: 3, covered: true });
+    expect(legs.GLUTES).toMatchObject({ sets: 3, covered: true });
+    expect(legs.QUADS).toMatchObject({ sets: 2, covered: true });
+  });
+
+  it("doesn't turn a back day with deadlifts into a leg day", () => {
+    expect(dayCoverage([log("Deadlift", "BACK", 3)]).map((c) => c.group)).toEqual(["BACK"]);
   });
 
   it("treats an exercise without sets yet as covering its part", () => {

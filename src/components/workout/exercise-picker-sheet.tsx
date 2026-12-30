@@ -56,9 +56,11 @@ function ExercisePickerBody({
   const filtered = exercises.filter((ex) => {
     if (excludeSet.has(ex.id)) return false;
     const matchesSearch = ex.name.toLowerCase().includes(search.toLowerCase());
-    const matchesGroup = !filterGroup || ex.muscleGroup === filterGroup;
-    const matchesPart = !filterPart || partsOfExercise(ex).includes(filterPart);
-    return matchesSearch && matchesGroup && matchesPart;
+    // Exercises of other groups can train the part too, such as deadlifts for hamstrings.
+    const matchesFilter = filterPart
+      ? partsOfExercise(ex).includes(filterPart)
+      : !filterGroup || ex.muscleGroup === filterGroup;
+    return matchesSearch && matchesFilter;
   });
 
   const grouped = filtered.reduce(

@@ -106,8 +106,14 @@ describe("GET /api/analytics/muscle-parts/[part]", () => {
     expect(query.where.userId).toBe(TEST_USER_ID);
     const { exercise, sets } = query.where.exerciseLogs.some;
     expect(sets).toEqual({ some: { completed: true } });
-    expect(exercise.muscleGroup).toBe("CHEST");
-    expect(exercise.name.in).toContain("Decline Barbell Bench Press");
-    expect(exercise.name.in).not.toContain("Barbell Bench Press");
+    expect(exercise.OR).toContainEqual({ name: "Decline Barbell Bench Press", muscleGroup: "CHEST" });
+    expect(exercise.OR).not.toContainEqual({ name: "Barbell Bench Press", muscleGroup: "CHEST" });
+  });
+
+  it("includes exercises of another group that train the part", async () => {
+    await history("HAMSTRINGS");
+    const { exercise } = m.findSessions.mock.calls[0][0].where.exerciseLogs.some;
+    expect(exercise.OR).toContainEqual({ name: "Deadlift", muscleGroup: "BACK" });
+    expect(exercise.OR).toContainEqual({ name: "Seated Leg Curl", muscleGroup: "LEGS" });
   });
 });

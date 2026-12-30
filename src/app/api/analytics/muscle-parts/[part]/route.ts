@@ -3,7 +3,7 @@ import { ANALYTICS } from "@/constants";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
-import { exerciseNamesForPart, groupOfPart, isMusclePart } from "@/lib/muscle-parts";
+import { exercisesForPart, isMusclePart } from "@/lib/muscle-parts";
 
 /** The latest days a muscle part was trained, newest first, with what trained it. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ part: string }> }) {
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ part
   }
 
   const trainedPart = {
-    exercise: { muscleGroup: groupOfPart(part), name: { in: exerciseNamesForPart(part) } },
+    exercise: { OR: exercisesForPart(part) },
     sets: { some: { completed: true } },
   };
   const sessions = await prisma.workoutSession.findMany({
