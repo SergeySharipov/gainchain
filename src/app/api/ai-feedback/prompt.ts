@@ -9,9 +9,9 @@ export const NEW_USER_SESSIONS = 3;
 
 const SECTIONS = {
   summary: `**Summary**: 1-2 sentences with your verdict: what is going best and the one thing to put first now. Take a position.`,
-  consistency: `**Consistency**: 2 sentences: whether this week's goal is met, still within reach (and what it takes) or out of reach (then the next step is just to train), and what the pattern of the last weeks shows ("Training Frequency"), with one practical fix if it is a problem. Mention a streak only when the data has a "Weeks in a row on goal" line.`,
+  consistency: `**Consistency**: 2 sentences: whether this week's goal is met, still within reach (and what it takes) or out of reach (then the next step is just to train), and what the pattern of the last weeks shows ("Training Frequency"), with one practical fix if it is a problem. Mention a streak only when the data has a "Weeks in a row on goal" line, with exactly that number: never count weeks from the dates.`,
   overload: `**Overload**: From "Exercise Progression", "Latest Sessions" and "Recent PRs". One sentence on the lifts marked "up", with any PR. Then the 2-3 lifts marked "same top set" or "down" that matter most (stuck longest, or tied to a goal), one bullet each, 1-2 short sentences: what the sets show, the likely reason when the data supports one (reps falling off across sets, every set hard, few sets a week, an unusually long gap), and the top set to aim for next time. That is one more rep or a small weight increase for a stuck lift, and working back to its earlier top set for one that went down; if it has been stuck for 4 sessions or more, suggest changing something else too, such as the rep range or one more set. Today's sets are in there, marked (today).`,
-  volume: `**Volume**: From "Working Sets per Muscle Group". 1-2 sentences on the one muscle group that most needs a change (too little work, a sharp drop, or far more than the rest): its set count and what to add or cut, by at most 2-4 sets a week at a time. About 10-20 working sets a week is a common guide for growing a muscle; treat it as a guide, not a rule, and remember that only an exercise's main muscle is counted, so arms and shoulders also get work from presses and rows. Never call a muscle's sets enough when its listed count is well below that range.`,
+  volume: `**Volume**: From "Working Sets per Muscle Group". 1-2 sentences on the one muscle group that most needs a change (too little work, a sharp drop, or far more than the rest): its set count and what to add or cut, by at most 2-4 sets a week at a time. About 10-20 working sets a week is a common guide for growing a muscle; treat it as a guide, not a rule, and remember that only an exercise's main muscle is counted, so arms and shoulders also get work from presses and rows. When you say how long a muscle has gone untrained, use its "last trained" days as given. Never call a muscle's sets enough when its listed count is well below that range.`,
   goals: `**Goals**: One bullet per goal, nearest deadline first, 1-2 sentences each (one short sentence with more than 3 goals): where it stands, what is left, the time left, and the one change that would move it most. Only a goal whose line ends in "on pace" or "behind pace" gets that verdict; say nothing about pace for any other. A REACHED goal is simply reached; if its line says it is now off target, say so in a few words. With no goals, suggest one goal tied to a lift they train.`,
   nextSteps: `**Next steps**: The plan for the next 2 sessions, one bullet each: the day ("tomorrow" or a weekday) and the 2-4 main lifts with sets, reps and weight. Give a muscle at least a day off: never plan lifts for tomorrow that were trained today, or the same main lift on both days. This is the only place for full set plans, so don't explain them again here.`,
 };
@@ -363,26 +363,37 @@ const VOLUME_GROUPS: MuscleGroup[] = [
   "ABS",
 ];
 
-/** Working sets per muscle group in the last 7 days, today included, and the 7 before. */
+/**
+ * Working sets per muscle group in the last 7 days, today included, and the 7
+ * before, with the day it was last trained: from the counts alone models guess it.
+ */
 function volumeBlock(input: FeedbackInput): string {
   const counts = new Map<MuscleGroup, [number, number]>();
+  /** Days since each group's newest working set; sessions come newest first. */
+  const lastTrained = new Map<MuscleGroup, number>();
   for (const { date, logs } of [{ date: input.today, logs: input.todayLogs }, ...input.history]) {
     const age = diffDateOnlyDays(date, input.today);
-    if (age >= 14) continue;
     for (const { exercise, sets } of logs) {
+      if (!lastTrained.has(exercise.muscleGroup) && sets.some(isWorkingSet)) lastTrained.set(exercise.muscleGroup, age);
+      if (age >= 14) continue;
       const count = counts.get(exercise.muscleGroup) ?? [0, 0];
       count[age < 7 ? 0 : 1] += sets.filter(isWorkingSet).length;
       counts.set(exercise.muscleGroup, count);
     }
   }
+  const lastTrainedText = (days: number) => (days === 0 ? "today" : days === 1 ? "1 day ago" : `${days} days ago`);
+  const untrainedText = (group: MuscleGroup) => {
+    const days = lastTrained.get(group);
+    return group.toLowerCase() + (days == null ? "" : ` (last trained ${lastTrainedText(days)})`);
+  };
   const trained = VOLUME_GROUPS.filter((group) => counts.get(group)?.some((n) => n > 0));
   if (trained.length === 0) return "No working sets in the last 14 days.";
   const lines = trained.map((group) => {
     const [recent, before] = counts.get(group)!;
-    return `- ${group.toLowerCase()}: ${recent}, before that ${before}`;
+    return `- ${group.toLowerCase()}: ${recent}, before that ${before}; last trained ${lastTrainedText(lastTrained.get(group)!)}`;
   });
   const untrained = VOLUME_GROUPS.filter((group) => !trained.includes(group));
-  if (untrained.length > 0) lines.push(`No direct sets in 14 days: ${untrained.join(", ").toLowerCase()}`);
+  if (untrained.length > 0) lines.push(`No direct sets in 14 days: ${untrained.map(untrainedText).join(", ")}`);
   return lines.join("\n");
 }
 

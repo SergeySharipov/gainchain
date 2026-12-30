@@ -220,8 +220,18 @@ describe("working sets per muscle group", () => {
       // 6, 7, 13 and 14 days ago.
       history: [row("2026-12-04", 2), row("2026-12-03", 3), row("2026-11-27", 4), row("2026-11-26", 5)],
     });
-    expect(block).toContain("- back: 3, before that 7");
+    expect(block).toContain("- back: 3, before that 7; last trained today");
     expect(block).toContain("No direct sets in 14 days: chest, shoulders");
+  });
+
+  it("says when each group was last trained, also when that is over 14 days ago", () => {
+    const on = (date: string, name: string, group: MuscleGroup) => ({ date, logs: [log(name, name, group, [set(100, 10)])] });
+    const block = volume({
+      history: [on("2026-12-09", "Row", "BACK"), on("2026-12-01", "Squat", "LEGS"), on("2026-11-20", "Curl", "BICEPS"), on("2026-11-18", "Squat", "LEGS")],
+    });
+    expect(block).toContain("- back: 1, before that 0; last trained 1 day ago");
+    expect(block).toContain("- legs: 0, before that 1; last trained 9 days ago");
+    expect(block).toContain("biceps (last trained 20 days ago)");
   });
 
   it("says so when nothing was trained in that time", () => {
