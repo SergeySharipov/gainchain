@@ -102,11 +102,11 @@ export function WorkoutHeader({
               <Brain className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-auto">
-              <DropdownMenuItem onClick={onAskClick} className="min-h-11 whitespace-nowrap">
+              <DropdownMenuItem onClick={onAskClick} className="whitespace-nowrap">
                 <MessageCircleQuestion className="h-4 w-4" />
                 Ask about this workout
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={onAiFeedbackClick} className="min-h-11 whitespace-nowrap">
+              <DropdownMenuItem onClick={onAiFeedbackClick} className="whitespace-nowrap">
                 <Brain className="h-4 w-4" />
                 AI feedback
               </DropdownMenuItem>

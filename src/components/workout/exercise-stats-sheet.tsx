@@ -21,6 +21,7 @@ import {
   type ExerciseStatsChartPoint,
 } from "@/hooks/use-analytics";
 import { formatDateOnly } from "@/lib/date";
+import { cn } from "@/lib/utils";
 import { StrengthComparisonCard } from "./strength-comparison-card";
 
 const ExerciseStatsChart = dynamic(() => import("./exercise-stats-chart"), {
@@ -154,12 +155,12 @@ export function ExerciseStatsSheet({
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
+                <DropdownMenuContent align="start" className="w-auto">
                   {METRICS.map((m, i) => (
                     <DropdownMenuItem
                       key={m.key}
                       onClick={() => setMetricIndex(i)}
-                      className={i === metricIndex ? "font-semibold" : ""}
+                      className={cn("whitespace-nowrap", i === metricIndex && "font-semibold")}
                     >
                       {m.label}
                     </DropdownMenuItem>
