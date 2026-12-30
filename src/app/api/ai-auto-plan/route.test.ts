@@ -8,8 +8,8 @@ const m = vi.hoisted(() => ({
   findSessions: vi.fn(),
   findExercises: vi.fn(),
   generateJson: vi.fn(),
-  rateLimit: vi.fn(),
-  refundRateLimit: vi.fn(),
+  limitAi: vi.fn(),
+  refundAi: vi.fn(),
 }));
 vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
 vi.mock("@/lib/prisma", () => ({
@@ -19,7 +19,7 @@ vi.mock("@/lib/prisma", () => ({
     exercise: { findMany: m.findExercises },
   },
 }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit: m.rateLimit, refundRateLimit: m.refundRateLimit }));
+vi.mock("@/lib/rate-limit", () => ({ limitAi: m.limitAi, refundAi: m.refundAi }));
 vi.mock("@/lib/ai-generate", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/ai-generate")>()),
   generateJsonWithFallback: m.generateJson,
@@ -30,7 +30,7 @@ import { POST } from "./route";
 beforeEach(() => {
   vi.stubEnv("GEMINI_API_KEY", "test-key");
   m.requireAuth.mockResolvedValue(signedIn());
-  m.rateLimit.mockResolvedValue(null);
+  m.limitAi.mockResolvedValue(null);
   m.findUser.mockResolvedValue({ focus: null });
   m.findSessions.mockResolvedValue([]);
   m.findExercises.mockResolvedValue([{ id: "e1", name: "Bench Press", muscleGroup: "CHEST" }]);
@@ -43,8 +43,8 @@ describe("POST /api/ai-auto-plan", () => {
       data: { exercises: [{ exerciseId: "e1", sets: [{ weight: 135, reps: 8 }] }] },
     });
     expect((await POST()).status).toBe(200);
-    expect(m.rateLimit).toHaveBeenCalledWith("AI", TEST_USER_ID);
-    expect(m.refundRateLimit).not.toHaveBeenCalled();
+    expect(m.limitAi).toHaveBeenCalledWith(TEST_USER_ID);
+    expect(m.refundAi).not.toHaveBeenCalled();
   });
 
   it("plans for the user's focus, in its order", async () => {
@@ -66,7 +66,7 @@ describe("POST /api/ai-auto-plan", () => {
   });
 
   it("calls no model once the user is over the limit", async () => {
-    m.rateLimit.mockResolvedValue(NextResponse.json({ error: "Too many" }, { status: 429 }));
+    m.limitAi.mockResolvedValue(NextResponse.json({ error: "Too many" }, { status: 429 }));
     expect((await POST()).status).toBe(429);
     expect(m.generateJson).not.toHaveBeenCalled();
   });
@@ -74,6 +74,6 @@ describe("POST /api/ai-auto-plan", () => {
   it("gives the request back when the AI is unavailable", async () => {
     m.generateJson.mockResolvedValue({ ok: false, refund: true, response: NextResponse.json({}, { status: 503 }) });
     expect((await POST()).status).toBe(503);
-    expect(m.refundRateLimit).toHaveBeenCalledWith("AI", TEST_USER_ID);
+    expect(m.refundAi).toHaveBeenCalledWith(TEST_USER_ID);
   });
 });

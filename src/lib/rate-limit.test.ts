@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RATE_LIMITS } from "@/constants";
 
-const m = vi.hoisted(() => ({ queryRaw: vi.fn(), deleteMany: vi.fn(), updateMany: vi.fn() }));
+const m = vi.hoisted(() => ({ queryRaw: vi.fn(), deleteMany: vi.fn(), updateMany: vi.fn(), reportError: vi.fn() }));
+vi.mock("@/lib/report-error", () => ({ reportError: m.reportError }));
 vi.mock("@/lib/prisma", () => ({
   prisma: { $queryRaw: m.queryRaw, rateLimit: { deleteMany: m.deleteMany, updateMany: m.updateMany } },
 }));
 
-import { clientIp, rateLimit, refundRateLimit } from "./rate-limit";
+import { clientIp, limitAi, rateLimit, refundAi, refundRateLimit } from "./rate-limit";
 
 const counted = (count: number, retryAfter = 60) => m.queryRaw.mockResolvedValue([{ count, retryAfter }]);
 const keySent = () => m.queryRaw.mock.lastCall![1] as string;
@@ -69,6 +70,43 @@ describe("rateLimit", () => {
     await rateLimit("AI", "u1");
     await refundRateLimit("AI", "u1");
     expect(m.updateMany.mock.calls[0][0].where.key).toBe(keySent());
+  });
+});
+
+describe("limitAi", () => {
+  const counts = (own: number, shared: number) =>
+    m.queryRaw
+      .mockResolvedValueOnce([{ count: own, retryAfter: 60 }])
+      .mockResolvedValueOnce([{ count: shared, retryAfter: 60 }]);
+  beforeEach(() => m.queryRaw.mockReset());
+
+  it("counts toward the user's limit and the shared one", async () => {
+    counts(RATE_LIMITS.AI.max, RATE_LIMITS.AI_TOTAL.max);
+    expect(await limitAi("u1")).toBeNull();
+    expect(m.queryRaw).toHaveBeenCalledTimes(2);
+    expect(m.reportError).not.toHaveBeenCalled();
+  });
+
+  it("keeps a user over their own limit from using up the shared one", async () => {
+    counts(RATE_LIMITS.AI.max + 1, 1);
+    expect((await limitAi("u1"))!.status).toBe(429);
+    expect(m.queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses everyone over the shared limit, gives the user theirs back and alerts once", async () => {
+    counts(2, RATE_LIMITS.AI_TOTAL.max + 1);
+    const res = (await limitAi("u1"))!;
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toContain("AI has reached its limit for the day.");
+    expect(m.updateMany).toHaveBeenCalledTimes(1);
+    counts(2, RATE_LIMITS.AI_TOTAL.max + 2);
+    await limitAi("u2");
+    expect(m.reportError).toHaveBeenCalledTimes(1);
+  });
+
+  it("refunds both", async () => {
+    await refundAi("u1");
+    expect(new Set(m.updateMany.mock.calls.map(([q]) => q.where.key)).size).toBe(2);
   });
 });
 

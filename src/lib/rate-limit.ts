@@ -52,6 +52,10 @@ export async function rateLimit(name: LimitName, id: string): Promise<NextRespon
       await prisma.rateLimit.deleteMany({ where: { expiresAt: { lte: new Date() } } });
     }
     if (row.count <= max) return null;
+    // Only the first request over it, so abuse sends one alert and not thousands.
+    if (name === "AI_TOTAL" && row.count === max + 1) {
+      reportError(new Error(`All users together reached ${max} AI requests in a day`), "ai-limit");
+    }
 
     return NextResponse.json(
       { error: `${message} Try again in ${waitText(row.retryAfter)}.` },
@@ -75,6 +79,27 @@ export async function refundRateLimit(name: LimitName, id: string): Promise<void
     console.error("[rate-limit]", err);
     reportError(err, "rate-limit");
   }
+}
+
+/** The one id the limit for all users together is counted under. */
+const EVERYONE = "everyone";
+
+/**
+ * Count an AI request toward the user's own limit and the one all users share.
+ * A request the user's own limit refuses never counts toward the shared one,
+ * so one user can't use it up by retrying.
+ */
+export async function limitAi(userId: string): Promise<NextResponse | null> {
+  const own = await rateLimit("AI", userId);
+  if (own) return own;
+  const shared = await rateLimit("AI_TOTAL", EVERYONE);
+  if (shared) await refundRateLimit("AI", userId);
+  return shared;
+}
+
+/** Give back an AI request to both limits. */
+export async function refundAi(userId: string): Promise<void> {
+  await Promise.all([refundRateLimit("AI", userId), refundRateLimit("AI_TOTAL", EVERYONE)]);
 }
 
 /**

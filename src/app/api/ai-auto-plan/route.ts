@@ -3,7 +3,7 @@ import { requireAuth } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { generateJsonWithFallback, malformedReply } from "@/lib/ai-generate";
 import { sanitizeGeneratedPlan } from "@/lib/generated-workout";
-import { rateLimit, refundRateLimit } from "@/lib/rate-limit";
+import { limitAi, refundAi } from "@/lib/rate-limit";
 
 // Longer than AI_TIMEOUTS_MS.TOTAL, so a slow model can fall back to the next.
 export const maxDuration = 60;
@@ -20,7 +20,7 @@ export async function POST() {
     );
   }
 
-  const limited = await rateLimit("AI", userId);
+  const limited = await limitAi(userId);
   if (limited) return limited;
 
   const [user, sessions, exercises] = await Promise.all([
@@ -114,7 +114,7 @@ Output format (exactly this structure):
   );
 
   if (!result.ok) {
-    if (result.refund) await refundRateLimit("AI", userId);
+    if (result.refund) await refundAi(userId);
     return result.response;
   }
 

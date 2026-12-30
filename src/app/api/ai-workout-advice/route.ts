@@ -6,7 +6,7 @@ import { requireAuth } from "@/lib/auth-utils";
 import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
 import { sanitizeGeneratedPlan } from "@/lib/generated-workout";
 import { prisma } from "@/lib/prisma";
-import { rateLimit, refundRateLimit } from "@/lib/rate-limit";
+import { limitAi, refundAi } from "@/lib/rate-limit";
 import { dateOnly, parseBody } from "@/lib/request-body";
 import { ADVICE_SYSTEM_PROMPT, buildAdvicePrompt, MAX_SUGGESTIONS } from "./prompt";
 
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
   if (invalid) return invalid;
   const { date, question } = data;
 
-  const limited = await rateLimit("AI", userId);
+  const limited = await limitAi(userId);
   if (limited) return limited;
 
   const day = parseDateOnlyUTC(date);
@@ -105,7 +105,7 @@ export async function POST(req: NextRequest) {
   );
 
   if (!result.ok) {
-    if (result.refund) await refundRateLimit("AI", userId);
+    if (result.refund) await refundAi(userId);
     return result.response;
   }
 

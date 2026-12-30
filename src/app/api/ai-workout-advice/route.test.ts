@@ -8,8 +8,8 @@ const m = vi.hoisted(() => ({
   findSessions: vi.fn(),
   findExercises: vi.fn(),
   generateJson: vi.fn(),
-  rateLimit: vi.fn(),
-  refundRateLimit: vi.fn(),
+  limitAi: vi.fn(),
+  refundAi: vi.fn(),
 }));
 vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
 vi.mock("@/lib/prisma", () => ({
@@ -19,7 +19,7 @@ vi.mock("@/lib/prisma", () => ({
     exercise: { findMany: m.findExercises },
   },
 }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit: m.rateLimit, refundRateLimit: m.refundRateLimit }));
+vi.mock("@/lib/rate-limit", () => ({ limitAi: m.limitAi, refundAi: m.refundAi }));
 vi.mock("@/lib/ai-generate", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/ai-generate")>()),
   generateJsonWithFallback: m.generateJson,
@@ -59,7 +59,7 @@ const suggest = (...ids: string[]) =>
 beforeEach(() => {
   vi.stubEnv("GEMINI_API_KEY", "test-key");
   m.requireAuth.mockResolvedValue(signedIn());
-  m.rateLimit.mockResolvedValue(null);
+  m.limitAi.mockResolvedValue(null);
   m.findUser.mockResolvedValue({ focus: null });
   m.findSession.mockResolvedValue({
     exerciseLogs: [
@@ -87,11 +87,11 @@ describe("POST /api/ai-workout-advice", () => {
     { date: "2026-02-31", question: "Enough?" },
   ])("refuses bad input without using up a request: %j", async (body) => {
     expect((await ask(body)).status).toBe(400);
-    expect(m.rateLimit).not.toHaveBeenCalled();
+    expect(m.limitAi).not.toHaveBeenCalled();
   });
 
   it("calls no model once the user is over the limit", async () => {
-    m.rateLimit.mockResolvedValue(new Response(null, { status: 429 }));
+    m.limitAi.mockResolvedValue(new Response(null, { status: 429 }));
     expect((await ask()).status).toBe(429);
     expect(m.generateJson).not.toHaveBeenCalled();
   });
@@ -99,7 +99,7 @@ describe("POST /api/ai-workout-advice", () => {
   it("gives the request back when the AI is unavailable", async () => {
     m.generateJson.mockResolvedValue({ ok: false, refund: true, response: new Response(null, { status: 503 }) });
     expect((await ask()).status).toBe(503);
-    expect(m.refundRateLimit).toHaveBeenCalledWith("AI", TEST_USER_ID);
+    expect(m.refundAi).toHaveBeenCalledWith(TEST_USER_ID);
   });
 
   it("tells done sets from planned ones", async () => {

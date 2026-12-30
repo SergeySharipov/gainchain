@@ -63,6 +63,8 @@ const HOUR_SECONDS = 60 * 60;
 export const RATE_LIMITS = {
   /** Per user, across all AI features. */
   AI: { max: 20, windowSeconds: 24 * HOUR_SECONDS, message: "You've used your 20 AI requests for the day." },
+  /** Everyone together, across all AI features: what a run of fake accounts could cost. */
+  AI_TOTAL: { max: 200, windowSeconds: 24 * HOUR_SECONDS, message: "AI has reached its limit for the day." },
   /**
    * Wrong passwords for one email from one IP address. Not per email alone:
    * then anyone could lock someone else out by guessing at their account.

@@ -8,7 +8,7 @@ import { diffDateOnlyDays, parseDateOnlyUTC, requestToday, utcDateString } from 
 import { loadGoals } from "@/lib/goal-values";
 import { gymDayWhere } from "@/lib/gym-day";
 import { weekProgress, weekStartOf, weekStreak } from "@/lib/habit";
-import { rateLimit, refundRateLimit } from "@/lib/rate-limit";
+import { limitAi, refundAi } from "@/lib/rate-limit";
 import { reportError } from "@/lib/report-error";
 import { findPRs } from "@/lib/strength";
 import { weekGymDays } from "@/lib/today";
@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const limited = await rateLimit("AI", userId);
+  const limited = await limitAi(userId);
   if (limited) return limited;
 
   const today = requestToday(req);
@@ -224,7 +224,7 @@ export async function POST(req: NextRequest) {
   );
 
   if (!result.ok) {
-    if (result.refund) await refundRateLimit("AI", userId);
+    if (result.refund) await refundAi(userId);
     return result.response;
   }
 
