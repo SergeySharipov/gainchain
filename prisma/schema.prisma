@@ -116,6 +116,8 @@ model UserExerciseSetting {
   exerciseId     String
   /// The empty bar, sled or machine, in pounds. Sets store the total, this included.
   startingWeight Float    @default(0)
+  /// Shown on the exercise every day, e.g. the machine's real name or seat setting.
+  note           String?
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   exercise       Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
 
@@ -140,6 +142,7 @@ model ExerciseLog {
   sessionId  String
   exerciseId String
   order      Int
+  /// Old per-day notes, no longer shown or written: UserExerciseSetting.note replaced them.
   notes      String?
   exercise   Exercise       @relation(fields: [exerciseId], references: [id])
   session    WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)

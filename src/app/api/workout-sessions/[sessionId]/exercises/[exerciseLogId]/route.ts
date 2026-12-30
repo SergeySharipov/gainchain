@@ -4,16 +4,10 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { parseBody, recordId } from "@/lib/request-body";
 
-const editLogSchema = z
-  .object({
-    newExerciseId: recordId.optional(),
-    keepSets: z.boolean().optional(),
-    // Longer notes are cut to fit below rather than refused.
-    notes: z.string().nullable().optional(),
-  })
-  .refine((body) => body.newExerciseId !== undefined || body.notes !== undefined, {
-    message: "newExerciseId or notes is required",
-  });
+const replaceSchema = z.object({
+  newExerciseId: recordId,
+  keepSets: z.boolean().optional(),
+});
 
 // Replace exercise in a session (swap to a different exercise, keep position)
 export async function PATCH(
@@ -23,7 +17,7 @@ export async function PATCH(
   const { error, userId } = await requireAuth();
   if (error) return error;
   const { sessionId, exerciseLogId } = await params;
-  const { data: body, error: invalid } = await parseBody(req, editLogSchema);
+  const { data: body, error: invalid } = await parseBody(req, replaceSchema);
   if (invalid) return invalid;
   const { newExerciseId } = body;
 
@@ -44,17 +38,6 @@ export async function PATCH(
       { error: "Exercise not found in this session" },
       { status: 404 }
     );
-  }
-
-  // Notes-only update: save the per-day note, leave sets alone
-  if (!newExerciseId) {
-    const trimmed = body.notes?.trim().slice(0, 1000);
-    const updated = await prisma.exerciseLog.update({
-      where: { id: exerciseLogId },
-      data: { notes: trimmed ? trimmed : null },
-      include: { exercise: true, sets: true },
-    });
-    return NextResponse.json(updated);
   }
 
   if (!(await prisma.exercise.findUnique({ where: { id: newExerciseId }, select: { id: true } }))) {

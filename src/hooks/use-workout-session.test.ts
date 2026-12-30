@@ -10,7 +10,6 @@ import {
   reorderExercisesMutationOptions,
   replaceExerciseMutationOptions,
   setAttendedMutationOptions,
-  updateExerciseNotesMutationOptions,
   updateSetMutationOptions,
 } from "./use-workout-session";
 import type { ExerciseLogWithDetails, ExerciseSet, WorkoutSessionWithDetails } from "@/types";
@@ -217,33 +216,6 @@ describe("reorderExercises", () => {
 
     await expect(saving).rejects.toThrow();
     expect(logIds()).toEqual(["log1", "log2", "log3"]);
-  });
-});
-
-describe("updateExerciseNotes", () => {
-  const save = (notes: string) =>
-    mutate(queryClient, updateExerciseNotesMutationOptions(queryClient, "s1"), {
-      exerciseLogId: "log1",
-      notes,
-    });
-
-  it("shows the trimmed note before the server answers", async () => {
-    const saving = save("  felt strong  ");
-    await requestSent(requests);
-
-    expect(cached()!.exerciseLogs[0].notes).toBe("felt strong");
-    requests[0].respond(200);
-    await saving;
-  });
-
-  it("clears the note when it is only whitespace, like the route does", async () => {
-    queryClient.setQueryData(KEY, session({ exerciseLogs: [{ ...log("log1", 0), notes: "old" }] }));
-    const saving = save("   ");
-    await requestSent(requests);
-
-    expect(cached()!.exerciseLogs[0].notes).toBeNull();
-    requests[0].respond(200);
-    await saving;
   });
 });
 

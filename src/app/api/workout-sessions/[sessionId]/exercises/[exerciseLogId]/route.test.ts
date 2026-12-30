@@ -8,7 +8,6 @@ const m = vi.hoisted(() => {
     requireAuth: vi.fn(),
     sessionFindFirst: vi.fn(),
     logFindFirst: vi.fn(),
-    logUpdate: vi.fn(),
     logDelete: vi.fn(),
     exerciseFindUnique: vi.fn(),
     transaction: vi.fn(),
@@ -18,7 +17,7 @@ vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     workoutSession: { findFirst: m.sessionFindFirst },
-    exerciseLog: { findFirst: m.logFindFirst, update: m.logUpdate, delete: m.logDelete },
+    exerciseLog: { findFirst: m.logFindFirst, delete: m.logDelete },
     exercise: { findUnique: m.exerciseFindUnique },
     $transaction: m.transaction,
   },
@@ -34,14 +33,13 @@ beforeEach(() => {
   m.requireAuth.mockResolvedValue(signedIn());
   m.sessionFindFirst.mockResolvedValue({ id: "s1" });
   m.logFindFirst.mockResolvedValue({ id: "log1" });
-  m.logUpdate.mockImplementation(async ({ data }) => ({ id: "log1", ...data }));
   m.exerciseFindUnique.mockResolvedValue({ id: "e2" });
   m.transaction.mockImplementation(async (fn) => fn(m.tx));
   m.tx.exerciseLog.update.mockImplementation(async ({ data }) => ({ id: "log1", ...data }));
 });
 
 describe.each([
-  ["PATCH", () => patch({ notes: "x" })],
+  ["PATCH", () => patch({ newExerciseId: "e2" })],
   ["DELETE", () => del()],
 ])("%s ownership chain", (_name, call) => {
   it("returns the auth error and touches nothing when signed out", async () => {
@@ -55,7 +53,6 @@ describe.each([
     const res = await call();
     expect(res.status).toBe(404);
     expect(m.sessionFindFirst.mock.calls[0][0].where).toEqual({ id: "s1", userId: TEST_USER_ID });
-    expect(m.logUpdate).not.toHaveBeenCalled();
     expect(m.logDelete).not.toHaveBeenCalled();
     expect(m.transaction).not.toHaveBeenCalled();
   });
@@ -65,23 +62,16 @@ describe.each([
     const res = await call();
     expect(res.status).toBe(404);
     expect(m.logFindFirst.mock.calls[0][0].where).toEqual({ id: "log1", sessionId: "s1" });
-    expect(m.logUpdate).not.toHaveBeenCalled();
     expect(m.logDelete).not.toHaveBeenCalled();
     expect(m.transaction).not.toHaveBeenCalled();
   });
 });
 
 describe("PATCH validation", () => {
-  it("requires newExerciseId or notes", async () => {
+  it("requires newExerciseId", async () => {
     expect((await patch({})).status).toBe(400);
     expect((await PATCH(jsonRequest("not json", "PATCH"), ctx)).status).toBe(400);
     expect(m.sessionFindFirst).not.toHaveBeenCalled();
-  });
-
-  it("rejects non-string notes", async () => {
-    const res = await patch({ notes: 5 });
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toMatch(/^notes:/);
   });
 
   it("rejects a non-boolean keepSets rather than guessing", async () => {
@@ -98,31 +88,12 @@ describe("PATCH validation", () => {
   });
 });
 
-describe("PATCH notes-only update", () => {
-  it("saves trimmed notes and leaves the sets alone", async () => {
-    await patch({ notes: "  felt strong  " });
-    expect(m.logUpdate.mock.calls[0][0].data).toEqual({ notes: "felt strong" });
-    expect(m.transaction).not.toHaveBeenCalled();
-  });
-
-  it("caps notes at 1000 characters", async () => {
-    await patch({ notes: "x".repeat(1500) });
-    expect(m.logUpdate.mock.calls[0][0].data.notes).toHaveLength(1000);
-  });
-
-  it.each([[null], [""], ["   "]])("clears notes for %j", async (notes) => {
-    await patch({ notes });
-    expect(m.logUpdate.mock.calls[0][0].data).toEqual({ notes: null });
-  });
-});
-
 describe("PATCH swap exercise", () => {
   it("deletes the old sets and points the log at the new exercise, atomically", async () => {
     const res = await patch({ newExerciseId: "e2" });
     expect(await res.json()).toMatchObject({ id: "log1", exerciseId: "e2" });
     expect(m.tx.exerciseSet.deleteMany).toHaveBeenCalledWith({ where: { exerciseLogId: "log1" } });
     expect(m.tx.exerciseLog.update.mock.calls[0][0]).toMatchObject({ where: { id: "log1" }, data: { exerciseId: "e2" } });
-    expect(m.logUpdate).not.toHaveBeenCalled();
   });
 
   it("preloads the new exercise's last sets as a plan", async () => {
@@ -141,12 +112,6 @@ describe("PATCH swap exercise", () => {
     expect(await res.json()).toMatchObject({ id: "log1", exerciseId: "e2" });
     expect(m.tx.exerciseSet.deleteMany).not.toHaveBeenCalled();
     expect(m.tx.exerciseLog.update.mock.calls[0][0]).toMatchObject({ where: { id: "log1" }, data: { exerciseId: "e2" } });
-  });
-
-  it("swaps rather than only saving notes when both are sent", async () => {
-    await patch({ newExerciseId: "e2", notes: "x" });
-    expect(m.transaction).toHaveBeenCalledTimes(1);
-    expect(m.logUpdate).not.toHaveBeenCalled();
   });
 });
 

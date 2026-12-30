@@ -7,7 +7,23 @@ import { parseBody, setWeight } from "@/lib/request-body";
 
 type Ctx = { params: Promise<{ exerciseId: string }> };
 
-const settingsSchema = z.object({ startingWeight: setWeight });
+const MAX_NOTE_LENGTH = 1000;
+
+const settingsSchema = z
+  .object({
+    startingWeight: setWeight.optional(),
+    // Longer notes are cut to fit rather than refused; an empty one clears it.
+    note: z
+      .string()
+      .nullable()
+      .transform((note) => note?.trim().slice(0, MAX_NOTE_LENGTH) || null)
+      .optional(),
+  })
+  .refine((body) => body.startingWeight !== undefined || body.note !== undefined, {
+    message: "startingWeight or note is required",
+  });
+
+const shown = { startingWeight: true, note: true } as const;
 
 /** The user's own setup for an exercise; an exercise they never set up has none. */
 export async function GET(_req: Request, { params }: Ctx) {
@@ -17,12 +33,13 @@ export async function GET(_req: Request, { params }: Ctx) {
   const { exerciseId } = await params;
   const setting = await prisma.userExerciseSetting.findUnique({
     where: { userId_exerciseId: { userId, exerciseId } },
-    select: { startingWeight: true },
+    select: shown,
   });
 
-  return NextResponse.json({ startingWeight: setting?.startingWeight ?? 0 });
+  return NextResponse.json(setting ?? { startingWeight: 0, note: null });
 }
 
+/** Saves the fields sent and leaves the others as they are. */
 export async function PUT(req: Request, { params }: Ctx) {
   const { error, userId } = await requireAuth();
   if (error) return error;
@@ -38,20 +55,22 @@ export async function PUT(req: Request, { params }: Ctx) {
 
   const { data: input, error: invalid } = await parseBody(req, settingsSchema);
   if (invalid) return invalid;
-  const { startingWeight } = input;
+  const { startingWeight, note } = input;
 
-  if (startingWeight > 0 && !allowsStartingWeight(exercise.loadType)) {
+  if (startingWeight && !allowsStartingWeight(exercise.loadType)) {
     return NextResponse.json(
       { error: "startingWeight: only a bar or machine has one" },
       { status: 400 },
     );
   }
 
-  await prisma.userExerciseSetting.upsert({
+  // Prisma leaves out a field that is undefined.
+  const saved = await prisma.userExerciseSetting.upsert({
     where: { userId_exerciseId: { userId, exerciseId } },
-    create: { userId, exerciseId, startingWeight },
-    update: { startingWeight },
+    create: { userId, exerciseId, startingWeight, note },
+    update: { startingWeight, note },
+    select: shown,
   });
 
-  return NextResponse.json({ startingWeight });
+  return NextResponse.json(saved);
 }

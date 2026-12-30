@@ -511,47 +511,6 @@ export function useReplaceExercise(sessionId: string | undefined) {
   return useMutation(replaceExerciseMutationOptions(queryClient, sessionId));
 }
 
-// Save a per-day note on an exercise log
-export function updateExerciseNotesMutationOptions(
-  queryClient: QueryClient,
-  sessionId: string | undefined,
-) {
-  return mutationOptions({
-    mutationKey: SESSION_MUTATION_KEY,
-    mutationFn: ({
-      exerciseLogId,
-      notes,
-    }: {
-      exerciseLogId: string;
-      notes: string;
-    }) =>
-      apiFetch(
-        `/api/workout-sessions/${sessionId}/exercises/${exerciseLogId}`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({ notes }),
-        },
-      ),
-    meta: { errorMessage: "Couldn't save the note. Check your connection and try again." },
-    onMutate: ({ exerciseLogId, notes }) =>
-      updateCachedSession(queryClient, sessionId, (session) =>
-        updateLog(session, exerciseLogId, (log) => ({
-          ...log,
-          notes: notes.trim() || null,
-        })),
-      ),
-    onError: (_error, _variables, snapshot) => restoreSessions(queryClient, snapshot),
-    onSettled: () => {
-      refetchSessionsWhenIdle(queryClient);
-    },
-  });
-}
-
-export function useUpdateExerciseNotes(sessionId: string | undefined) {
-  const queryClient = useQueryClient();
-  return useMutation(updateExerciseNotesMutationOptions(queryClient, sessionId));
-}
-
 // Delete an exercise log from the session
 export function deleteExerciseMutationOptions(
   queryClient: QueryClient,

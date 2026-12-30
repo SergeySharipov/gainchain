@@ -23,7 +23,8 @@ export const queryKeys = {
   calendarMonth: (year: number, month: number) => [...calendar, year, month] as const,
 
   exercises: (muscleGroup?: string) => ["exercises", muscleGroup] as const,
-  exerciseSetting: (exerciseId: string) => ["exercise-setting", exerciseId] as const,
+  // Plural since notes were added: settings saved on the device before that have none.
+  exerciseSetting: (exerciseId: string) => ["exercise-settings", exerciseId] as const,
 
   goals: ["goals"] as const,
   measurements: ["measurements"] as const,

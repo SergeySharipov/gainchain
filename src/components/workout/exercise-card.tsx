@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   Trash2,
   MoreVertical,
@@ -18,7 +18,8 @@ import type { ExerciseLogWithDetails, ExerciseSet } from "@/types";
 import { YoutubeThumbnail, extractVideoId } from "./youtube-thumbnail";
 import { VideoSheet } from "./video-sheet";
 import { ExerciseStatsSheet } from "./exercise-stats-sheet";
-import { usePreviousSets, useUpdateExerciseNotes } from "@/hooks/use-workout-session";
+import { useExerciseSetting, useSaveExerciseNote } from "@/hooks/use-exercises";
+import { usePreviousSets } from "@/hooks/use-workout-session";
 import { useGoals } from "@/hooks/use-goals";
 import { exerciseGoalLine, withUnit } from "@/lib/goal-progress";
 import { useWorkout } from "@/context/workout-context";
@@ -64,21 +65,24 @@ export function ExerciseCard({
   const [videoOpen, setVideoOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const videoId = extractVideoId(exercise.thumbnailUrl);
-  const { viewDate, session } = useWorkout();
-  const updateNotes = useUpdateExerciseNotes(session?.id);
+  const { viewDate } = useWorkout();
+  const { data: setting } = useExerciseSetting(exercise.id);
+  const saveExerciseNote = useSaveExerciseNote(exercise.id);
+  const note = setting?.note ?? "";
+  const noteHintId = useId();
   const [editingNote, setEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const startNote = () => {
-    setNoteDraft(exerciseLog.notes ?? "");
+    setNoteDraft(note);
     setEditingNote(true);
     // Delay focus so the dropdown menu's focus-restore doesn't blur (and close) the field
     setTimeout(() => noteRef.current?.focus(), 100);
   };
   const saveNote = () => {
     setEditingNote(false);
-    if (noteDraft.trim() === (exerciseLog.notes ?? "").trim()) return;
-    updateNotes.mutate({ exerciseLogId: exerciseLog.id, notes: noteDraft });
+    if (noteDraft.trim() === note) return;
+    saveExerciseNote.mutate(noteDraft);
   };
   const date = viewDate ?? localDateString();
   const { data: previous } = usePreviousSets(exercise.id, date);
@@ -160,9 +164,10 @@ export function ExerciseCard({
                 <BarChart2 className="h-4 w-4 mr-2" />
                 Stats
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={startNote} className="whitespace-nowrap">
+              {/* Until the saved note is known, editing would start blank and overwrite it. */}
+              <DropdownMenuItem onClick={startNote} disabled={!setting} className="whitespace-nowrap">
                 <StickyNote className="h-4 w-4 mr-2" />
-                {exerciseLog.notes ? "Edit Note" : "Add Note"}
+                {note ? "Edit Note" : "Add Note"}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={onCompleteAllSets} className="whitespace-nowrap">
                 <CheckCheck className="h-4 w-4 mr-2" />
@@ -221,26 +226,32 @@ export function ExerciseCard({
           </div>
         )}
         {editingNote ? (
-          <textarea
-            ref={noteRef}
-            value={noteDraft}
-            onChange={(e) => setNoteDraft(e.target.value)}
-            onBlur={saveNote}
-            maxLength={1000}
-            rows={2}
-            placeholder="Note for today (e.g. seat setting, how it felt)"
-            aria-label={`${exercise.name} note`}
-            className="w-full rounded-md bg-white/[0.05] px-2 py-1.5 text-base sm:text-xs outline-none focus-visible:ring-1 focus-visible:ring-primary resize-none"
-          />
+          <div>
+            <textarea
+              ref={noteRef}
+              value={noteDraft}
+              onChange={(e) => setNoteDraft(e.target.value)}
+              onBlur={saveNote}
+              maxLength={1000}
+              rows={2}
+              placeholder="e.g. machine name, seat setting, tips"
+              aria-label={`${exercise.name} note`}
+              aria-describedby={noteHintId}
+              className="block w-full rounded-md bg-white/[0.05] px-2 py-1.5 text-base sm:text-xs outline-none focus-visible:ring-1 focus-visible:ring-primary resize-none"
+            />
+            <p id={noteHintId} className="mt-1 px-1 text-xs text-muted-foreground">
+              Shows every day you do this exercise, not just today.
+            </p>
+          </div>
         ) : (
-          exerciseLog.notes && (
+          note && (
             <button
               type="button"
               onClick={startNote}
               className="flex w-full items-start gap-1.5 px-1 text-left text-xs text-muted-foreground whitespace-pre-wrap"
             >
               <StickyNote className="h-3 w-3 mt-0.5 flex-shrink-0" />
-              <span>{exerciseLog.notes}</span>
+              <span>{note}</span>
             </button>
           )
         )}
