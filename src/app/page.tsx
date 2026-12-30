@@ -16,7 +16,7 @@ import liftChart from "@/assets/landing/lift-chart.webp";
 import today from "@/assets/landing/today.webp";
 import workout from "@/assets/landing/workout.webp";
 import year from "@/assets/landing/year.webp";
-import appIcon from "../../public/web-app-manifest-512x512.png";
+import appIcon from "@/assets/app-icon.png";
 
 // Variable in weight and width, so the section headings can get heavier down the page.
 const display = Anybody({ subsets: ["latin"], axes: ["wdth"], variable: "--font-anybody" });
@@ -87,7 +87,7 @@ export default function LandingPage() {
     <div className={display.variable}>
       <header className={cn(PAGE_WIDTH, "flex items-center justify-between py-5")}>
         <span className="flex items-center gap-1 font-display text-xl font-extrabold">
-          {/* The icon file has black padding; the negative margin lines its edge up with the text below. */}
+          {/* The icon file has padding; the negative margin lines its edge up with the text below. */}
           <Image src={appIcon} alt="" width={64} height={64} priority className="-my-2 -ml-2.5" />
           GainChain
         </span>
