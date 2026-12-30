@@ -5,6 +5,7 @@ import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { useMomentum, useStreak } from "@/hooks/use-streak";
 import { StreakLine, TargetPicker, WeekProgressBlock } from "@/components/streak/habit-card";
 import { FocusCard } from "@/components/profile/focus-card";
+import { ExportDataCard } from "@/components/profile/export-data-card";
 import { DeleteAccount } from "@/components/profile/delete-account";
 import { AboutYouCard } from "@/components/profile/about-you-card";
 import { LoadError, loadFailed } from "@/components/layout/load-error";
@@ -145,6 +146,8 @@ export default function ProfilePage() {
           </div>
         );
       })()}
+
+      <ExportDataCard />
 
       {/* Sign Out */}
       <Button

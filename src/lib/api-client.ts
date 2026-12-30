@@ -11,10 +11,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(
-  url: string,
-  options?: RequestInit
-): Promise<T> {
+async function apiRequest(url: string, options?: RequestInit): Promise<Response> {
   const res = await fetch(url, {
     ...options,
     headers: {
@@ -48,10 +45,24 @@ export async function apiFetch<T>(
     throw new ApiError(res.status, message, data);
   }
 
+  return res;
+}
+
+export async function apiFetch<T>(
+  url: string,
+  options?: RequestInit
+): Promise<T> {
+  const res = await apiRequest(url, options);
+
   // A 204 has no body to parse (e.g. deleting a goal).
   if (res.status === 204) return undefined as T;
 
   return res.json();
+}
+
+/** Like apiFetch, for a route that answers with a file. */
+export async function apiFetchBlob(url: string): Promise<Blob> {
+  return (await apiRequest(url)).blob();
 }
 
 /**

@@ -94,8 +94,8 @@ export default function PrivacyPage() {
 
       <h2>Keeping and deleting your data</h2>
       <p>
-        Your data is kept while you have an account. You can see and correct it in the app. To delete
-        it, open Profile and choose “Delete account”. That removes your account and everything logged
+        Your data is kept while you have an account. You can see and correct it in the app, and
+        download your workouts and measurements as CSV files from Profile. To delete it, open Profile and choose “Delete account”. That removes your account and everything logged
         in it from the live database right away. Copies may stay in database backups and server logs
         for a limited time before they expire.
       </p>
