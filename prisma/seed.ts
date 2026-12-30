@@ -98,7 +98,7 @@ const exercises: {
   { name: "Bent Over Row", muscleGroup: "BACK", ...yt("_xfyB49-wuY") },
   { name: "One Arm Dumbbell Row", muscleGroup: "BACK", ...yt("EhblQZefBVU") },
   { name: "Seated Cable Row", muscleGroup: "BACK", ...yt("Ma_1UuJ2yGU") },
-  { name: "Hyperextension", muscleGroup: "BACK", ...yt("US2w6-B3DDw") },
+  { name: "Hyperextension", muscleGroup: "BACK", ...yt("n5br5Kwisy8") },
   { name: "Deadlift", muscleGroup: "BACK", ...yt("gBV_lTXoG5c") },
   { name: "T-Bar Row", muscleGroup: "BACK", ...yt("600FkgKKW1c") },
   { name: "Machine Row", muscleGroup: "BACK", ...yt("XoKTLWLeQjw") },
