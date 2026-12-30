@@ -86,29 +86,18 @@ export const ANALYTICS = {
   HISTORY_MAX_LIMIT: 100,
 } as const;
 
-export const AI_MODEL_FALLBACK_CHAIN = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.1-flash-lite",
-  "gemini-2.5-flash-lite",
-] as const;
-
 /**
- * The AI coach tries a full Flash model first: better feedback, but slower
- * and only about 20 free requests a day, so the Lite chain takes over once
- * it runs out.
+ * The models every AI feature tries, in order, through OpenRouter: the second,
+ * from another maker, answers when the first can't.
  */
-export const AI_COACH_MODEL_CHAIN = ["gemini-3.8-flash", ...AI_MODEL_FALLBACK_CHAIN] as const;
+export const AI_MODELS = ["deepseek/deepseek-v4.1-flash-1214", "mistralai/mistral-5-flash"] as const;
 
-/** The model AI feedback tries before Gemini, through OpenRouter. */
 export const OPENROUTER = {
   URL: "https://openrouter.ai/api/v1/chat/completions",
-  MODEL: "deepseek/deepseek-v4.1-flash-1214",
-  /** Room for its thinking on top of the answer. */
-  MAX_TOKENS: 5000,
+  /** Room for a model's thinking on top of the answer; without it the answer is cut off. */
+  THINKING_TOKENS: 4000,
   /** Dollars per million tokens; the same model costs far more at some providers. */
   MAX_PRICE: { prompt: 0.3, completion: 1.2 },
-  /** Leaves Gemini about half of AI_TIMEOUTS_MS.TOTAL when this one hangs. */
-  TIMEOUT_MS: 25_000,
 } as const;
 
 /**
@@ -119,17 +108,8 @@ export const OPENROUTER = {
  */
 export const AI_TIMEOUTS_MS = {
   TOTAL: 50_000,
-  MODEL: 20_000,
-  THINKING_MODEL: 30_000,
+  /** Leaves the backup model a little over half the total. */
+  MODEL: 24_000,
   /** With less than this left, another model has no real chance to answer. */
   MIN_ATTEMPT: 3_000,
 } as const;
-
-/**
- * Models that think before answering. Thinking counts toward the output
- * limit, so they get this many tokens on top of the answer's, at a low
- * thinking level; without it the answer is cut off.
- */
-export const AI_THINKING_MODELS: Record<string, { extraTokens: number }> = {
-  "gemini-3.8-flash": { extraTokens: 3072 },
-};

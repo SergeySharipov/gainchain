@@ -62,16 +62,12 @@ export default function PrivacyPage() {
           workouts and measurements are not added, and it is told not to keep your IP address.
         </li>
         <li>
-          <strong>OpenRouter</strong> runs AI feedback. It passes your workout history, goals,
-          measurements and training focus to a company that hosts the DeepSeek AI model. Only hosts that
-          say they don&apos;t store it or train on it are used. Your name and email are not added.
-        </li>
-        <li>
-          <strong>Google Gemini</strong> runs the other AI features, and AI feedback when OpenRouter
-          isn&apos;t available. When you use one, it receives what that feature needs: your workout history, and depending on the feature your goals, measurements,
-          training focus or the text you type. Your name and email are not added. Google handles this
-          under its own terms, which may let it use the content to improve its products, so don&apos;t
-          type anything private into an AI prompt or your training focus.
+          <strong>OpenRouter</strong> runs the AI features. When you use one, it receives what that
+          feature needs: your workout history, and depending on the feature your goals, measurements,
+          training focus or the text you type. It passes this to a company that hosts the AI model,
+          made by DeepSeek or Mistral. Only hosts that say they don&apos;t store it or train on it are
+          used. Your name and email are not added, but it&apos;s still best not to type anything private
+          into an AI prompt or your training focus.
         </li>
         <li>
           <strong>Google sign-in</strong> is involved if you choose it.

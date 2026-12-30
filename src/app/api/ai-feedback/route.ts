@@ -3,8 +3,6 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { generateTextWithFallback } from "@/lib/ai-generate";
-import { generateWithOpenRouter } from "@/lib/openrouter";
-import { AI_COACH_MODEL_CHAIN, AI_MODEL_FALLBACK_CHAIN, AI_TIMEOUTS_MS } from "@/constants";
 import { diffDateOnlyDays, parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
 import { loadGoals } from "@/lib/goal-values";
 import { gymDayWhere } from "@/lib/gym-day";
@@ -16,7 +14,7 @@ import { weekGymDays } from "@/lib/today";
 import { findGoalForWeek } from "@/lib/weekly-goal";
 import { buildFeedbackPrompt, feedbackSystemPrompt, REACHED_RECENT_DAYS, type FeedbackInput } from "./prompt";
 
-// A Flash model with thinking can take half a minute; leave it room.
+// Longer than AI_TIMEOUTS_MS.TOTAL, so a slow model can fall back to the next.
 export const maxDuration = 60;
 
 // Sessions fed to the progression and volume summaries; the newest few are also
@@ -76,30 +74,15 @@ export async function GET() {
   }
 }
 
-/** DeepSeek through OpenRouter when it is set up, else or failing that Gemini. */
-async function generateFeedback(geminiKey: string, prompt: string, system: string) {
-  const openRouterKey = process.env.OPENROUTER_API_KEY;
-  const started = Date.now();
-  if (openRouterKey) {
-    const text = await generateWithOpenRouter(openRouterKey, prompt, system);
-    if (text) return { ok: true as const, data: text };
-  }
-  const timeLeft = AI_TIMEOUTS_MS.TOTAL - (Date.now() - started);
-  // The full Flash model can use up its whole turn; try it only if a Lite model still fits after it.
-  const models =
-    timeLeft >= AI_TIMEOUTS_MS.THINKING_MODEL + 10_000 ? AI_COACH_MODEL_CHAIN : AI_MODEL_FALLBACK_CHAIN;
-  return generateTextWithFallback(geminiKey, prompt, MAX_OUTPUT_TOKENS, system, models, timeLeft);
-}
-
 // POST — generate new feedback and save it
 export async function POST(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
-      { error: "AI feedback is not configured (missing GEMINI_API_KEY)." },
+      { error: "AI feedback is not configured (missing OPENROUTER_API_KEY)." },
       { status: 503 },
     );
   }
@@ -231,7 +214,12 @@ export async function POST(req: NextRequest) {
     focus,
   };
 
-  const result = await generateFeedback(apiKey, buildFeedbackPrompt(input), feedbackSystemPrompt(input));
+  const result = await generateTextWithFallback(
+    apiKey,
+    buildFeedbackPrompt(input),
+    MAX_OUTPUT_TOKENS,
+    feedbackSystemPrompt(input),
+  );
 
   if (!result.ok) {
     if (result.refund) await refundAi(userId);

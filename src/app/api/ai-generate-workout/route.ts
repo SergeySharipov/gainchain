@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
       { error: "AI generation is not configured" },

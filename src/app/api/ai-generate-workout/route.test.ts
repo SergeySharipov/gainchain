@@ -16,7 +16,7 @@ import { POST } from "./route";
 const post = (body: unknown = { prompt: "chest day" }) => POST(jsonRequest(body));
 
 beforeEach(() => {
-  vi.stubEnv("GEMINI_API_KEY", "test-key");
+  vi.stubEnv("OPENROUTER_API_KEY", "test-key");
   vi.spyOn(console, "error").mockImplementation(() => {});
   m.requireAuth.mockResolvedValue(signedIn());
   m.limitAi.mockResolvedValue(null);

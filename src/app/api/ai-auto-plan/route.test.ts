@@ -28,7 +28,7 @@ vi.mock("@/lib/ai-generate", async (importOriginal) => ({
 import { POST } from "./route";
 
 beforeEach(() => {
-  vi.stubEnv("GEMINI_API_KEY", "test-key");
+  vi.stubEnv("OPENROUTER_API_KEY", "test-key");
   m.requireAuth.mockResolvedValue(signedIn());
   m.limitAi.mockResolvedValue(null);
   m.findUser.mockResolvedValue({ focus: null });

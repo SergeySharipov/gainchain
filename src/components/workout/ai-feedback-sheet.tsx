@@ -183,7 +183,7 @@ export function AiFeedbackSheet({ open, onOpenChange }: Props) {
               ) : error === "all_models_unavailable" ? (
                 <>
                   <p className="text-sm text-muted-foreground">All AI models are currently overloaded.</p>
-                  <p className="text-xs text-muted-foreground">Google&apos;s servers are under high demand — try again in a minute.</p>
+                  <p className="text-xs text-muted-foreground">They are under high demand. Try again in a minute.</p>
                   <Button variant="outline" size="sm" onClick={generate} className="gap-1.5">
                     <RefreshCw className="h-3.5 w-3.5" />
                     Try again

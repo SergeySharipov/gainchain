@@ -32,7 +32,7 @@ A gym log that helps you show up, lift a bit more and reach your goals.
 
 ## Tech stack
 
-Next.js 16, React 19, TypeScript, PostgreSQL, Prisma 7, Auth.js, TanStack Query, Tailwind CSS 4, Gemini API, OpenRouter, Vitest.
+Next.js 16, React 19, TypeScript, PostgreSQL, Prisma 7, Auth.js, TanStack Query, Tailwind CSS 4, OpenRouter, Vitest.
 
 ## Run it locally
 

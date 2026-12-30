@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { AI_COACH_MODEL_CHAIN, VALIDATION } from "@/constants";
+import { VALIDATION } from "@/constants";
 import { generateJsonWithFallback, malformedReply } from "@/lib/ai-generate";
 import { requireAuth } from "@/lib/auth-utils";
 import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
   const { error, userId } = await requireAuth();
   if (error) return error;
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
     return NextResponse.json({ error: "AI advice is not configured" }, { status: 503 });
   }
@@ -101,7 +101,6 @@ export async function POST(req: NextRequest) {
     }),
     1024,
     ADVICE_SYSTEM_PROMPT,
-    AI_COACH_MODEL_CHAIN,
   );
 
   if (!result.ok) {

@@ -1,162 +1,128 @@
-import {
-  GoogleGenerativeAI,
-  type GenerationConfig,
-} from "@google/generative-ai";
 import { NextResponse } from "next/server";
-import { AI_MODEL_FALLBACK_CHAIN, AI_THINKING_MODELS, AI_TIMEOUTS_MS } from "@/constants";
+import { AI_MODELS, AI_TIMEOUTS_MS, OPENROUTER } from "@/constants";
 import { reportError } from "@/lib/report-error";
-
-type GeminiError = {
-  status?: number;
-  errorDetails?: { "@type": string; retryDelay?: string; reason?: string }[];
-};
 
 type Ok<T> = { ok: true; data: T };
 /** `refund`: no model answered, so the request shouldn't count toward the user's limit. */
 type Err = { ok: false; response: NextResponse; refund: boolean };
 type Result<T> = Ok<T> | Err;
 
-function err(response: NextResponse, refund: boolean): Err {
-  return { ok: false, response, refund };
+type ChatReply = {
+  choices?: { message?: { content?: string | null }; finish_reason?: string }[];
+  error?: { message?: string };
+};
+
+const FAILED_TO_GENERATE = "Failed to generate. Please try again.";
+const DEFAULT_RETRY_SECONDS = 60;
+
+function err(error: Record<string, unknown>, status: number, refund: boolean): Err {
+  return { ok: false, response: NextResponse.json(error, { status }), refund };
 }
 
-function quotaResponse(geminiErr: GeminiError): NextResponse {
-  const retryDetail = geminiErr.errorDetails?.find((d) =>
-    d["@type"]?.includes("RetryInfo"),
-  );
-  const retrySeconds = parseInt(retryDetail?.retryDelay ?? "60") || 60;
-  return NextResponse.json(
-    { error: "quota_exceeded", retrySeconds },
-    { status: 429 },
-  );
+/** One request to one model through OpenRouter. */
+function ask(
+  apiKey: string,
+  model: string,
+  { prompt, system, maxOutputTokens, json }: AiRequest,
+  timeoutMs: number,
+): Promise<Response> {
+  return fetch(OPENROUTER.URL, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(timeoutMs),
+    body: JSON.stringify({
+      model,
+      max_tokens: maxOutputTokens + OPENROUTER.THINKING_TOKENS,
+      reasoning: { effort: "low" },
+      // Only providers that neither store nor train on what they are sent: the
+      // prompt holds the user's own data.
+      provider: { data_collection: "deny", zdr: true, max_price: OPENROUTER.MAX_PRICE },
+      ...(json ? { response_format: { type: "json_object" } } : {}),
+      messages: [
+        ...(system ? [{ role: "system", content: system }] : []),
+        { role: "user", content: prompt },
+      ],
+    }),
+  });
 }
+
+type AiRequest = { prompt: string; system?: string; maxOutputTokens: number; json: boolean };
 
 /**
- * A thinking model's settings: room for its thinking on top of the answer's
- * limit, at a low level. The SDK has no type for `thinkingConfig` but sends it as given.
- */
-function configFor(modelId: string, generationConfig: GenerationConfig): GenerationConfig {
-  const thinking = AI_THINKING_MODELS[modelId];
-  if (!thinking) return generationConfig;
-  return {
-    ...generationConfig,
-    maxOutputTokens: (generationConfig.maxOutputTokens ?? 0) + thinking.extraTokens,
-    thinkingConfig: { thinkingLevel: "low" },
-  } as GenerationConfig;
-}
-
-/**
- * Runs `prompt` against each model in `models`, returning the first success.
- * Any failure is treated as "try the next model": 503 (unavailable), 404/400
- * (retired or invalid model id), transient 500s, no answer in time, and 429
- * too, since each model has its own quota. Only when every model is out of quota does the client get
- * the 429 with a retry hint. `system`, when given, goes as the system
- * instruction rather than in the prompt.
+ * Asks each of AI_MODELS in turn, returning the first usable answer. An
+ * overloaded, slow or out-of-quota model, and a reply that is empty, cut off
+ * or not what `parse` takes, all mean "try the next one". A refused key or no
+ * credit left fails the same on every model, so that stops at once. Only when
+ * every model is rate-limited does the client get the 429 with a retry hint.
  */
 async function runWithFallback<T>(
   apiKey: string,
-  prompt: string,
-  generationConfig: GenerationConfig,
-  parse: (raw: string) => Result<T>,
-  system?: string,
-  models: readonly string[] = AI_MODEL_FALLBACK_CHAIN,
-  timeLimitMs: number = AI_TIMEOUTS_MS.TOTAL,
+  request: AiRequest,
+  parse: (text: string) => T,
 ): Promise<Result<T>> {
-  const genAI = new GoogleGenerativeAI(apiKey);
   let lastErr: unknown;
+  let retrySeconds: number | null = null;
   let allQuota = true;
-  // A model that replies has done the work, even if the reply is blocked or
-  // unusable. Refunding those would let a prompt built to fail run for free.
+  // A model that replies has done the work, even if the reply is unusable.
+  // Refunding those would let a prompt built to fail run for free.
   let answered = false;
-  const deadline = Date.now() + timeLimitMs;
+  const deadline = Date.now() + AI_TIMEOUTS_MS.TOTAL;
 
-  for (const modelId of models) {
+  for (const model of AI_MODELS) {
     const timeLeft = deadline - Date.now();
     if (timeLeft < AI_TIMEOUTS_MS.MIN_ATTEMPT) break;
-    const modelLimit = AI_THINKING_MODELS[modelId]
-      ? AI_TIMEOUTS_MS.THINKING_MODEL
-      : AI_TIMEOUTS_MS.MODEL;
     try {
-      const model = genAI.getGenerativeModel({ model: modelId });
-      const result = await model.generateContent(
-        {
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: configFor(modelId, generationConfig),
-          ...(system ? { systemInstruction: system } : {}),
-        },
-        { timeout: Math.min(modelLimit, timeLeft) },
-      );
-      answered = true;
-      return parse(result.response.text());
-    } catch (e: unknown) {
-      const geminiErr = e as GeminiError;
-      if (geminiErr?.status === 429) {
-        console.warn(`[ai] ${modelId} is out of quota, trying next model`);
-        lastErr = e;
+      const res = await ask(apiKey, model, request, Math.min(AI_TIMEOUTS_MS.MODEL, timeLeft));
+      if (res.status === 429) {
+        console.warn(`[ai] ${model} is rate-limited, trying next model`);
+        lastErr = new Error(`${model} is rate-limited`);
+        retrySeconds ??= parseInt(res.headers.get("Retry-After") ?? "") || null;
         continue;
       }
       allQuota = false;
-      // A bad/missing key fails identically on every model: stop and say so
-      // instead of reporting it as "overloaded".
-      const keyInvalid = geminiErr?.errorDetails?.some(
-        (d) => d.reason === "API_KEY_INVALID",
-      );
-      if (
-        keyInvalid ||
-        geminiErr?.status === 401 ||
-        geminiErr?.status === 403
-      ) {
-        console.error("[ai] API key rejected:", e);
-        reportError(e, "ai");
-        return err(
-          NextResponse.json(
-            { error: "AI is not set up correctly: the Gemini API key was rejected. Check GEMINI_API_KEY." },
-            { status: 503 },
-          ),
-          !answered,
-        );
+      const reply = (await res.json()) as ChatReply;
+      if (res.status === 401 || res.status === 402 || res.status === 403) {
+        const reason = new Error(`OpenRouter refused the request: ${res.status} ${reply.error?.message ?? ""}`);
+        console.error("[ai]", reason.message);
+        reportError(reason, "ai");
+        return err({ error: "AI is unavailable right now. Please try again later." }, 503, !answered);
       }
-      console.warn(
-        `[ai] ${modelId} failed (${geminiErr?.status ?? (e instanceof Error ? e.message : "?")}), trying next model`,
-      );
-      lastErr = e;
+      const choice = reply.choices?.[0];
+      if (!res.ok || !choice) throw new Error(`${res.status} ${reply.error?.message ?? "no answer"}`);
+
+      const text = choice.message?.content?.trim();
+      // Nothing written and an error at the end: the provider broke off, the user got no answer.
+      if (text || choice.finish_reason !== "error") answered = true;
+      // Never the reply itself in an error: it is written from the user's own data.
+      if (!text || choice.finish_reason !== "stop") {
+        throw new Error(`unusable reply (${choice.finish_reason ?? "no finish reason"})`);
+      }
+      return { ok: true, data: parse(text) };
+    } catch (e: unknown) {
+      allQuota = false;
+      const reason = e instanceof SyntaxError ? "reply is not valid JSON" : e instanceof Error ? e.message : "?";
+      console.warn(`[ai] ${model} failed (${reason}), trying next model`);
+      lastErr = new Error(`${model}: ${reason}`);
     }
   }
 
-  if (allQuota) return err(quotaResponse(lastErr as GeminiError), true);
-  console.error("[ai] all models unavailable:", lastErr);
+  if (allQuota) {
+    return err({ error: "quota_exceeded", retrySeconds: retrySeconds ?? DEFAULT_RETRY_SECONDS }, 429, true);
+  }
+  console.error("[ai] all models failed:", lastErr);
   reportError(lastErr, "ai");
-  return err(
-    NextResponse.json({ error: "all_models_unavailable" }, { status: 503 }),
-    !answered,
-  );
+  return err({ error: "all_models_unavailable" }, 503, !answered);
 }
 
-/**
- * Generate text with model fallback + quota handling. Returns raw text.
- * `models` is the chain to try, the Lite models by default; `timeLimitMs` is
- * for a caller that has already spent part of the time.
- */
+/** Generate text; `system`, when given, holds the instructions and `prompt` the facts. */
 export function generateTextWithFallback(
   apiKey: string,
   prompt: string,
   maxOutputTokens = 1024,
   system?: string,
-  models?: readonly string[],
-  timeLimitMs?: number,
 ): Promise<Result<string>> {
-  return runWithFallback(
-    apiKey,
-    prompt,
-    { maxOutputTokens },
-    (raw) => ({ ok: true, data: raw }),
-    system,
-    models,
-    timeLimitMs,
-  );
+  return runWithFallback(apiKey, { prompt, system, maxOutputTokens, json: false }, (text) => text);
 }
-
-const FAILED_TO_GENERATE = "Failed to generate. Please try again.";
 
 /** The response for a reply that parsed as JSON but isn't shaped as asked. */
 export function malformedReply(reply: unknown): NextResponse {
@@ -166,34 +132,15 @@ export function malformedReply(reply: unknown): NextResponse {
   return NextResponse.json({ error: FAILED_TO_GENERATE }, { status: 500 });
 }
 
-/** Generate and parse a JSON response with model fallback; `system` and `models` as for text. */
+/** Generate and parse a JSON response; `system` as for text. */
 export function generateJsonWithFallback<T>(
   apiKey: string,
   prompt: string,
-  maxOutputTokens = 8192,
+  maxOutputTokens = 4096,
   system?: string,
-  models?: readonly string[],
 ): Promise<Result<T>> {
-  return runWithFallback<T>(
-    apiKey,
-    prompt,
-    { maxOutputTokens, responseMimeType: "application/json" },
-    (raw) => {
-      try {
-        return { ok: true, data: JSON.parse(raw) as T };
-      } catch (e) {
-        console.error("[ai] JSON parse error:", e, raw.slice(0, 200));
-        reportError(new Error("AI reply is not valid JSON"), "ai");
-        return err(
-          NextResponse.json(
-            { error: FAILED_TO_GENERATE },
-            { status: 500 },
-          ),
-          false,
-        );
-      }
-    },
-    system,
-    models,
+  return runWithFallback<T>(apiKey, { prompt, system, maxOutputTokens, json: true }, (text) =>
+    // Some models wrap JSON in a code fence however they are asked.
+    JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, "")) as T,
   );
 }
