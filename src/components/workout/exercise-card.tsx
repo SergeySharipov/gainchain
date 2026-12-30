@@ -155,30 +155,30 @@ export function ExerciseCard({
             >
               <MoreVertical className="h-4 w-4" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setStatsOpen(true)}>
+            <DropdownMenuContent align="end" className="w-auto">
+              <DropdownMenuItem onClick={() => setStatsOpen(true)} className="min-h-11 whitespace-nowrap">
                 <BarChart2 className="h-4 w-4 mr-2" />
                 Stats
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={startNote}>
+              <DropdownMenuItem onClick={startNote} className="min-h-11 whitespace-nowrap">
                 <StickyNote className="h-4 w-4 mr-2" />
                 {exerciseLog.notes ? "Edit Note" : "Add Note"}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={onCompleteAllSets}>
+              <DropdownMenuItem onClick={onCompleteAllSets} className="min-h-11 whitespace-nowrap">
                 <CheckCheck className="h-4 w-4 mr-2" />
                 Complete All Sets
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onReplace(true)}>
+              <DropdownMenuItem onClick={() => onReplace(true)} className="min-h-11 whitespace-nowrap">
                 <ArrowLeftRight className="h-4 w-4 mr-2" />
                 Replace, keep sets
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onReplace(false)}>
+              <DropdownMenuItem onClick={() => onReplace(false)} className="min-h-11 whitespace-nowrap">
                 <ArrowLeftRight className="h-4 w-4 mr-2" />
                 Replace
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={onDelete}
-                className="text-destructive focus:text-destructive focus:bg-destructive/10"
+                className="min-h-11 whitespace-nowrap text-destructive focus:text-destructive focus:bg-destructive/10"
               >
                 <Trash2 className="h-4 w-4 mr-2" />
                 Remove
