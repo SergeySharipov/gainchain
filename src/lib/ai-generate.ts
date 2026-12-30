@@ -60,6 +60,7 @@ async function runWithFallback<T>(
   parse: (raw: string) => Result<T>,
   system?: string,
   models: readonly string[] = AI_MODEL_FALLBACK_CHAIN,
+  timeLimitMs: number = AI_TIMEOUTS_MS.TOTAL,
 ): Promise<Result<T>> {
   const genAI = new GoogleGenerativeAI(apiKey);
   let lastErr: unknown;
@@ -67,7 +68,7 @@ async function runWithFallback<T>(
   // A model that replies has done the work, even if the reply is blocked or
   // unusable. Refunding those would let a prompt built to fail run for free.
   let answered = false;
-  const deadline = Date.now() + AI_TIMEOUTS_MS.TOTAL;
+  const deadline = Date.now() + timeLimitMs;
 
   for (const modelId of models) {
     const timeLeft = deadline - Date.now();
@@ -133,7 +134,8 @@ async function runWithFallback<T>(
 
 /**
  * Generate text with model fallback + quota handling. Returns raw text.
- * `models` is the chain to try, the Lite models by default.
+ * `models` is the chain to try, the Lite models by default; `timeLimitMs` is
+ * for a caller that has already spent part of the time.
  */
 export function generateTextWithFallback(
   apiKey: string,
@@ -141,6 +143,7 @@ export function generateTextWithFallback(
   maxOutputTokens = 1024,
   system?: string,
   models?: readonly string[],
+  timeLimitMs?: number,
 ): Promise<Result<string>> {
   return runWithFallback(
     apiKey,
@@ -149,6 +152,7 @@ export function generateTextWithFallback(
     (raw) => ({ ok: true, data: raw }),
     system,
     models,
+    timeLimitMs,
   );
 }
 

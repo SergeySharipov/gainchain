@@ -99,6 +99,18 @@ export const AI_MODEL_FALLBACK_CHAIN = [
  */
 export const AI_COACH_MODEL_CHAIN = ["gemini-3.8-flash", ...AI_MODEL_FALLBACK_CHAIN] as const;
 
+/** The model AI feedback tries before Gemini, through OpenRouter. */
+export const OPENROUTER = {
+  URL: "https://openrouter.ai/api/v1/chat/completions",
+  MODEL: "deepseek/deepseek-v4.1-flash-1214",
+  /** Room for its thinking on top of the answer. */
+  MAX_TOKENS: 5000,
+  /** Dollars per million tokens; the same model costs far more at some providers. */
+  MAX_PRICE: { prompt: 0.3, completion: 1.2 },
+  /** Leaves Gemini about half of AI_TIMEOUTS_MS.TOTAL when this one hangs. */
+  TIMEOUT_MS: 25_000,
+} as const;
+
 /**
  * How long to wait for an AI answer. A model that hangs would otherwise hold
  * the request until the platform ends it (`maxDuration`, 60 s on the AI

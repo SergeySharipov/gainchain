@@ -11,7 +11,7 @@ export default function PrivacyPage() {
   return (
     <>
       <h1>Privacy Policy</h1>
-      <p>Last updated: December 21, 2026</p>
+      <p>Last updated: December 30, 2026</p>
       <p>
         GainChain is made and run by Serhii Sharipov in Toronto, Canada (“I”, “me”), who is
         responsible for the personal information it holds. I don&apos;t sell your information, and
@@ -62,8 +62,13 @@ export default function PrivacyPage() {
           workouts and measurements are not added, and it is told not to keep your IP address.
         </li>
         <li>
-          <strong>Google Gemini</strong> runs the AI features. When you use one, it receives what that
-          feature needs: your workout history, and depending on the feature your goals, measurements,
+          <strong>OpenRouter</strong> runs AI feedback. It passes your workout history, goals,
+          measurements and training focus to a company that hosts the DeepSeek AI model. Only hosts that
+          say they don&apos;t store it or train on it are used. Your name and email are not added.
+        </li>
+        <li>
+          <strong>Google Gemini</strong> runs the other AI features, and AI feedback when OpenRouter
+          isn&apos;t available. When you use one, it receives what that feature needs: your workout history, and depending on the feature your goals, measurements,
           training focus or the text you type. Your name and email are not added. Google handles this
           under its own terms, which may let it use the content to improve its products, so don&apos;t
           type anything private into an AI prompt or your training focus.

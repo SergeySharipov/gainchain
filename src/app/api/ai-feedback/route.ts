@@ -3,7 +3,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { generateTextWithFallback } from "@/lib/ai-generate";
-import { AI_COACH_MODEL_CHAIN } from "@/constants";
+import { generateWithOpenRouter } from "@/lib/openrouter";
+import { AI_COACH_MODEL_CHAIN, AI_MODEL_FALLBACK_CHAIN, AI_TIMEOUTS_MS } from "@/constants";
 import { diffDateOnlyDays, parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
 import { loadGoals } from "@/lib/goal-values";
 import { gymDayWhere } from "@/lib/gym-day";
@@ -73,6 +74,21 @@ export async function GET() {
       { status: 500 },
     );
   }
+}
+
+/** DeepSeek through OpenRouter when it is set up, else or failing that Gemini. */
+async function generateFeedback(geminiKey: string, prompt: string, system: string) {
+  const openRouterKey = process.env.OPENROUTER_API_KEY;
+  const started = Date.now();
+  if (openRouterKey) {
+    const text = await generateWithOpenRouter(openRouterKey, prompt, system);
+    if (text) return { ok: true as const, data: text };
+  }
+  const timeLeft = AI_TIMEOUTS_MS.TOTAL - (Date.now() - started);
+  // The full Flash model can use up its whole turn; try it only if a Lite model still fits after it.
+  const models =
+    timeLeft >= AI_TIMEOUTS_MS.THINKING_MODEL + 10_000 ? AI_COACH_MODEL_CHAIN : AI_MODEL_FALLBACK_CHAIN;
+  return generateTextWithFallback(geminiKey, prompt, MAX_OUTPUT_TOKENS, system, models, timeLeft);
 }
 
 // POST — generate new feedback and save it
@@ -215,13 +231,7 @@ export async function POST(req: NextRequest) {
     focus,
   };
 
-  const result = await generateTextWithFallback(
-    apiKey,
-    buildFeedbackPrompt(input),
-    MAX_OUTPUT_TOKENS,
-    feedbackSystemPrompt(input),
-    AI_COACH_MODEL_CHAIN,
-  );
+  const result = await generateFeedback(apiKey, buildFeedbackPrompt(input), feedbackSystemPrompt(input));
 
   if (!result.ok) {
     if (result.refund) await refundAi(userId);

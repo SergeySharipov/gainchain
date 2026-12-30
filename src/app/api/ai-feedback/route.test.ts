@@ -4,6 +4,7 @@ import { day, fromLocalDate, getRequest, signedIn, signedOut, TEST_USER_ID } fro
 const m = vi.hoisted(() => ({
   requireAuth: vi.fn(),
   generate: vi.fn(),
+  openRouter: vi.fn(),
   findUser: vi.fn(),
   findFirstSession: vi.fn(),
   findManySessions: vi.fn(),
@@ -18,6 +19,7 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/rate-limit", () => ({ limitAi: m.limitAi, refundAi: m.refundAi }));
 vi.mock("@/lib/auth-utils", () => ({ requireAuth: m.requireAuth }));
+vi.mock("@/lib/openrouter", () => ({ generateWithOpenRouter: m.openRouter }));
 vi.mock("@/lib/ai-generate", () => ({ generateTextWithFallback: m.generate }));
 vi.mock("@/lib/goal-values", () => ({ loadGoals: m.loadGoals }));
 vi.mock("@/lib/weekly-goal", () => ({ findGoalForWeek: m.findGoalForWeek }));
@@ -37,6 +39,7 @@ import { POST } from "./route";
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 11, 10, 9) });
   vi.stubEnv("GEMINI_API_KEY", "test-key");
+  vi.stubEnv("OPENROUTER_API_KEY", "");
   m.requireAuth.mockResolvedValue(signedIn());
   m.limitAi.mockResolvedValue(null);
   m.findUser.mockResolvedValue({ focus: null });
@@ -73,6 +76,25 @@ describe("POST /api/ai-feedback", () => {
     m.generate.mockResolvedValue({ ok: false, refund: true, response: new Response(null, { status: 503 }) });
     expect((await POST(getRequest())).status).toBe(503);
     expect(m.refundAi).toHaveBeenCalledWith(TEST_USER_ID);
+  });
+
+  it("uses OpenRouter's answer when it is set up, without calling Gemini", async () => {
+    vi.stubEnv("OPENROUTER_API_KEY", "or-key");
+    m.openRouter.mockResolvedValue("from deepseek");
+    expect(await (await POST(getRequest())).json()).toMatchObject({ message: "from deepseek" });
+    expect(m.generate).not.toHaveBeenCalled();
+  });
+
+  it("turns to Gemini with the time that is left when OpenRouter fails", async () => {
+    vi.stubEnv("OPENROUTER_API_KEY", "or-key");
+    m.openRouter.mockImplementation(async () => {
+      vi.setSystemTime(Date.now() + 25_000);
+      return null;
+    });
+    expect(await (await POST(getRequest())).json()).toMatchObject({ message: "feedback" });
+    const [, , , , models, timeLeft] = m.generate.mock.calls[0];
+    expect(models[0]).toBe("gemini-3.5-flash-lite");
+    expect(timeLeft).toBe(25_000);
   });
 
   it("builds history only from past sessions with a completed set", async () => {
