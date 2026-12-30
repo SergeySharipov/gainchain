@@ -167,8 +167,6 @@ function WorkoutPageContent() {
       {/* An empty today shows the habit card, which says the same with more. */}
       {!(isToday && isEmptyDay) && <WeekLine />}
 
-      <MuscleCoverage logs={logs} date={date} isToday={isToday} onPickPart={openPicker} />
-
       {showMuscleTabs && (
         <MuscleGroupTabs
           active={activeFilter}
@@ -217,6 +215,8 @@ function WorkoutPageContent() {
           {pendingExerciseIds.map((exerciseId, index) => (
             <PendingExerciseCard key={`${exerciseId}-${index}`} exerciseId={exerciseId} />
           ))}
+
+          <MuscleCoverage logs={logs} date={date} isToday={isToday} onPickPart={openPicker} />
 
           {logs.some((log) => log.sets.some((s) => s.completed)) && (
             <Button
