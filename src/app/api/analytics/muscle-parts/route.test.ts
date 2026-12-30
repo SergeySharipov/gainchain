@@ -22,7 +22,7 @@ import { GET as getHistory } from "./[part]/route";
 import { GET } from "./route";
 
 const URL = "http://localhost/api/analytics/muscle-parts";
-const get = (query = "") => GET(fromLocalDate(getRequest(`${URL}${query}`), "2026-12-30"));
+const get = () => GET(fromLocalDate(getRequest(URL), "2026-12-30"));
 const history = (part: string) =>
   getHistory(fromLocalDate(getRequest(`${URL}/${part}`), "2026-12-30"), params({ part }));
 const log = (name: string, muscleGroup: string, date: string) => ({
@@ -64,16 +64,6 @@ describe("GET /api/analytics/muscle-parts", () => {
       session: { userId: TEST_USER_ID, date: { lte: day("2026-12-30") } },
       sets: { some: { completed: true } },
     });
-  });
-
-  it("leaves out the day in `before` and later", async () => {
-    await get("?before=2026-12-15");
-    expect(m.findLogs.mock.calls[0][0].where.session.date).toEqual({ lt: day("2026-12-15") });
-  });
-
-  it("rejects a day that doesn't exist", async () => {
-    expect((await get("?before=2026-02-31")).status).toBe(400);
-    expect(m.findLogs).not.toHaveBeenCalled();
   });
 });
 

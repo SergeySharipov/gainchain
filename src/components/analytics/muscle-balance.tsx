@@ -8,7 +8,6 @@ import { diffDateOnlyDays, localDateString } from "@/lib/date";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
 import {
   MUSCLE_PART_CONFIG,
-  PART_OVERDUE_DAYS,
   partsOfGroup,
   type MusclePart,
 } from "@/lib/muscle-parts";
@@ -18,10 +17,11 @@ import type { MuscleGroup } from "@/types";
 // Main groups that always get a row, so skipping one stands out.
 const CORE_MUSCLE_GROUPS: MuscleGroup[] = ["CHEST", "BACK", "LEGS", "SHOULDERS", "BICEPS", "TRICEPS"];
 
+/** null when it has been long enough to be a gap. */
 function recencyClass(days: number) {
   if (days <= 4) return "text-success";
-  if (days <= PART_OVERDUE_DAYS) return "text-muted-foreground";
-  return "text-destructive";
+  if (days <= 7) return "text-muted-foreground";
+  return null;
 }
 
 /** A name, a bar of its share of the most-trained row, sets and when it was last trained. */
@@ -32,6 +32,7 @@ function MuscleRow({
   daysSince,
   barClass,
   labelClass,
+  flagGaps = true,
 }: {
   label: string;
   sets: number;
@@ -40,7 +41,11 @@ function MuscleRow({
   daysSince: number | null | undefined;
   barClass: string;
   labelClass?: string;
+  /** Show no sets, or a long time since, in red. */
+  flagGaps?: boolean;
 }) {
+  const gapClass = flagGaps ? "text-destructive" : "text-muted-foreground";
+
   return (
     <>
       <span className={cn("w-20 shrink-0 truncate", labelClass)}>{label}</span>
@@ -53,7 +58,7 @@ function MuscleRow({
       <span
         className={cn(
           "w-8 shrink-0 text-right tabular-nums",
-          sets === 0 ? "text-destructive" : "text-muted-foreground",
+          sets === 0 ? gapClass : "text-muted-foreground",
         )}
       >
         {sets}
@@ -61,7 +66,7 @@ function MuscleRow({
       <span
         className={cn(
           "w-14 shrink-0 text-right tabular-nums",
-          daysSince == null ? "text-muted-foreground" : recencyClass(daysSince),
+          daysSince == null ? "text-muted-foreground" : (recencyClass(daysSince) ?? gapClass),
         )}
       >
         {daysSince === undefined
@@ -179,6 +184,9 @@ export function MuscleBalance({
                       max={max}
                       daysSince={partDaysSince(part)}
                       barClass={cn(barClass, "opacity-60")}
+                      // Any chest exercise works most of the chest, so an angle
+                      // left out isn't a muscle left out.
+                      flagGaps={group !== "CHEST"}
                     />
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                   </button>

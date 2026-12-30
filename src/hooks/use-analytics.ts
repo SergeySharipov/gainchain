@@ -85,16 +85,14 @@ export function useMuscleRecency() {
 }
 
 /**
- * The date each muscle part was last trained, up to today or before the day
- * `before`. A part missing from the loaded map was never trained.
+ * The date each muscle part was last trained. A part missing from the loaded
+ * map was never trained.
  */
-export function useMuscleParts(before?: string) {
+export function useMuscleParts() {
   return useQuery({
-    queryKey: queryKeys.muscleParts(before),
+    queryKey: queryKeys.muscleParts,
     queryFn: () =>
-      apiFetch<{ part: MusclePart; lastDate: string }[]>(
-        `/api/analytics/muscle-parts${before ? `?before=${before}` : ""}`,
-      ),
+      apiFetch<{ part: MusclePart; lastDate: string }[]>("/api/analytics/muscle-parts"),
     select: lastDateByPart,
   });
 }

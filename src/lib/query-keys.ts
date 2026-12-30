@@ -14,8 +14,7 @@ export const queryKeys = {
   exerciseStats: (exerciseId: string | null, period: string) =>
     [...analytics, "exercise-stats", exerciseId, period] as const,
   muscleRecency: [...analytics, "muscle-recency"] as const,
-  /** Last trained dates before `before`, YYYY-MM-DD, or up to today. */
-  muscleParts: (before?: string) => [...analytics, "muscle-parts", before ?? "today"] as const,
+  muscleParts: [...analytics, "muscle-parts"] as const,
   musclePartHistory: (part: string) => [...analytics, "muscle-part-history", part] as const,
   progress: (period: string) => [...analytics, "progress", period] as const,
   strengthComparisons,

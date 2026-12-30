@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { useExercises } from "@/hooks/use-exercises";
 import { MUSCLE_GROUP_CONFIG, ALL_MUSCLE_GROUPS } from "@/lib/muscle-groups";
 import {
-  groupOfPart,
   MUSCLE_PART_CONFIG,
   partsOfExercise,
   partsOfGroup,
@@ -23,8 +22,6 @@ type BodyProps = {
   onSelect: (exerciseId: string) => void;
   onOpenChange: (open: boolean) => void;
   initialFilterGroup?: MuscleGroup | null;
-  /** Opens on the exercises that train this part of a group. */
-  initialFilterPart?: MusclePart | null;
   excludeExerciseIds?: string[];
   onVideoOpen: (videoId: string, name: string) => void;
 };
@@ -33,15 +30,14 @@ function ExercisePickerBody({
   onSelect,
   onOpenChange,
   initialFilterGroup,
-  initialFilterPart,
   excludeExerciseIds,
   onVideoOpen,
 }: BodyProps) {
   const [search, setSearch] = useState("");
   const [filterGroup, setFilterGroup] = useState<MuscleGroup | null>(
-    initialFilterPart ? groupOfPart(initialFilterPart) : (initialFilterGroup ?? null),
+    initialFilterGroup ?? null,
   );
-  const [filterPart, setFilterPart] = useState<MusclePart | null>(initialFilterPart ?? null);
+  const [filterPart, setFilterPart] = useState<MusclePart | null>(null);
   const filterParts = filterGroup ? partsOfGroup(filterGroup) : [];
 
   // A part belongs to one group, so changing the group drops it.
@@ -248,7 +244,6 @@ export function ExercisePickerSheet({
   onOpenChange,
   onSelect,
   initialFilterGroup,
-  initialFilterPart,
   excludeExerciseIds,
   title,
 }: {
@@ -256,8 +251,6 @@ export function ExercisePickerSheet({
   onOpenChange: (open: boolean) => void;
   onSelect: (exerciseId: string) => void;
   initialFilterGroup?: MuscleGroup | null;
-  /** Opens on the exercises that train this part of a group. */
-  initialFilterPart?: MusclePart | null;
   excludeExerciseIds?: string[];
   title?: string;
 }) {
@@ -286,7 +279,6 @@ export function ExercisePickerSheet({
             onSelect={onSelect}
             onOpenChange={onOpenChange}
             initialFilterGroup={initialFilterGroup}
-            initialFilterPart={initialFilterPart}
             excludeExerciseIds={excludeExerciseIds}
             onVideoOpen={(id, name) => {
               setVideoId(id);

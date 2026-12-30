@@ -30,9 +30,6 @@ export const MUSCLE_PART_CONFIG: Record<MusclePart, { label: string; fullLabel: 
   GLUTES: { label: "Glutes", fullLabel: "Glutes" },
 };
 
-/** A part untrained for more days than this is overdue. */
-export const PART_OVERDUE_DAYS = 7;
-
 /**
  * The parts each exercise emphasizes, by its own group and its exact name in
  * prisma/seed.ts. A part can be of another group (deadlifts train hamstrings),
@@ -166,11 +163,6 @@ export function isMusclePart(value: string): value is MusclePart {
   return Object.hasOwn(MUSCLE_PART_CONFIG, value);
 }
 
-export function groupOfPart(part: MusclePart): MuscleGroup {
-  const groups = Object.keys(MUSCLE_PARTS) as SplitGroup[];
-  return groups.find((group) => partsOfGroup(group).includes(part))!;
-}
-
 /** The exercises, of any group, that emphasize `part`. */
 export function exercisesForPart(part: MusclePart): NamedExercise[] {
   return (Object.keys(EXERCISE_PARTS) as SplitGroup[]).flatMap((muscleGroup) =>
@@ -178,36 +170,4 @@ export function exercisesForPart(part: MusclePart): NamedExercise[] {
       .filter(([, parts]) => parts.includes(part))
       .map(([name]) => ({ name, muscleGroup })),
   );
-}
-
-export type PartCoverage = {
-  part: MusclePart;
-  sets: number;
-  /** An exercise for it is there, even if it has no sets yet. */
-  covered: boolean;
-};
-
-/**
- * How a day's exercises cover the parts of each split group they belong to, in
- * the order the groups come up. Planned and completed sets both count. A part
- * of another group counts only on a day that group has an exercise of its own:
- * deadlifts on a back day don't make it a leg day that misses quads.
- */
-export function dayCoverage(
-  logs: { exercise: NamedExercise; sets: unknown[] }[],
-): { group: MuscleGroup; parts: PartCoverage[] }[] {
-  const groups = [...new Set(logs.map((log) => log.exercise.muscleGroup))];
-  return groups
-    .filter((group) => partsOfGroup(group).length > 0)
-    .map((group) => ({
-      group,
-      parts: partsOfGroup(group).map((part) => {
-        const forPart = logs.filter((log) => partsOfExercise(log.exercise).includes(part));
-        return {
-          part,
-          sets: forPart.reduce((sum, log) => sum + log.sets.length, 0),
-          covered: forPart.length > 0,
-        };
-      }),
-    }));
 }
