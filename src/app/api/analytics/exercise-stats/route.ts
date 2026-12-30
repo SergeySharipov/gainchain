@@ -109,7 +109,11 @@ export async function GET(request: Request) {
     },
   });
 
-  let summaryMaxOneRepMax = { value: 0, date: "" };
+  let summaryMaxOneRepMax: { value: number; date: string; set: { weight: number; reps: number } | null } = {
+    value: 0,
+    date: "",
+    set: null,
+  };
   let summaryMaxVolume = { value: 0, date: "" };
   let summaryMaxWeight = { value: 0, date: "" };
   let summaryMaxReps = { value: 0, date: "" };
@@ -130,7 +134,7 @@ export async function GET(request: Request) {
 
     for (const s of sets) {
       const orm = estimateOneRepMax(s.weight, s.reps);
-      if (orm > summaryMaxOneRepMax.value) summaryMaxOneRepMax = { value: orm, date };
+      if (orm > summaryMaxOneRepMax.value) summaryMaxOneRepMax = { value: orm, date, set: s };
       if (s.weight > summaryMaxWeight.value) summaryMaxWeight = { value: s.weight, date };
       if (s.reps > summaryMaxReps.value) summaryMaxReps = { value: s.reps, date };
     }

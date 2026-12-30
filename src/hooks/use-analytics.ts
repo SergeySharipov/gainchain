@@ -114,7 +114,8 @@ export type ExerciseStatsChartPoint = {
 };
 
 export type ExerciseStatsSummary = {
-  maxOneRepMax: { value: number; date: string };
+  /** `set` is the one the estimate comes from; missing from stats cached before it was added. */
+  maxOneRepMax: { value: number; date: string; set?: { weight: number; reps: number } | null };
   maxVolume: { value: number; date: string };
   maxWeight: { value: number; date: string };
   maxReps: { value: number; date: string };

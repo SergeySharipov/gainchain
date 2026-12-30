@@ -87,12 +87,15 @@ export function ExerciseStatsSheet({
   const chartData = data?.chartData ?? [];
   const hasData = chartData.length >= 1;
 
+  const bestSet = summary?.maxOneRepMax.set;
   const summaryCards = [
     {
       label: "Estimated one rep max",
       value: summary?.maxOneRepMax.value ? `${summary.maxOneRepMax.value}` : "—",
       unit: "lb",
-      date: summary?.maxOneRepMax.date ? formatDate(summary.maxOneRepMax.date) : "",
+      date: summary?.maxOneRepMax.date
+        ? `${bestSet ? `${bestSet.weight} lb × ${bestSet.reps} · ` : ""}${formatDate(summary.maxOneRepMax.date)}`
+        : "",
     },
     {
       label: "Max workout volume",
@@ -184,7 +187,8 @@ export function ExerciseStatsSheet({
             )}
           </div>
 
-          {/* Summary stat cards */}
+          {/* Summary stat cards: always all time, whatever period the chart shows */}
+          <h3 className="text-xs text-muted-foreground px-1">All-time bests</h3>
           <div className="grid grid-cols-2 gap-2">
             {isLoading
               ? Array.from({ length: 4 }).map((_, i) => (
