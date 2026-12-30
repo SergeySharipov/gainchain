@@ -26,8 +26,9 @@ Errors go to [Sentry](https://sentry.io) when `NEXT_PUBLIC_SENTRY_DSN` is set, w
 ## Adding exercises
 
 1. Add an entry to the exercise list in `prisma/seed.ts`, e.g. `{ name: "Lat Pull Down", muscleGroup: "BACK", ...yt("<youtube-id>") }`. `muscleGroup` must be a value of the `MuscleGroup` enum in `prisma/schema.prisma`; add `isTimeBased: true` for timed exercises.
-2. Run `npm run db:seed` to sync the list into the database: new exercises are created, existing ones are updated, and exercises no longer in the list are deleted unless logs reference them. Names are unique per muscle group.
-3. Sets added by a script must be `completed: true` **and** `difficulty: "NORMAL"` (or another difficulty). See below.
+2. For a chest, back, shoulders or legs exercise, add the parts it emphasizes to `EXERCISE_PARTS` in `src/lib/muscle-parts.ts`, by its exact name (an empty list if none fit). A test fails if one is missing. Labels are read from code, so changing one also changes past workouts.
+3. Run `npm run db:seed` to sync the list into the database: new exercises are created, existing ones are updated, and exercises no longer in the list are deleted unless logs reference them. Names are unique per muscle group.
+4. Sets added by a script must be `completed: true` **and** `difficulty: "NORMAL"` (or another difficulty). See below.
 
 ## Plate guide
 

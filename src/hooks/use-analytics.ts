@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { ANALYTICS } from "@/constants";
+import type { MusclePart } from "@/lib/muscle-parts";
 import type { StrengthComparison } from "@/lib/strength-comparison";
 
 type HistoryItem = {
@@ -63,6 +64,8 @@ export type ProgressData = {
   previous: ProgressTotals;
   lifts: LiftTrend[];
   muscleSets: { muscleGroup: string; sets: number }[];
+  /** Missing from a response cached before the API returned it. */
+  partSets?: { part: MusclePart; sets: number }[];
 };
 
 export function useProgress(period: ProgressPeriod) {
@@ -78,6 +81,37 @@ export function useMuscleRecency() {
   return useQuery<MuscleRecencyItem[]>({
     queryKey: queryKeys.muscleRecency,
     queryFn: () => apiFetch("/api/analytics/muscle-recency"),
+  });
+}
+
+/**
+ * The date each muscle part was last trained, up to today or before the day
+ * `before`. A part missing from the loaded map was never trained.
+ */
+export function useMuscleParts(before?: string) {
+  return useQuery({
+    queryKey: queryKeys.muscleParts(before),
+    queryFn: () =>
+      apiFetch<{ part: MusclePart; lastDate: string }[]>(
+        `/api/analytics/muscle-parts${before ? `?before=${before}` : ""}`,
+      ),
+    select: lastDateByPart,
+  });
+}
+
+function lastDateByPart(parts: { part: MusclePart; lastDate: string }[]) {
+  return new Map(parts.map(({ part, lastDate }) => [part, lastDate]));
+}
+
+export type PartHistoryDay = {
+  date: string;
+  exercises: { id: string; name: string; sets: number }[];
+};
+
+export function useMusclePartHistory(part: MusclePart) {
+  return useQuery<PartHistoryDay[]>({
+    queryKey: queryKeys.musclePartHistory(part),
+    queryFn: () => apiFetch(`/api/analytics/muscle-parts/${part}`),
   });
 }
 

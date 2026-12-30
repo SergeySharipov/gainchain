@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-utils";
 import { parseDateOnlyUTC, requestToday, utcDateString } from "@/lib/date";
 import { goalWeeksBetween, weekStartOf } from "@/lib/habit";
+import { partsOfExercise, type MusclePart } from "@/lib/muscle-parts";
 import { estimateOneRepMax, findPRs, liftTrend, type DayBest } from "@/lib/strength";
 import { findGoalForWeek } from "@/lib/weekly-goal";
 
@@ -54,7 +55,7 @@ export async function GET(req: NextRequest) {
         attended: true,
         exerciseLogs: {
           select: {
-            exercise: { select: { muscleGroup: true } },
+            exercise: { select: { name: true, muscleGroup: true } },
             _count: { select: { sets: { where: { completed: true } } } },
           },
         },
@@ -88,6 +89,7 @@ export async function GET(req: NextRequest) {
   const previous = emptyTotals();
   const gymDayKeys = { current: new Set<string>(), previous: new Set<string>() };
   const muscleSets = new Map<MuscleGroup, number>();
+  const partSets = new Map<MusclePart, number>();
 
   for (const session of sessions) {
     const isCurrent = session.date >= start;
@@ -101,6 +103,9 @@ export async function GET(req: NextRequest) {
       if (isCurrent) {
         const group = log.exercise.muscleGroup;
         muscleSets.set(group, (muscleSets.get(group) ?? 0) + sets);
+        for (const part of partsOfExercise(log.exercise)) {
+          partSets.set(part, (partSets.get(part) ?? 0) + sets);
+        }
       }
     }
 
@@ -193,5 +198,6 @@ export async function GET(req: NextRequest) {
     muscleSets: [...muscleSets.entries()]
       .map(([muscleGroup, sets]) => ({ muscleGroup, sets }))
       .sort((a, b) => b.sets - a.sets),
+    partSets: [...partSets].map(([part, sets]) => ({ part, sets })),
   });
 }

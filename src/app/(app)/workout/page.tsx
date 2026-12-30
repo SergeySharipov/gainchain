@@ -16,6 +16,7 @@ import { EmptyDay } from "@/components/workout/empty-day";
 import { ExerciseCardSkeletons } from "@/components/workout/exercise-card-skeletons";
 import { ExercisePickerSheet } from "@/components/workout/exercise-picker-sheet";
 import { FabAddExercise } from "@/components/workout/fab-add-exercise";
+import { MuscleCoverage } from "@/components/workout/muscle-coverage";
 import { MuscleGroupTabs } from "@/components/workout/muscle-group-tabs";
 import { PendingExerciseCard } from "@/components/workout/pending-exercise-card";
 import { RestTimer } from "@/components/workout/rest-timer";
@@ -35,6 +36,7 @@ import { useSelectedExercise } from "@/hooks/use-selected-exercise";
 import { useSetEditor } from "@/hooks/use-set-editor";
 import { useSlideIn } from "@/hooks/use-slide-in";
 import { localDateString, parseDateOnlyLocal } from "@/lib/date";
+import type { MusclePart } from "@/lib/muscle-parts";
 import { cn } from "@/lib/utils";
 import type { ExerciseLogWithDetails, MuscleGroup } from "@/types";
 
@@ -81,6 +83,8 @@ function WorkoutPageContent() {
   });
 
   const [openSheet, setOpenSheet] = useState<SheetName | null>(null);
+  /** The muscle part the exercise picker opens on; null for all exercises. */
+  const [pickerPart, setPickerPart] = useState<MusclePart | null>(null);
   const [muscleFilter, setMuscleFilter] = useState<MuscleGroup | null>(null);
   const [removeTarget, setRemoveTarget] = useState<ExerciseLogWithDetails | null>(null);
   const [replacement, setReplacement] = useState<{
@@ -94,6 +98,11 @@ function WorkoutPageContent() {
     onOpenChange: (open: boolean) =>
       setOpenSheet((current) => (open ? name : current === name ? null : current)),
   });
+
+  const openPicker = (part: MusclePart | null) => {
+    setPickerPart(part);
+    setOpenSheet("picker");
+  };
 
   const logs = session?.exerciseLogs ?? [];
   const muscleGroups = [...new Set(logs.map((log) => log.exercise.muscleGroup))];
@@ -158,6 +167,8 @@ function WorkoutPageContent() {
       {/* An empty today shows the habit card, which says the same with more. */}
       {!(isToday && isEmptyDay) && <WeekLine />}
 
+      <MuscleCoverage logs={logs} date={date} isToday={isToday} onPickPart={openPicker} />
+
       {showMuscleTabs && (
         <MuscleGroupTabs
           active={activeFilter}
@@ -178,7 +189,7 @@ function WorkoutPageContent() {
               isToday={isToday}
               isFutureDay={date > today}
               attended={session?.attended ?? false}
-              onOpenPicker={() => setOpenSheet("picker")}
+              onOpenPicker={() => openPicker(null)}
               onAddExercises={handleAddMultipleExercises}
             />
           ) : (
@@ -243,7 +254,7 @@ function WorkoutPageContent() {
       {/* Adding needs to know whether the day already has a session. */}
       {!isLoading && (
         <FabAddExercise
-          onFromList={() => setOpenSheet("picker")}
+          onFromList={() => openPicker(null)}
           onFromDay={() => setOpenSheet("fromDay")}
           onGenerate={() => setOpenSheet("generate")}
           onAutoPlan={() => setOpenSheet("autoPlan")}
@@ -252,7 +263,11 @@ function WorkoutPageContent() {
 
       <SetEntrySheet {...setEditor.sheet} isFutureDay={date > today} viewDate={viewDate} />
       <WorkoutCompleteSheet {...sheetProps("complete")} session={session} />
-      <ExercisePickerSheet {...sheetProps("picker")} onSelect={handleAddExercise} />
+      <ExercisePickerSheet
+        {...sheetProps("picker")}
+        onSelect={handleAddExercise}
+        initialFilterPart={pickerPart}
+      />
       <AddFromDaySheet {...sheetProps("fromDay")} onAddExercises={handleAddMultipleExercises} />
       <AiGenerateSheet {...sheetProps("generate")} />
       <AiAutoPlanSheet {...sheetProps("autoPlan")} today={date} />

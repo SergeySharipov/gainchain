@@ -28,7 +28,7 @@ type SetRow = { weight: number | null; reps: number | null };
 const s = (weight: number | null, reps: number | null): SetRow => ({ weight, reps });
 // The query returns each log's muscle group and its count of completed sets.
 const log = (id: string, completedSets: SetRow[], muscleGroup = "CHEST") => ({
-  exercise: { muscleGroup },
+  exercise: { name: id, muscleGroup },
   _count: { sets: completedSets.length },
 });
 const session = (date: string, logs: ReturnType<typeof log>[] = [], attended = false) => ({
@@ -345,6 +345,21 @@ describe("GET /api/analytics/progress muscle focus", () => {
       session("2026-12-01", [log("curl", [s(20, 10)], "BICEPS")]),
     ]);
     expect((await body()).muscleSets).toEqual([{ muscleGroup: "BICEPS", sets: 1 }]);
+  });
+
+  it("counts this period's sets for every part an exercise trains", async () => {
+    findSessions.mockResolvedValue([
+      session("2026-10-20", [log("Leg Press", [s(200, 10)], "LEGS")]),
+      session("2026-11-20", [log("Romanian Deadlift", [s(100, 8), s(100, 8)], "LEGS")]),
+      session("2026-12-01", [
+        log("Hip Thrust", [s(100, 8)], "LEGS"),
+        log("Barbell Curl", [s(30, 10)], "BICEPS"),
+      ]),
+    ]);
+    expect((await body()).partSets).toEqual([
+      { part: "HAMSTRINGS", sets: 2 },
+      { part: "GLUTES", sets: 3 },
+    ]);
   });
 
   it("is empty when gym days have no logged sets", async () => {

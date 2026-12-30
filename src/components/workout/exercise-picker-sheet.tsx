@@ -8,6 +8,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { useExercises } from "@/hooks/use-exercises";
 import { MUSCLE_GROUP_CONFIG, ALL_MUSCLE_GROUPS } from "@/lib/muscle-groups";
+import {
+  groupOfPart,
+  MUSCLE_PART_CONFIG,
+  partsOfExercise,
+  partsOfGroup,
+  type MusclePart,
+} from "@/lib/muscle-parts";
 import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
 import type { MuscleGroup } from "@/types";
@@ -16,6 +23,8 @@ type BodyProps = {
   onSelect: (exerciseId: string) => void;
   onOpenChange: (open: boolean) => void;
   initialFilterGroup?: MuscleGroup | null;
+  /** Opens on the exercises that train this part of a group. */
+  initialFilterPart?: MusclePart | null;
   excludeExerciseIds?: string[];
   onVideoOpen: (videoId: string, name: string) => void;
 };
@@ -24,13 +33,22 @@ function ExercisePickerBody({
   onSelect,
   onOpenChange,
   initialFilterGroup,
+  initialFilterPart,
   excludeExerciseIds,
   onVideoOpen,
 }: BodyProps) {
   const [search, setSearch] = useState("");
   const [filterGroup, setFilterGroup] = useState<MuscleGroup | null>(
-    initialFilterGroup ?? null,
+    initialFilterPart ? groupOfPart(initialFilterPart) : (initialFilterGroup ?? null),
   );
+  const [filterPart, setFilterPart] = useState<MusclePart | null>(initialFilterPart ?? null);
+  const filterParts = filterGroup ? partsOfGroup(filterGroup) : [];
+
+  // A part belongs to one group, so changing the group drops it.
+  function selectGroup(group: MuscleGroup | null) {
+    setFilterGroup(group);
+    setFilterPart(null);
+  }
   const { data: exercises = [], isPending, isLoadingError } = useExercises();
 
   const excludeSet = new Set(excludeExerciseIds ?? []);
@@ -39,7 +57,8 @@ function ExercisePickerBody({
     if (excludeSet.has(ex.id)) return false;
     const matchesSearch = ex.name.toLowerCase().includes(search.toLowerCase());
     const matchesGroup = !filterGroup || ex.muscleGroup === filterGroup;
-    return matchesSearch && matchesGroup;
+    const matchesPart = !filterPart || partsOfExercise(ex).includes(filterPart);
+    return matchesSearch && matchesGroup && matchesPart;
   });
 
   const grouped = filtered.reduce(
@@ -68,7 +87,7 @@ function ExercisePickerBody({
       {/* Filter Pills */}
       <div className="flex gap-2 overflow-x-auto scrollbar-hide">
         <button
-          onClick={() => setFilterGroup(null)}
+          onClick={() => selectGroup(null)}
           className={cn(
             "px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all",
             !filterGroup
@@ -84,7 +103,7 @@ function ExercisePickerBody({
             <button
               key={group}
               onClick={() =>
-                setFilterGroup(filterGroup === group ? null : group)
+                selectGroup(filterGroup === group ? null : group)
               }
               className={cn(
                 "px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all",
@@ -98,6 +117,31 @@ function ExercisePickerBody({
           );
         })}
       </div>
+
+      {filterGroup && filterParts.length > 0 && (
+        <div
+          role="group"
+          aria-label={`Part of ${MUSCLE_GROUP_CONFIG[filterGroup].label.toLowerCase()}`}
+          className="flex gap-2 overflow-x-auto scrollbar-hide"
+        >
+          {filterParts.map((part) => (
+            <button
+              key={part}
+              type="button"
+              aria-pressed={filterPart === part}
+              onClick={() => setFilterPart(filterPart === part ? null : part)}
+              className={cn(
+                "px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all",
+                filterPart === part
+                  ? "bg-foreground text-background"
+                  : "text-foreground border border-border",
+              )}
+            >
+              {MUSCLE_PART_CONFIG[part].label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Exercise List */}
       <div className="overflow-y-auto max-h-[50vh] space-y-4 py-1">
@@ -123,7 +167,7 @@ function ExercisePickerBody({
             {filterGroup && (
               <button
                 type="button"
-                onClick={() => setFilterGroup(null)}
+                onClick={() => selectGroup(null)}
                 className="mt-2 font-semibold text-primary"
               >
                 Look in all muscle groups
@@ -179,7 +223,7 @@ function ExercisePickerBody({
                         onSelect(ex.id);
                         onOpenChange(false);
                         setSearch("");
-                        setFilterGroup(null);
+                        selectGroup(null);
                       }}
                       className="flex-1 min-w-0 min-h-11 py-1 text-left flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
                     >
@@ -202,6 +246,7 @@ export function ExercisePickerSheet({
   onOpenChange,
   onSelect,
   initialFilterGroup,
+  initialFilterPart,
   excludeExerciseIds,
   title,
 }: {
@@ -209,6 +254,8 @@ export function ExercisePickerSheet({
   onOpenChange: (open: boolean) => void;
   onSelect: (exerciseId: string) => void;
   initialFilterGroup?: MuscleGroup | null;
+  /** Opens on the exercises that train this part of a group. */
+  initialFilterPart?: MusclePart | null;
   excludeExerciseIds?: string[];
   title?: string;
 }) {
@@ -237,6 +284,7 @@ export function ExercisePickerSheet({
             onSelect={onSelect}
             onOpenChange={onOpenChange}
             initialFilterGroup={initialFilterGroup}
+            initialFilterPart={initialFilterPart}
             excludeExerciseIds={excludeExerciseIds}
             onVideoOpen={(id, name) => {
               setVideoId(id);

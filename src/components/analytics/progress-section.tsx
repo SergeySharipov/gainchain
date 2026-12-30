@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { MuscleBalance } from "@/components/analytics/muscle-balance";
 import { LoadError, loadFailed } from "@/components/layout/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExerciseStatsSheet } from "@/components/workout/exercise-stats-sheet";
@@ -14,12 +15,7 @@ import {
   type ProgressTotals,
 } from "@/hooks/use-analytics";
 import { formatDateOnly } from "@/lib/date";
-import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
-import type { MuscleGroup } from "@/types";
 import { cn } from "@/lib/utils";
-
-// Main groups that always get a row, so skipping one stands out.
-const CORE_MUSCLE_GROUPS: MuscleGroup[] = ["CHEST", "BACK", "LEGS", "SHOULDERS", "BICEPS", "TRICEPS"];
 
 const PERIODS: { value: ProgressPeriod; label: string; stats: ExerciseStatsPeriod }[] = [
   { value: "1m", label: "1M", stats: "30days" },
@@ -142,72 +138,6 @@ function shortDate(dateKey: string): string {
     day: "numeric",
     ...(sameYear ? {} : { year: "numeric" }),
   });
-}
-
-function recencyClass(days: number) {
-  if (days <= 4) return "text-success";
-  if (days <= 7) return "text-muted-foreground";
-  return "text-destructive";
-}
-
-/**
- * One row per muscle: sets this period (bar) and when it was last trained.
- * Main groups always show, so a skipped one stands out at zero; other groups
- * show only when trained this period.
- */
-function MuscleBalance({
-  muscleSets,
-  recency,
-}: {
-  muscleSets: { muscleGroup: string; sets: number }[];
-  recency: { muscleGroup: string; daysSince: number }[];
-}) {
-  const setsBy = new Map(muscleSets.map((m) => [m.muscleGroup, m.sets]));
-  const daysBy = new Map(recency.map((r) => [r.muscleGroup, r.daysSince]));
-  const groups = [...new Set<string>([...CORE_MUSCLE_GROUPS, ...setsBy.keys()])];
-  const rows = groups
-    .map((group) => ({ group, sets: setsBy.get(group) ?? 0, daysSince: daysBy.get(group) ?? null }))
-    .sort(
-      (a, b) =>
-        b.sets - a.sets ||
-        (a.daysSince ?? Infinity) - (b.daysSince ?? Infinity),
-    );
-  const max = Math.max(1, ...rows.map((r) => r.sets));
-
-  return (
-    <div className="bg-card rounded-xl p-4 space-y-2.5">
-      {rows.map(({ group, sets, daysSince }) => {
-        const config = MUSCLE_GROUP_CONFIG[group as MuscleGroup];
-        return (
-          <div key={group} className="flex items-center gap-3 text-xs">
-            <span className="w-20 shrink-0 truncate">{config?.label ?? group}</span>
-            <div className="flex-1 h-2 rounded-full bg-white/[0.06] overflow-hidden">
-              <div
-                className={cn("h-full rounded-full", config?.bgColor ?? "bg-primary")}
-                style={{ width: `${(sets / max) * 100}%` }}
-              />
-            </div>
-            <span
-              className={cn(
-                "w-8 shrink-0 text-right tabular-nums",
-                sets === 0 ? "text-destructive" : "text-muted-foreground",
-              )}
-            >
-              {sets}
-            </span>
-            <span
-              className={cn(
-                "w-14 shrink-0 text-right tabular-nums",
-                daysSince == null ? "text-muted-foreground" : recencyClass(daysSince),
-              )}
-            >
-              {daysSince == null ? "never" : daysSince === 0 ? "today" : `${daysSince}d ago`}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
 }
 
 function StrengthTrends({
@@ -368,7 +298,11 @@ export function ProgressSection() {
                 <h4 className="text-sm font-semibold">Muscles</h4>
                 <span className="text-[10px] text-muted-foreground">sets this period · last trained</span>
               </div>
-              <MuscleBalance muscleSets={data.muscleSets} recency={recency ?? []} />
+              <MuscleBalance
+                muscleSets={data.muscleSets}
+                partSets={data.partSets}
+                recency={recency ?? []}
+              />
             </div>
           )}
         </div>
