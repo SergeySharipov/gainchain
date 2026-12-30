@@ -35,6 +35,8 @@ export const metadata: Metadata = {
 // The app turns zoom off; a page people read should allow it.
 export const viewport: Viewport = { maximumScale: 5, userScalable: true };
 
+const GITHUB_URL = "https://github.com/SergeySharipov/gainchain";
+
 const MORE_FEATURES = [
   {
     name: "Workouts from a sentence",
@@ -209,6 +211,18 @@ export default function LandingPage() {
             any other app.
           </p>
           <CreateAccountLink />
+          <p className="text-foreground/80">
+            GainChain is open source.{" "}
+            <a
+              href={GITHUB_URL}
+              className={cn(
+                "rounded-sm text-foreground underline underline-offset-4 hover:no-underline",
+                focusRing,
+              )}
+            >
+              See the code on GitHub
+            </a>
+          </p>
         </section>
       </main>
 
