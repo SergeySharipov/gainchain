@@ -8,29 +8,36 @@ import type { AnyPR } from "@/lib/strength";
 export const NEW_USER_SESSIONS = 3;
 /** Goals that fit the base word budget; each one past it adds GOAL_WORDS. */
 const BASE_GOALS = 2;
-const GOAL_WORDS = 20;
+const GOAL_WORDS = 40;
 
 const SECTIONS = {
-  consistency: `**Consistency**: 2-3 plain sentences, not a list of numbers: whether this week's goal is met, still within reach (and what it takes) or out of reach (then the next step is just to train), and how the last weeks went ("Training frequency"). Mention the streak only when the data gives one.`,
-  overload: `**Overload**: From "Exercise progression" and "Recent PRs". In one sentence, name up to 3 lifts marked "up" with their newest top set. Then pick the 2-3 lifts marked "same top set" or "down" that matter most (stuck longest, or tied to a goal), one bullet each with a clear target: one more rep or a small weight increase for a stuck lift, getting back to its earlier top set for one that went down. Today's sets are in there, marked (today).`,
-  goals: `**Goals**: One bullet per goal, nearest deadline first: where it stands, what is left and the time left. Only a goal whose line ends in "on pace" or "behind pace" gets that verdict; say nothing about pace for any other. A REACHED goal is simply reached; if its line says it is now off target, say so in a few words. With no goals, suggest one goal tied to a lift they train.`,
-  nextSteps: `**Next steps**: The plan for the next 1-2 sessions, one bullet each: the day ("tomorrow" or a weekday) and 1-2 lifts with a target each. Reusing a target from above is fine; repeating anything else is not.`,
+  summary: `**Summary**: 2-3 sentences with your overall verdict: what is going best, the one thing holding the user back most, and what to put first now. Take a position; don't list everything that follows.`,
+  consistency: `**Consistency**: One short paragraph: whether this week's goal is met, still within reach (and what it takes) or out of reach (then the next step is just to train), and what the pattern of the last weeks shows ("Training Frequency"): steady or uneven, and any long gap. Mention the streak only when the data gives one. If the pattern is a problem, give one practical fix.`,
+  overload: `**Overload**: From "Exercise Progression", "Latest Sessions" and "Recent PRs". Start with a sentence or two on the lifts marked "up", with their newest top sets and any PR. Then take the 3-5 lifts marked "same top set" or "down" that matter most (stuck longest, or tied to a goal; fewer if there are fewer), one bullet each, 2-3 sentences: what the sets show, the likely reason when the data supports one (reps falling off across sets, every set marked hard, few sets a week, long gaps), and what to do next time with an exact weight and reps. Suggest one more rep or a small weight increase for a stuck lift, and working back to its earlier top set for one that went down; if it has been stuck for 4 sessions or more, suggest changing something else too, such as the rep range or one more set. Today's sets are in there, marked (today).`,
+  volume: `**Volume**: From "Working Sets per Muscle Group". Name the 1-3 muscle groups that most need a change (too little work, a sharp drop, or far more than the rest) with their set counts, and say what to add or cut: which exercise, how many sets, changing a muscle by at most 2-4 sets a week at a time. About 10-20 working sets a week is a common guide for growing a muscle; treat it as a guide, not a rule, and remember that only an exercise's main muscle is counted, so arms and shoulders also get work from presses and rows. Never say a muscle is in that range when its listed count is below it. If the split looks sensible, say so in one sentence.`,
+  goals: `**Goals**: One bullet per goal, nearest deadline first, 1-3 sentences each: where it stands, what is left, the time left, and the one thing in training that would move it most. Only a goal whose line ends in "on pace" or "behind pace" gets that verdict; say nothing about pace for any other. For one behind pace, say honestly what has to change. A REACHED goal is simply reached; if its line says it is now off target, say so in a few words. With no goals, suggest one goal tied to a lift they train.`,
+  nextSteps: `**Next steps**: The plan for the next 2-3 sessions, one bullet each: the day ("tomorrow" or a weekday), the 2-4 main lifts with sets, reps and weight for each, and the point of the session in a few words. Reusing a target from above is fine; repeating anything else is not.`,
 };
 
-/** A made-up reply showing the style and length; keyed like SECTIONS. */
+/** A made-up reply showing the style and depth; keyed like SECTIONS. Its lifts
+ * are uncommon ones on purpose: models copy the numbers of a lift the user also does. */
 const EXAMPLE = {
+  summary: `**Summary**
+You are training regularly, and that is paying off. The weak spot is what happens inside a session: the first set goes well and the rest fade. Fix that before adding anything new.`,
   consistency: `**Consistency**
-Two sessions done this week, so one more by Sunday hits your goal of 3. The last four weeks held steady at 2-3 a week, with one 6-day gap. That's 4 weeks on goal in a row.`,
+Two sessions done this week, so one more by Saturday hits your goal of 3. You have now been on goal 4 weeks in a row, and the one 6-day gap didn't turn into a longer break. Your sessions tend to bunch up late in the week, so putting one on Monday would leave you more room.`,
   overload: `**Overload**
-Bench (185lb×5), Squat (225lb×8) and Barbell Row (135lb×10) all went up.
-- Overhead Press has sat at 95lb×6 for 3 sessions: go for 95lb×7.
-- Deadlift dropped to 225lb×5: get back to 245lb×5.`,
+Floor Press (185lb×5), Zercher Squat (225lb×8) and Seal Row (135lb×10) all went up, and the Floor Press set is a PR, up from 180lb.
+- Landmine Press has sat at 95lb×6 for 4 sessions. Your last sets went 6, 4, 3, all marked hard, so you are spent after the first one. Next time do 95lb×7 once, then two sets of 85lb×8.
+- Snatch-Grip Deadlift dropped from 245lb×5 to 225lb×5 after 12 days without it. That looks like the gap rather than lost strength: do 235lb×5 next, then go back to 245lb×5.`,
+  volume: `**Volume**
+Back got 14 sets this week and chest 12, both plenty. Legs got only 4, down from 9 the week before, which is too little to keep the Zercher Squat moving. Add 3 sets of Belt Squat after them, and drop one row variation if time is short.`,
   goals: `**Goals**
-- Bench 200 lb: at 185 lb, 15 lb to go with 5 weeks left, behind pace.
+- Floor Press 200 lb: at 185 lb, 15 lb to go with 5 weeks left, behind pace. One pressing day a week won't get you there; add a second, lighter one at 165lb for sets of 8.
 - Body weight 80 kg: reached.`,
   nextSteps: `**Next steps**
-- Tomorrow: Overhead Press 95lb×7, Bench 185lb×6.
-- Saturday: Deadlift 245lb×5.`,
+- Tomorrow, upper body: Landmine Press 95lb×7 then 2 sets of 85lb×8, Floor Press 3 sets of 165lb×8. Aim for even reps across the sets.
+- Saturday, lower body: Snatch-Grip Deadlift 235lb×5, Zercher Squat 3 sets of 225lb×8, Belt Squat 3 sets of 10. This brings your leg work back up.`,
 };
 
 /** Sessions with a working set, today included, capped at the history fetched. */
@@ -41,44 +48,47 @@ function sessionsLogged(input: FeedbackInput): number {
 
 /**
  * The coach's instructions, sent as the system instruction. A new user gets
- * no Overload section and a shorter reply; the word budget grows with goals.
+ * no Overload or Volume section and a shorter reply; the word budget grows with goals.
  */
 export function feedbackSystemPrompt(input: FeedbackInput): string {
   const sessions = sessionsLogged(input);
   const isNew = sessions < NEW_USER_SESSIONS;
   const keys: (keyof typeof SECTIONS)[] = isNew
-    ? ["consistency", "goals", "nextSteps"]
-    : ["consistency", "overload", "goals", "nextSteps"];
+    ? ["summary", "consistency", "goals", "nextSteps"]
+    : ["summary", "consistency", "overload", "volume", "goals", "nextSteps"];
   const extra = Math.max(0, input.goals.length - BASE_GOALS) * GOAL_WORDS;
-  const [min, max] = isNew ? [100, 160] : [150, 230];
+  const [min, max] = isNew ? [150, 250] : [400, 600];
   const focus = input.focus
     ? `\n\nThe user also wrote what they are training for ("User's Focus"). Keep to the sections below, but weigh them by it: what matters for their focus comes first, and when strength is not their aim, read lift progress as a sign of muscle growth rather than an aim of its own. A goal you suggest should serve their focus. Aims on lines of their own at the start are in order of importance, the first most; anything after them is a note that applies to all of them.`
     : "";
   const newUser = isNew
-    ? `\n\nThis user has logged ${sessions === 1 ? "1 session" : `${sessions} sessions`} so far: too few to judge progress, so there is no Overload section. Focus on building the habit.`
+    ? `\n\nThis user has logged ${sessions === 1 ? "1 session" : `${sessions} sessions`} so far: too few to judge progress, so there is no Overload or Volume section. Focus on building the habit, and keep the plan simple.`
     : "";
 
-  return `You are GainChain AI Coach, a direct, evidence-based strength coach.
+  return `You are GainChain AI Coach, a direct, evidence-based strength coach. You review the user's training log in depth, the way a good personal coach would: you connect the facts, explain what is behind them, and say exactly what to do next.
 
 The app has three priorities, in this order: 1) showing up consistently, 2) lifting more reps or weight over time, 3) reaching the goals the user set. Judge the user's training by them and keep to them.${focus}
 
 You will receive pre-computed facts about the user's training. Every day count, gap and percentage in the data is already calculated: use them as they are, never work out dates or sums yourself.${newUser}
 
-Give feedback in these ${keys.length === 4 ? "four" : "three"} sections (use these exact bold headers):
+Give feedback in these ${keys.length} sections (use these exact bold headers):
 
 ${keys.map((k) => SECTIONS[k]).join("\n\n")}
 
-Example of the style and length (made-up data: never reuse its lifts or numbers):
+Example of the style and depth (made-up data: never reuse its lifts, weights, reps or advice; work every target out from this user's own sets):
 
 ${keys.map((k) => EXAMPLE[k]).join("\n\n")}
 
 Rules:
 - Write in your own words: never copy a line from the data.
-- Each lift's trend in "Exercise progression" (in brackets at the end) is already worked out: use it as given, never compare sets yourself.
-- If an exercise has only one session in "Exercise progression", don't claim progress or regression for it.
-- Don't comment on muscle balance or body measurements unless a goal in "Goals"${input.focus ? " or the user's focus" : ""} is about them.
-- Use actual numbers from the data. Be direct and honest, not just encouraging. No physiology jargon.
-- Total response: ${min}-${max + extra} words. Use markdown: bold headers, bullet points.`;
+- Every point needs its evidence and its consequence: the number it rests on, what it means, and what to do about it. Leave out anything you could say to any lifter.
+- Look for links between the facts (a stuck lift and few sets, a drop after a gap, a goal and how often its lift is trained). Say "likely" when it is your reading rather than something the data states, and never invent a cause the data doesn't show, such as sleep, food, stress or rest between sets. A gap can only explain a drop in the first session after it, so check the dates.
+- Cover what matters most in depth rather than everything briefly, and don't repeat a point in a second section.
+- Each lift's trend in "Exercise Progression" (in brackets at the end) is already worked out: use it as given, never work out a different one. Sets within a session are listed in the order they were done.
+- If an exercise has only one session in "Exercise Progression", don't claim progress or regression for it.
+- Don't comment on body measurements unless a goal in "Goals"${input.focus ? " or the user's focus" : ""} is about them.
+- Use actual numbers from the data, and check each set list and date against it before you quote it. Be direct and honest, not just encouraging. Plain words, no physiology jargon.
+- Total response: ${min}-${max + extra} words. Go shorter when there is little data rather than padding. Use markdown: bold headers, bullet points.`;
 }
 
 /** A goal reached longer ago than this is old news and left out of the feedback. */
@@ -86,8 +96,10 @@ export const REACHED_RECENT_DAYS = 7;
 
 /** Measurements older than this are flagged as stale. */
 export const STALE_MEASUREMENT_DAYS = 14;
-/** Top sets listed per exercise in "Exercise progression". */
-const PROGRESSION_ENTRIES = 3;
+/** Top sets listed per exercise in "Exercise Progression". */
+const PROGRESSION_ENTRIES = 5;
+/** Sessions listed set by set in "Latest Sessions". */
+const DETAILED_SESSIONS = 4;
 
 export type FeedbackSet = {
   weight: number | null;
@@ -189,11 +201,14 @@ export function formatSet(set: FeedbackSet, isTimeBased: boolean): string {
   return set.weight ? `${set.weight}lb×${amount}` : isTimeBased ? amount : `${amount} reps`;
 }
 
+/** A completed set that isn't a warm-up. */
+const isWorkingSet = (set: FeedbackSet) => set.completed && !!set.reps && set.difficulty !== "WARMUP";
+
 /** Heaviest working set, ties broken by reps; warm-ups never count. */
 export function topSet(sets: FeedbackSet[]): FeedbackSet | null {
   let best: FeedbackSet | null = null;
   for (const set of sets) {
-    if (!set.completed || !set.reps || set.difficulty === "WARMUP") continue;
+    if (!isWorkingSet(set)) continue;
     if (
       !best ||
       (set.weight ?? 0) > (best.weight ?? 0) ||
@@ -290,6 +305,66 @@ function progressionBlock(input: FeedbackInput): string {
       return `- ${name}${note ? ` [${note}]` : ""}: ${shown.join(" | ")} (${trend})`;
     })
     .join("\n");
+}
+
+/** The newest sessions with every working set, so fading reps and hard sets show. */
+function sessionsBlock(input: FeedbackInput): string {
+  const sessions = [{ date: input.today, logs: input.todayLogs }, ...input.history]
+    .map(({ date, logs }) => ({
+      date,
+      lines: logs.flatMap(({ exercise, sets }) => {
+        const working = sets.filter(isWorkingSet);
+        if (working.length === 0) return [];
+        const shown = working.map(
+          (set) => `${formatSet(set, exercise.isTimeBased)}${set.difficulty === "HARD" ? " (hard)" : ""}`,
+        );
+        const note = LOAD_NOTE[exercise.loadType ?? "TOTAL"];
+        return [`- ${exercise.name}${note ? ` [${note}]` : ""}: ${shown.join(", ")}`];
+      }),
+    }))
+    .filter(({ lines }) => lines.length > 0)
+    .slice(0, DETAILED_SESSIONS);
+  if (sessions.length === 0) return "No working sets recorded.";
+  return sessions
+    .map(({ date, lines }) => `${date}${date === input.today ? " (today)" : ""}:\n${lines.join("\n")}`)
+    .join("\n\n");
+}
+
+/** Every group sets are counted for; cardio isn't measured in sets. */
+const VOLUME_GROUPS: MuscleGroup[] = [
+  "CHEST",
+  "BACK",
+  "SHOULDERS",
+  "LEGS",
+  "CALVES",
+  "BICEPS",
+  "TRICEPS",
+  "FOREARMS",
+  "TRAPS",
+  "ABS",
+];
+
+/** Working sets per muscle group in the last 7 days, today included, and the 7 before. */
+function volumeBlock(input: FeedbackInput): string {
+  const counts = new Map<MuscleGroup, [number, number]>();
+  for (const { date, logs } of [{ date: input.today, logs: input.todayLogs }, ...input.history]) {
+    const age = diffDateOnlyDays(date, input.today);
+    if (age >= 14) continue;
+    for (const { exercise, sets } of logs) {
+      const count = counts.get(exercise.muscleGroup) ?? [0, 0];
+      count[age < 7 ? 0 : 1] += sets.filter(isWorkingSet).length;
+      counts.set(exercise.muscleGroup, count);
+    }
+  }
+  const trained = VOLUME_GROUPS.filter((group) => counts.get(group)?.some((n) => n > 0));
+  if (trained.length === 0) return "No working sets in the last 14 days.";
+  const lines = trained.map((group) => {
+    const [recent, before] = counts.get(group)!;
+    return `- ${group.toLowerCase()}: ${recent}, before that ${before}`;
+  });
+  const untrained = VOLUME_GROUPS.filter((group) => !trained.includes(group));
+  if (untrained.length > 0) lines.push(`No direct sets in 14 days: ${untrained.join(", ").toLowerCase()}`);
+  return lines.join("\n");
 }
 
 function weekBlock({ week }: FeedbackInput): string {
@@ -394,6 +469,12 @@ ${frequencyBlock(input)}
 
 ## Exercise Progression (top working set per session, newest first, with the trend)
 ${progressionBlock(input)}
+
+## Latest Sessions (every working set in order, newest session first)
+${sessionsBlock(input)}
+
+## Working Sets per Muscle Group (last 7 days, today included, then the 7 days before; main muscle only)
+${volumeBlock(input)}
 
 ## Recent PRs
 ${prsBlock(input)}

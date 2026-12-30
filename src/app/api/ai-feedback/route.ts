@@ -18,8 +18,11 @@ import { buildFeedbackPrompt, feedbackSystemPrompt, REACHED_RECENT_DAYS, type Fe
 // A Flash model with thinking can take half a minute; leave it room.
 export const maxDuration = 60;
 
-// Sessions fed to the recency and progression summaries; the newest few are also shown set by set.
-const HISTORY_SESSIONS = 12;
+// Sessions fed to the progression and volume summaries; the newest few are also
+// shown set by set. At least 13, so daily training still fills the 14-day volume.
+const HISTORY_SESSIONS = 16;
+// Room for the longest reply the prompt asks for, with several goals.
+const MAX_OUTPUT_TOKENS = 2560;
 const FREQUENCY_WINDOW_DAYS = 28;
 
 const logInclude = (completedOnly: boolean) =>
@@ -215,7 +218,7 @@ export async function POST(req: NextRequest) {
   const result = await generateTextWithFallback(
     apiKey,
     buildFeedbackPrompt(input),
-    1024,
+    MAX_OUTPUT_TOKENS,
     feedbackSystemPrompt(input),
     AI_COACH_MODEL_CHAIN,
   );

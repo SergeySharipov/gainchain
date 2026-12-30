@@ -141,15 +141,70 @@ describe("buildFeedbackPrompt", () => {
     expect(prompt).not.toContain("Curl");
   });
 
-  it("shows three top sets but counts a same-top-set run across all of them", () => {
-    const sessions = ["2026-12-08", "2026-12-04", "2026-12-01", "2026-11-27"].map((date) => ({
+  it("shows five top sets but counts a same-top-set run across all of them", () => {
+    const sessions = ["2026-12-08", "2026-12-04", "2026-12-01", "2026-11-27", "2026-11-24", "2026-11-20"].map((date) => ({
       date,
       logs: [log("row", "Row", "BACK", [set(100, 10)])],
     }));
     const progression = section(buildFeedbackPrompt(input({ history: sessions })), "Exercise Progression");
     expect(progression).toContain(
-      "- Row: 2026-12-08 100lb×10 | 2026-12-04 100lb×10 | 2026-12-01 100lb×10 (same top set 4 sessions running)",
+      "- Row: 2026-12-08 100lb×10 | 2026-12-04 100lb×10 | 2026-12-01 100lb×10 | 2026-11-27 100lb×10 | 2026-11-24 100lb×10 (same top set 6 sessions running)",
     );
+  });
+});
+
+describe("latest sessions", () => {
+  it("lists every working set in order and marks the hard ones", () => {
+    const prompt = buildFeedbackPrompt(
+      input({
+        todayLogs: [
+          log("press", "Press", "SHOULDERS", [
+            set(45, 10, { difficulty: "WARMUP" }),
+            set(95, 6, { difficulty: "HARD" }),
+            set(95, 4),
+            set(95, 3, { completed: false }),
+          ]),
+        ],
+        history: [{ date: "2026-12-08", logs: [log("row", "Row", "BACK", [set(100, 10)])] }],
+      }),
+    );
+    expect(section(prompt, "Latest Sessions")).toContain(
+      "2026-12-10 (today):\n- Press: 95lb×6 (hard), 95lb×4\n\n2026-12-08:\n- Row: 100lb×10",
+    );
+  });
+
+  it("stops after four sessions and skips a today without working sets", () => {
+    const history = ["2026-12-09", "2026-12-08", "2026-12-07", "2026-12-06", "2026-12-05"].map((date) => ({
+      date,
+      logs: [log("row", "Row", "BACK", [set(100, 10)])],
+    }));
+    const block = section(buildFeedbackPrompt(input({ history })), "Latest Sessions");
+    expect(block).not.toContain("(today)");
+    expect(block).toContain("2026-12-06:");
+    expect(block).not.toContain("2026-12-05:");
+  });
+});
+
+describe("working sets per muscle group", () => {
+  const volume = (overrides: Partial<FeedbackInput>) =>
+    section(buildFeedbackPrompt(input(overrides)), "Working Sets per Muscle Group");
+
+  it("splits the last 14 days in two weeks and drops anything older", () => {
+    const row = (date: string, sets: number) => ({
+      date,
+      logs: [log("row", "Row", "BACK", Array.from({ length: sets }, () => set(100, 10)))],
+    });
+    const block = volume({
+      todayLogs: [log("row", "Row", "BACK", [set(60, 10, { difficulty: "WARMUP" }), set(100, 10)])],
+      // 6, 7, 13 and 14 days ago.
+      history: [row("2026-12-04", 2), row("2026-12-03", 3), row("2026-11-27", 4), row("2026-11-26", 5)],
+    });
+    expect(block).toContain("- back: 3, before that 7");
+    expect(block).toContain("No direct sets in 14 days: chest, shoulders");
+  });
+
+  it("says so when nothing was trained in that time", () => {
+    expect(volume({})).toContain("No working sets in the last 14 days.");
   });
 });
 
@@ -391,22 +446,24 @@ describe("feedbackSystemPrompt", () => {
     expect(buildFeedbackPrompt(input()).startsWith("Today is 2026-12-10, Thursday.")).toBe(true);
   });
 
-  it("asks for all four sections once there is history to compare", () => {
+  it("asks for all six sections once there is history to compare", () => {
     const system = feedbackSystemPrompt(input({ history: sessions(3) }));
-    expect(system).toContain("in these four sections");
+    expect(system).toContain("in these 6 sections");
     expect(system).toContain("**Overload**");
-    expect(system).toContain("Total response: 150-230 words.");
+    expect(system).toContain("**Volume**");
+    expect(system).toContain("Total response: 400-600 words.");
     expect(system).not.toContain("so far:");
   });
 
-  it("drops Overload and shortens the reply for a new user, counting today", () => {
+  it("drops Overload and Volume and shortens the reply for a new user, counting today", () => {
     const system = feedbackSystemPrompt(
       input({ history: sessions(1), todayLogs: [log("row", "Row", "BACK", [set(100, 10)])] }),
     );
     expect(system).toContain("This user has logged 2 sessions so far");
-    expect(system).toContain("in these three sections");
+    expect(system).toContain("in these 4 sections");
     expect(system).not.toContain("**Overload**");
-    expect(system).toContain("Total response: 100-160 words.");
+    expect(system).not.toContain("**Volume**");
+    expect(system).toContain("Total response: 150-250 words.");
   });
 
   it("doesn't count a today of only planned sets", () => {
@@ -418,17 +475,16 @@ describe("feedbackSystemPrompt", () => {
 
   it("shows an example reply with the same sections", () => {
     const full = feedbackSystemPrompt(input({ history: sessions(3) }));
-    expect(full).toContain("Example of the style and length");
-    expect(full).toContain("- Deadlift dropped to 225lb×5: get back to 245lb×5.");
+    expect(full).toContain("Example of the style and depth");
+    expect(full).toContain("- Snatch-Grip Deadlift dropped from 245lb×5 to 225lb×5");
     const newUser = feedbackSystemPrompt(input({ history: sessions(1) }));
     expect(newUser).toContain("- Body weight 80 kg: reached.");
-    expect(newUser).not.toContain("Deadlift dropped");
+    expect(newUser).not.toContain("Snatch-Grip Deadlift dropped");
   });
 
   it("caps Overload and keeps pace verdicts to the goals that have one", () => {
     const system = feedbackSystemPrompt(input({ history: sessions(3) }));
-    expect(system).toContain('name up to 3 lifts marked "up"');
-    expect(system).toContain("pick the 2-3 lifts");
+    expect(system).toContain("take the 3-5 lifts");
     expect(system).toContain("say nothing about pace for any other");
   });
 
@@ -446,8 +502,8 @@ describe("feedbackSystemPrompt", () => {
     expect(without).toContain(`unless a goal in "Goals" is about them`);
   });
 
-  it("adds 20 words for each goal past the second", () => {
+  it("adds 40 words for each goal past the second", () => {
     const goals = [exerciseGoal(), exerciseGoal(), exerciseGoal(), exerciseGoal()];
-    expect(feedbackSystemPrompt(input({ history: sessions(3), goals }))).toContain("Total response: 150-270 words.");
+    expect(feedbackSystemPrompt(input({ history: sessions(3), goals }))).toContain("Total response: 400-680 words.");
   });
 });
