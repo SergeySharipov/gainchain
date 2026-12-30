@@ -15,7 +15,6 @@ export const queryKeys = {
     [...analytics, "exercise-stats", exerciseId, period] as const,
   muscleRecency: [...analytics, "muscle-recency"] as const,
   muscleParts: [...analytics, "muscle-parts"] as const,
-  musclePartHistory: (part: string) => [...analytics, "muscle-part-history", part] as const,
   progress: (period: string) => [...analytics, "progress", period] as const,
   strengthComparisons,
   strengthComparison: (exerciseId: string | null) => [...strengthComparisons, exerciseId] as const,

@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
-import { MusclePartSheet } from "@/components/analytics/muscle-part-sheet";
+import { ChevronDown } from "lucide-react";
 import { useMuscleParts, type ProgressData } from "@/hooks/use-analytics";
 import { diffDateOnlyDays, localDateString } from "@/lib/date";
 import { MUSCLE_GROUP_CONFIG } from "@/lib/muscle-groups";
@@ -85,7 +84,7 @@ function MuscleRow({
  * One row per muscle: sets this period (bar) and when it was last trained.
  * Main groups always show, so a skipped one stands out at zero; other groups
  * show only when trained this period. A group with parts opens to show the same
- * for each part, and a part opens the days it was trained.
+ * for each part.
  */
 export function MuscleBalance({
   muscleSets,
@@ -97,8 +96,6 @@ export function MuscleBalance({
   recency: { muscleGroup: string; daysSince: number }[];
 }) {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
-  const [selectedPart, setSelectedPart] = useState<MusclePart | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const { data: partDates } = useMuscleParts();
 
   const setsBy = new Map(muscleSets.map((m) => [m.muscleGroup, m.sets]));
@@ -168,15 +165,7 @@ export function MuscleBalance({
             {open && (
               <div className="pb-2">
                 {parts.map((part) => (
-                  <button
-                    key={part}
-                    type="button"
-                    onClick={() => {
-                      setSelectedPart(part);
-                      setSheetOpen(true);
-                    }}
-                    className="flex min-h-11 w-full items-center gap-3 rounded text-left focus-visible:outline-2 focus-visible:outline-primary"
-                  >
+                  <div key={part} className="flex min-h-9 items-center gap-3">
                     <MuscleRow
                       label={MUSCLE_PART_CONFIG[part].label}
                       labelClass="pl-3 text-muted-foreground"
@@ -188,8 +177,8 @@ export function MuscleBalance({
                       // left out isn't a muscle left out.
                       flagGaps={group !== "CHEST"}
                     />
-                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                  </button>
+                    <span className="w-4 shrink-0" />
+                  </div>
                 ))}
                 <p className="pl-3 text-[10px] text-muted-foreground">
                   By what each exercise emphasizes. A set can count for several parts,
@@ -200,15 +189,6 @@ export function MuscleBalance({
           </div>
         );
       })}
-
-      {selectedPart && (
-        <MusclePartSheet
-          key={selectedPart}
-          part={selectedPart}
-          open={sheetOpen}
-          onOpenChange={setSheetOpen}
-        />
-      )}
     </div>
   );
 }

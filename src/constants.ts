@@ -84,8 +84,6 @@ export const ANALYTICS = {
   HISTORY_DEFAULT_LIMIT: 10,
   HISTORY_UI_LIMIT: 20,
   HISTORY_MAX_LIMIT: 100,
-  /** Days listed when looking at one muscle part. */
-  PART_HISTORY_DAYS: 20,
 } as const;
 
 /**

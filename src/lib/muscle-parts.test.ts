@@ -3,8 +3,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   EXERCISE_PARTS,
-  exercisesForPart,
-  isMusclePart,
   MUSCLE_PART_CONFIG,
   MUSCLE_PARTS,
   partsOfExercise,
@@ -30,9 +28,10 @@ describe("exercise labels", () => {
 
   it("has a name and exercises for every part", () => {
     const parts = Object.values(MUSCLE_PARTS).flat();
+    const labelled = Object.values(EXERCISE_PARTS).flatMap((labels) => Object.values(labels).flat());
     expect(Object.keys(MUSCLE_PART_CONFIG).sort()).toEqual([...parts].sort());
     for (const part of parts) {
-      expect(exercisesForPart(part).length, part).toBeGreaterThan(0);
+      expect(labelled).toContain(part);
     }
   });
 
@@ -45,11 +44,5 @@ describe("exercise labels", () => {
   it("counts deadlifts, a back exercise, for hamstrings and glutes", () => {
     const parts = partsOfExercise({ name: "Deadlift", muscleGroup: "BACK" });
     expect(parts).toEqual(expect.arrayContaining(["HAMSTRINGS", "GLUTES"]));
-  });
-
-  it("only accepts real parts", () => {
-    expect(isMusclePart("LATS")).toBe(true);
-    expect(isMusclePart("CHEST")).toBe(false);
-    expect(isMusclePart("toString")).toBe(false);
   });
 });

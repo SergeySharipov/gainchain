@@ -158,16 +158,3 @@ export function partsOfExercise({ name, muscleGroup }: NamedExercise): readonly 
     muscleGroup in EXERCISE_PARTS ? EXERCISE_PARTS[muscleGroup as SplitGroup] : undefined;
   return labels?.[name] ?? [];
 }
-
-export function isMusclePart(value: string): value is MusclePart {
-  return Object.hasOwn(MUSCLE_PART_CONFIG, value);
-}
-
-/** The exercises, of any group, that emphasize `part`. */
-export function exercisesForPart(part: MusclePart): NamedExercise[] {
-  return (Object.keys(EXERCISE_PARTS) as SplitGroup[]).flatMap((muscleGroup) =>
-    Object.entries(EXERCISE_PARTS[muscleGroup])
-      .filter(([, parts]) => parts.includes(part))
-      .map(([name]) => ({ name, muscleGroup })),
-  );
-}

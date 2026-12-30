@@ -101,18 +101,6 @@ function lastDateByPart(parts: { part: MusclePart; lastDate: string }[]) {
   return new Map(parts.map(({ part, lastDate }) => [part, lastDate]));
 }
 
-export type PartHistoryDay = {
-  date: string;
-  exercises: { id: string; name: string; sets: number }[];
-};
-
-export function useMusclePartHistory(part: MusclePart) {
-  return useQuery<PartHistoryDay[]>({
-    queryKey: queryKeys.musclePartHistory(part),
-    queryFn: () => apiFetch(`/api/analytics/muscle-parts/${part}`),
-  });
-}
-
 export type ExerciseStatsPeriod = "all" | "year" | "6months" | "3months" | "30days";
 
 export type ExerciseStatsChartPoint = {
