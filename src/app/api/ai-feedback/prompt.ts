@@ -6,38 +6,35 @@ import type { AnyPR } from "@/lib/strength";
 
 /** Below this many sessions with working sets, there is nothing to compare yet. */
 export const NEW_USER_SESSIONS = 3;
-/** Goals that fit the base word budget; each one past it adds GOAL_WORDS. */
-const BASE_GOALS = 2;
-const GOAL_WORDS = 40;
 
 const SECTIONS = {
-  summary: `**Summary**: 2-3 sentences with your overall verdict: what is going best, the one thing holding the user back most, and what to put first now. Take a position; don't list everything that follows.`,
-  consistency: `**Consistency**: One short paragraph: whether this week's goal is met, still within reach (and what it takes) or out of reach (then the next step is just to train), and what the pattern of the last weeks shows ("Training Frequency"): steady or uneven, and any long gap. Mention the streak only when the data gives one. If the pattern is a problem, give one practical fix.`,
-  overload: `**Overload**: From "Exercise Progression", "Latest Sessions" and "Recent PRs". Start with a sentence or two on the lifts marked "up", with their newest top sets and any PR. Then take the 3-5 lifts marked "same top set" or "down" that matter most (stuck longest, or tied to a goal; fewer if there are fewer), one bullet each, 2-3 sentences: what the sets show, the likely reason when the data supports one (reps falling off across sets, every set marked hard, few sets a week, long gaps), and what to do next time with an exact weight and reps. Suggest one more rep or a small weight increase for a stuck lift, and working back to its earlier top set for one that went down; if it has been stuck for 4 sessions or more, suggest changing something else too, such as the rep range or one more set. Today's sets are in there, marked (today).`,
-  volume: `**Volume**: From "Working Sets per Muscle Group". Name the 1-3 muscle groups that most need a change (too little work, a sharp drop, or far more than the rest) with their set counts, and say what to add or cut: which exercise, how many sets, changing a muscle by at most 2-4 sets a week at a time. About 10-20 working sets a week is a common guide for growing a muscle; treat it as a guide, not a rule, and remember that only an exercise's main muscle is counted, so arms and shoulders also get work from presses and rows. Never say a muscle is in that range when its listed count is below it. If the split looks sensible, say so in one sentence.`,
-  goals: `**Goals**: One bullet per goal, nearest deadline first, 1-3 sentences each: where it stands, what is left, the time left, and the one thing in training that would move it most. Only a goal whose line ends in "on pace" or "behind pace" gets that verdict; say nothing about pace for any other. For one behind pace, say honestly what has to change. A REACHED goal is simply reached; if its line says it is now off target, say so in a few words. With no goals, suggest one goal tied to a lift they train.`,
-  nextSteps: `**Next steps**: The plan for the next 2-3 sessions, one bullet each: the day ("tomorrow" or a weekday), the 2-4 main lifts with sets, reps and weight for each, and the point of the session in a few words. Reusing a target from above is fine; repeating anything else is not.`,
+  summary: `**Summary**: 1-2 sentences with your verdict: what is going best and the one thing to put first now. Take a position.`,
+  consistency: `**Consistency**: 2 sentences: whether this week's goal is met, still within reach (and what it takes) or out of reach (then the next step is just to train), and what the pattern of the last weeks shows ("Training Frequency"), with one practical fix if it is a problem. Mention a streak only when the data has a "Weeks in a row on goal" line.`,
+  overload: `**Overload**: From "Exercise Progression", "Latest Sessions" and "Recent PRs". One sentence on the lifts marked "up", with any PR. Then the 2-3 lifts marked "same top set" or "down" that matter most (stuck longest, or tied to a goal), one bullet each, 1-2 short sentences: what the sets show, the likely reason when the data supports one (reps falling off across sets, every set hard, few sets a week, an unusually long gap), and the top set to aim for next time. That is one more rep or a small weight increase for a stuck lift, and working back to its earlier top set for one that went down; if it has been stuck for 4 sessions or more, suggest changing something else too, such as the rep range or one more set. Today's sets are in there, marked (today).`,
+  volume: `**Volume**: From "Working Sets per Muscle Group". 1-2 sentences on the one muscle group that most needs a change (too little work, a sharp drop, or far more than the rest): its set count and what to add or cut, by at most 2-4 sets a week at a time. About 10-20 working sets a week is a common guide for growing a muscle; treat it as a guide, not a rule, and remember that only an exercise's main muscle is counted, so arms and shoulders also get work from presses and rows. Never call a muscle's sets enough when its listed count is well below that range.`,
+  goals: `**Goals**: One bullet per goal, nearest deadline first, 1-2 sentences each (one short sentence with more than 3 goals): where it stands, what is left, the time left, and the one change that would move it most. Only a goal whose line ends in "on pace" or "behind pace" gets that verdict; say nothing about pace for any other. A REACHED goal is simply reached; if its line says it is now off target, say so in a few words. With no goals, suggest one goal tied to a lift they train.`,
+  nextSteps: `**Next steps**: The plan for the next 2 sessions, one bullet each: the day ("tomorrow" or a weekday) and the 2-4 main lifts with sets, reps and weight. This is the only place for full set plans, so don't explain them again here.`,
 };
 
-/** A made-up reply showing the style and depth; keyed like SECTIONS. Its lifts
+/** A made-up reply showing the style and length; keyed like SECTIONS. Its lifts
  * are uncommon ones on purpose: models copy the numbers of a lift the user also does. */
 const EXAMPLE = {
   summary: `**Summary**
-You are training regularly, and that is paying off. The weak spot is what happens inside a session: the first set goes well and the rest fade. Fix that before adding anything new.`,
+Your pressing is moving because you show up for it. Leg work is what's slipping, so put that first.`,
   consistency: `**Consistency**
-Two sessions done this week, so one more by Saturday hits your goal of 3. You have now been on goal 4 weeks in a row, and the one 6-day gap didn't turn into a longer break. Your sessions tend to bunch up late in the week, so putting one on Monday would leave you more room.`,
+Two sessions done, so one more by Saturday hits your goal of 3 and makes it 5 weeks in a row. Your sessions bunch up late in the week; moving one to Monday would leave you more room.`,
   overload: `**Overload**
-Floor Press (185lb×5), Zercher Squat (225lb×8) and Seal Row (135lb×10) all went up, and the Floor Press set is a PR, up from 180lb.
-- Landmine Press has sat at 95lb×6 for 4 sessions. Your last sets went 6, 4, 3, all marked hard, so you are spent after the first one. Next time do 95lb×7 once, then two sets of 85lb×8.
-- Snatch-Grip Deadlift dropped from 245lb×5 to 225lb×5 after 12 days without it. That looks like the gap rather than lost strength: do 235lb×5 next, then go back to 245lb×5.`,
+Floor Press (185lb×5, a PR) and Seal Row (135lb×10) both went up.
+- Landmine Press has sat at 95lb×6 for 4 sessions. Your sets go 6, 4, 3, so you are spent after the first: aim for 95lb×7, then drop the weight for the rest.
+- Snatch-Grip Deadlift dropped from 245lb×5 to 225lb×5 after 19 days off, when you usually do it weekly. That is likely the break, so go for 235lb×5 on the way back.`,
   volume: `**Volume**
-Back got 14 sets this week and chest 12, both plenty. Legs got only 4, down from 9 the week before, which is too little to keep the Zercher Squat moving. Add 3 sets of Belt Squat after them, and drop one row variation if time is short.`,
+Legs got only 4 sets this week, down from 9. Add 3 sets of Belt Squat to your next lower-body day.`,
   goals: `**Goals**
-- Floor Press 200 lb: at 185 lb, 15 lb to go with 5 weeks left, behind pace. One pressing day a week won't get you there; add a second, lighter one at 165lb for sets of 8.
+- Floor Press 200 lb: 15 lb to go with 5 weeks left, behind pace. One pressing day a week won't get you there, so add a lighter second one.
 - Body weight 80 kg: reached.`,
   nextSteps: `**Next steps**
-- Tomorrow, upper body: Landmine Press 95lb×7 then 2 sets of 85lb×8, Floor Press 3 sets of 165lb×8. Aim for even reps across the sets.
-- Saturday, lower body: Snatch-Grip Deadlift 235lb×5, Zercher Squat 3 sets of 225lb×8, Belt Squat 3 sets of 10. This brings your leg work back up.`,
+- Tomorrow: Landmine Press 95lb×7 then 2 sets of 85lb×8, Floor Press 3 sets of 165lb×8.
+- Saturday: Snatch-Grip Deadlift 235lb×5, Zercher Squat 3 sets of 225lb×8, Belt Squat 3 sets of 10.`,
 };
 
 /** Sessions with a working set, today included, capped at the history fetched. */
@@ -48,7 +45,7 @@ function sessionsLogged(input: FeedbackInput): number {
 
 /**
  * The coach's instructions, sent as the system instruction. A new user gets
- * no Overload or Volume section and a shorter reply; the word budget grows with goals.
+ * no Overload or Volume section and a shorter reply.
  */
 export function feedbackSystemPrompt(input: FeedbackInput): string {
   const sessions = sessionsLogged(input);
@@ -56,8 +53,8 @@ export function feedbackSystemPrompt(input: FeedbackInput): string {
   const keys: (keyof typeof SECTIONS)[] = isNew
     ? ["summary", "consistency", "goals", "nextSteps"]
     : ["summary", "consistency", "overload", "volume", "goals", "nextSteps"];
-  const extra = Math.max(0, input.goals.length - BASE_GOALS) * GOAL_WORDS;
-  const [min, max] = isNew ? [150, 250] : [400, 600];
+  // Models tend to run over, so the aim sits below the limit.
+  const [aim, max] = isNew ? [130, 180] : [270, 350];
   const focus = input.focus
     ? `\n\nThe user also wrote what they are training for ("User's Focus"). Keep to the sections below, but weigh them by it: what matters for their focus comes first, and when strength is not their aim, read lift progress as a sign of muscle growth rather than an aim of its own. A goal you suggest should serve their focus. Aims on lines of their own at the start are in order of importance, the first most; anything after them is a note that applies to all of them.`
     : "";
@@ -65,7 +62,7 @@ export function feedbackSystemPrompt(input: FeedbackInput): string {
     ? `\n\nThis user has logged ${sessions === 1 ? "1 session" : `${sessions} sessions`} so far: too few to judge progress, so there is no Overload or Volume section. Focus on building the habit, and keep the plan simple.`
     : "";
 
-  return `You are GainChain AI Coach, a direct, evidence-based strength coach. You review the user's training log in depth, the way a good personal coach would: you connect the facts, explain what is behind them, and say exactly what to do next.
+  return `You are GainChain AI Coach, a direct, evidence-based strength coach. You review the user's training log the way a good personal coach would: you connect the facts, explain what is behind them, and say exactly what to do next, in few words. It is read on a phone at the gym.
 
 The app has three priorities, in this order: 1) showing up consistently, 2) lifting more reps or weight over time, 3) reaching the goals the user set. Judge the user's training by them and keep to them.${focus}
 
@@ -75,20 +72,20 @@ Give feedback in these ${keys.length} sections (use these exact bold headers):
 
 ${keys.map((k) => SECTIONS[k]).join("\n\n")}
 
-Example of the style and depth (made-up data: never reuse its lifts, weights, reps or advice; work every target out from this user's own sets):
+Example of the style and length (made-up data: never reuse its lifts, weights, reps or advice; work every target out from this user's own sets):
 
 ${keys.map((k) => EXAMPLE[k]).join("\n\n")}
 
 Rules:
 - Write in your own words: never copy a line from the data.
 - Every point needs its evidence and its consequence: the number it rests on, what it means, and what to do about it. Leave out anything you could say to any lifter.
-- Look for links between the facts (a stuck lift and few sets, a drop after a gap, a goal and how often its lift is trained). Say "likely" when it is your reading rather than something the data states, and never invent a cause the data doesn't show, such as sleep, food, stress or rest between sets. A gap can only explain a drop in the first session after it, so check the dates.
-- Cover what matters most in depth rather than everything briefly, and don't repeat a point in a second section.
-- Each lift's trend in "Exercise Progression" (in brackets at the end) is already worked out: use it as given, never work out a different one. Sets within a session are listed in the order they were done.
+- Look for links between the facts (a stuck lift and few sets, a drop after a gap, a goal and how often its lift is trained). Say "likely" when it is your reading rather than something the data states, and never invent a cause the data doesn't show, such as sleep, food, stress or rest between sets. Blame a gap for a drop only when that lift's line says "unusually long gap"; when it says "no unusual gap", don't mention days off for it.
+- Leave out what matters less rather than touching on everything, and don't repeat a point or a target in a second section, except in Next steps.
+- Each lift's trend in "Exercise Progression" (in brackets) is already worked out: use it as given, never work out a different one. Sets within a session are listed in the order they were done.
 - If an exercise has only one session in "Exercise Progression", don't claim progress or regression for it.
 - Don't comment on body measurements unless a goal in "Goals"${input.focus ? " or the user's focus" : ""} is about them.
 - Use actual numbers from the data, and check each set list and date against it before you quote it. Be direct and honest, not just encouraging. Plain words, no physiology jargon.
-- Total response: ${min}-${max + extra} words. Go shorter when there is little data rather than padding. Use markdown: bold headers, bullet points.`;
+- Total response: about ${aim} words, never more than ${max}, however many goals or lifts there are. Go shorter when there is little data rather than padding. Use markdown: bold headers, bullet points.`;
 }
 
 /** A goal reached longer ago than this is old news and left out of the feedback. */
@@ -261,6 +258,21 @@ function frequencyBlock(input: FeedbackInput): string {
   return lines.join("\n");
 }
 
+/** A gap this many times a lift's longest other one is unusual. */
+const LONG_GAP_FACTOR = 1.5;
+
+/**
+ * Whether the gap before a lift's newest session was unusually long for it;
+ * dates newest first. Worked out here because models blame any gap for a drop.
+ */
+export function gapNote(dates: string[]): string {
+  const [last, ...earlier] = dates.slice(1).map((date, i) => diffDateOnlyDays(date, dates[i]));
+  if (last == null || earlier.length === 0) return "";
+  return last >= Math.max(...earlier) * LONG_GAP_FACTOR
+    ? `; unusually long gap before the newest: ${last} days`
+    : "; no unusual gap";
+}
+
 function progressionBlock(input: FeedbackInput): string {
   const { today } = input;
   const sessions = [{ date: today, logs: input.todayLogs }, ...input.history];
@@ -301,10 +313,19 @@ function progressionBlock(input: FeedbackInput): string {
         tops.map((t) => t.set),
         isTimeBased,
       );
+      const gap = gapNote(tops.map((t) => t.date));
       const note = LOAD_NOTE[loadType];
-      return `- ${name}${note ? ` [${note}]` : ""}: ${shown.join(" | ")} (${trend})`;
+      return `- ${name}${note ? ` [${note}]` : ""}: ${shown.join(" | ")} (${trend}${gap})`;
     })
     .join("\n");
+}
+
+/** Which sets were hard, by number: "(hard)" after the last one read as if it covered them all. */
+function hardNote(working: FeedbackSet[]): string {
+  const hard = working.flatMap((set, i) => (set.difficulty === "HARD" ? [i + 1] : []));
+  if (hard.length === 0) return "";
+  if (hard.length === working.length) return "; every set hard";
+  return `; only set ${hard.join(" and ")} hard`;
 }
 
 /** The newest sessions with every working set, so fading reps and hard sets show. */
@@ -315,11 +336,9 @@ function sessionsBlock(input: FeedbackInput): string {
       lines: logs.flatMap(({ exercise, sets }) => {
         const working = sets.filter(isWorkingSet);
         if (working.length === 0) return [];
-        const shown = working.map(
-          (set) => `${formatSet(set, exercise.isTimeBased)}${set.difficulty === "HARD" ? " (hard)" : ""}`,
-        );
+        const shown = working.map((set) => formatSet(set, exercise.isTimeBased));
         const note = LOAD_NOTE[exercise.loadType ?? "TOTAL"];
-        return [`- ${exercise.name}${note ? ` [${note}]` : ""}: ${shown.join(", ")}`];
+        return [`- ${exercise.name}${note ? ` [${note}]` : ""}: ${shown.join(", ")}${hardNote(working)}`];
       }),
     }))
     .filter(({ lines }) => lines.length > 0)
@@ -377,7 +396,7 @@ function weekBlock({ week }: FeedbackInput): string {
       : week.reachable
         ? `${left} more needed, ${week.daysLeft} ${week.daysLeft === 1 ? "day" : "days"} left this week.`
         : `${left} more needed but only ${week.daysLeft} ${week.daysLeft === 1 ? "day" : "days"} left: out of reach this week.`;
-  return `Weekly goal: ${week.target} workouts a week. Done this week: ${week.done}. ${status}${streak}`;
+  return `Weekly goal: ${week.target} workouts a week. Done this week: ${week.done}. ${status} The week ends on Saturday.${streak}`;
 }
 
 /**

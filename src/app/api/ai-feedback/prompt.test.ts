@@ -3,6 +3,7 @@ import type { MuscleGroup } from "@prisma/client";
 import {
   buildFeedbackPrompt,
   feedbackSystemPrompt,
+  gapNote,
   goalPace,
   liftTrend,
   topSet,
@@ -148,8 +149,20 @@ describe("buildFeedbackPrompt", () => {
     }));
     const progression = section(buildFeedbackPrompt(input({ history: sessions })), "Exercise Progression");
     expect(progression).toContain(
-      "- Row: 2026-12-08 100lb×10 | 2026-12-04 100lb×10 | 2026-12-01 100lb×10 | 2026-11-27 100lb×10 | 2026-11-24 100lb×10 (same top set 6 sessions running)",
+      "- Row: 2026-12-08 100lb×10 | 2026-12-04 100lb×10 | 2026-12-01 100lb×10 | 2026-11-27 100lb×10 | 2026-11-24 100lb×10 (same top set 6 sessions running; no unusual gap)",
     );
+  });
+});
+
+describe("gapNote", () => {
+  it("flags a gap clearly longer than the lift's others", () => {
+    expect(gapNote(["2026-12-20", "2026-12-01", "2026-11-24"])).toBe("; unusually long gap before the newest: 19 days");
+    expect(gapNote(["2026-12-07", "2026-12-01", "2026-11-22"])).toBe("; no unusual gap");
+  });
+
+  it("says nothing without an earlier gap to compare with", () => {
+    expect(gapNote(["2026-12-07", "2026-12-01"])).toBe("");
+    expect(gapNote(["2026-12-07"])).toBe("");
   });
 });
 
@@ -169,7 +182,15 @@ describe("latest sessions", () => {
       }),
     );
     expect(section(prompt, "Latest Sessions")).toContain(
-      "2026-12-10 (today):\n- Press: 95lb×6 (hard), 95lb×4\n\n2026-12-08:\n- Row: 100lb×10",
+      "2026-12-10 (today):\n- Press: 95lb×6, 95lb×4; only set 1 hard\n\n2026-12-08:\n- Row: 100lb×10",
+    );
+  });
+
+  it("says when every set was hard", () => {
+    const hard = { difficulty: "HARD" } as const;
+    const history = [{ date: "2026-12-09", logs: [log("row", "Row", "BACK", [set(100, 10, hard), set(100, 8, hard)])] }];
+    expect(section(buildFeedbackPrompt(input({ history })), "Latest Sessions")).toContain(
+      "- Row: 100lb×10, 100lb×8; every set hard",
     );
   });
 
@@ -254,7 +275,7 @@ describe("weekly goal and streak", () => {
 
   it("states what is left and the days left", () => {
     const block = section(buildFeedbackPrompt(input({ week: week() })), "Weekly Goal and Streak");
-    expect(block).toContain("Weekly goal: 4 workouts a week. Done this week: 1. 3 more needed, 3 days left this week.");
+    expect(block).toContain("Weekly goal: 4 workouts a week. Done this week: 1. 3 more needed, 3 days left this week. The week ends on Saturday.");
     expect(block).toContain("Weeks in a row on goal: 5");
   });
 
@@ -451,7 +472,7 @@ describe("feedbackSystemPrompt", () => {
     expect(system).toContain("in these 6 sections");
     expect(system).toContain("**Overload**");
     expect(system).toContain("**Volume**");
-    expect(system).toContain("Total response: 400-600 words.");
+    expect(system).toContain("about 270 words, never more than 350");
     expect(system).not.toContain("so far:");
   });
 
@@ -463,7 +484,7 @@ describe("feedbackSystemPrompt", () => {
     expect(system).toContain("in these 4 sections");
     expect(system).not.toContain("**Overload**");
     expect(system).not.toContain("**Volume**");
-    expect(system).toContain("Total response: 150-250 words.");
+    expect(system).toContain("about 130 words, never more than 180");
   });
 
   it("doesn't count a today of only planned sets", () => {
@@ -475,7 +496,7 @@ describe("feedbackSystemPrompt", () => {
 
   it("shows an example reply with the same sections", () => {
     const full = feedbackSystemPrompt(input({ history: sessions(3) }));
-    expect(full).toContain("Example of the style and depth");
+    expect(full).toContain("Example of the style and length");
     expect(full).toContain("- Snatch-Grip Deadlift dropped from 245lb×5 to 225lb×5");
     const newUser = feedbackSystemPrompt(input({ history: sessions(1) }));
     expect(newUser).toContain("- Body weight 80 kg: reached.");
@@ -484,12 +505,12 @@ describe("feedbackSystemPrompt", () => {
 
   it("caps Overload and keeps pace verdicts to the goals that have one", () => {
     const system = feedbackSystemPrompt(input({ history: sessions(3) }));
-    expect(system).toContain("take the 3-5 lifts");
+    expect(system).toContain("Then the 2-3 lifts");
     expect(system).toContain("say nothing about pace for any other");
   });
 
-  it("lets Next steps reuse a target from above", () => {
-    expect(feedbackSystemPrompt(input({ history: sessions(3) }))).toContain("Reusing a target from above is fine");
+  it("lets only Next steps repeat a target", () => {
+    expect(feedbackSystemPrompt(input({ history: sessions(3) }))).toContain("in a second section, except in Next steps");
   });
 
   it("weighs the sections by the user's focus only when one is written", () => {
@@ -502,8 +523,8 @@ describe("feedbackSystemPrompt", () => {
     expect(without).toContain(`unless a goal in "Goals" is about them`);
   });
 
-  it("adds 40 words for each goal past the second", () => {
+  it("keeps the same word limit however many goals there are", () => {
     const goals = [exerciseGoal(), exerciseGoal(), exerciseGoal(), exerciseGoal()];
-    expect(feedbackSystemPrompt(input({ history: sessions(3), goals }))).toContain("Total response: 400-680 words.");
+    expect(feedbackSystemPrompt(input({ history: sessions(3), goals }))).toContain("never more than 350");
   });
 });

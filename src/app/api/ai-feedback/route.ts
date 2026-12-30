@@ -22,7 +22,7 @@ export const maxDuration = 60;
 // shown set by set. At least 13, so daily training still fills the 14-day volume.
 const HISTORY_SESSIONS = 16;
 // Room for the longest reply the prompt asks for, with several goals.
-const MAX_OUTPUT_TOKENS = 2560;
+const MAX_OUTPUT_TOKENS = 1536;
 const FREQUENCY_WINDOW_DAYS = 28;
 
 const logInclude = (completedOnly: boolean) =>
