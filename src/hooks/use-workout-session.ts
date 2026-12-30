@@ -183,27 +183,33 @@ export function useSetAttended() {
   return useMutation(setAttendedMutationOptions(queryClient));
 }
 
-export function addExerciseMutationOptions(queryClient: QueryClient) {
+export function addExercisesMutationOptions(queryClient: QueryClient) {
   return mutationOptions({
     mutationKey: SESSION_MUTATION_KEY,
     mutationFn: ({
       sessionId,
-      exerciseId,
+      exerciseIds,
     }: {
       sessionId: string;
-      exerciseId: string;
+      exerciseIds: string[];
     }) =>
-      apiFetch<ExerciseLogWithDetails>(`/api/workout-sessions/${sessionId}/exercises`, {
+      apiFetch<ExerciseLogWithDetails[]>(`/api/workout-sessions/${sessionId}/exercises`, {
         method: "POST",
-        body: JSON.stringify({ exerciseId, addTemplateSets: true }),
+        body: JSON.stringify({ exerciseIds, addTemplateSets: true }),
       }),
-    meta: { errorMessage: "Couldn't add the exercise. Check your connection and try again." },
-    // The server picks the template sets, so the card can't be drawn before it
-    // answers; show the new log as soon as it does instead of after a refetch.
-    onSuccess: (log, { sessionId }) => {
+    meta: { errorMessage: "Couldn't add to your workout. Check your connection and try again." },
+    // The server picks the template sets, so the cards can't be drawn before it
+    // answers; show the new logs as soon as it does instead of after a refetch.
+    onSuccess: (logs, { sessionId }) => {
       queryClient.setQueriesData<SessionData>({ queryKey: queryKeys.sessions }, (old) =>
-        old && old.id === sessionId && !old.exerciseLogs.some((l) => l.id === log.id)
-          ? { ...old, exerciseLogs: [...old.exerciseLogs, log] }
+        old && old.id === sessionId
+          ? {
+              ...old,
+              exerciseLogs: [
+                ...old.exerciseLogs,
+                ...logs.filter((log) => !old.exerciseLogs.some((l) => l.id === log.id)),
+              ],
+            }
           : old,
       );
       queryClient.invalidateQueries({ queryKey: queryKeys.calendar });
@@ -214,9 +220,9 @@ export function addExerciseMutationOptions(queryClient: QueryClient) {
   });
 }
 
-export function useAddExercise() {
+export function useAddExercises() {
   const queryClient = useQueryClient();
-  return useMutation(addExerciseMutationOptions(queryClient));
+  return useMutation(addExercisesMutationOptions(queryClient));
 }
 
 // Add a generated plan: every exercise with its planned sets, all or nothing.

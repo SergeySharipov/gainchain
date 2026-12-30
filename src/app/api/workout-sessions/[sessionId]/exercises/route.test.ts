@@ -4,7 +4,7 @@ import { day, jsonRequest, params, signedIn, signedOut, TEST_USER_ID } from "../
 
 const m = vi.hoisted(() => {
   const tx = {
-    exerciseLog: { create: vi.fn(), findFirst: vi.fn(), findUniqueOrThrow: vi.fn(), update: vi.fn() },
+    exerciseLog: { createManyAndReturn: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn() },
     exerciseSet: { createMany: vi.fn() },
   };
   return {
@@ -13,7 +13,7 @@ const m = vi.hoisted(() => {
     sessionFindFirst: vi.fn(),
     logFindFirst: vi.fn(),
     logCount: vi.fn(),
-    exerciseFindUnique: vi.fn(),
+    exerciseCount: vi.fn(),
     transaction: vi.fn(),
   };
 });
@@ -22,7 +22,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     workoutSession: { findFirst: m.sessionFindFirst },
     exerciseLog: { findFirst: m.logFindFirst, count: m.logCount },
-    exercise: { findUnique: m.exerciseFindUnique },
+    exercise: { count: m.exerciseCount },
     $transaction: m.transaction,
   },
 }));
@@ -38,11 +38,12 @@ const reorder = (body: unknown) => PATCH(jsonRequest(body, "PATCH"), ctx);
 beforeEach(() => {
   m.requireAuth.mockResolvedValue(signedIn());
   m.sessionFindFirst.mockResolvedValue({ id: "s1", userId: TEST_USER_ID, date: day("2026-12-09") });
-  m.exerciseFindUnique.mockResolvedValue({ id: "e1" });
+  // By default every exercise asked about exists.
+  m.exerciseCount.mockImplementation(async ({ where }) => where.id.in.length);
   m.transaction.mockImplementation(async (fn) => fn(m.tx));
   m.tx.exerciseLog.findFirst.mockResolvedValue(null);
-  m.tx.exerciseLog.create.mockResolvedValue({ id: "log-new" });
-  m.tx.exerciseLog.findUniqueOrThrow.mockResolvedValue({ id: "log-new", sets: [] });
+  m.tx.exerciseLog.createManyAndReturn.mockResolvedValue([{ id: "log-new", exerciseId: "e1" }]);
+  m.tx.exerciseLog.findMany.mockResolvedValue([{ id: "log-new", sets: [] }]);
 });
 
 describe("POST /api/workout-sessions/[sessionId]/exercises", () => {
@@ -65,6 +66,9 @@ describe("POST /api/workout-sessions/[sessionId]/exercises", () => {
   it.each([
     ["no exercise", {}],
     ["a non-string exercise", { exerciseId: 5 }],
+    ["an empty list", { exerciseIds: [] }],
+    ["a list with a non-string", { exerciseIds: ["e1", 5] }],
+    ["an oversized list", { exerciseIds: Array(51).fill("e1") }],
     ["a non-boolean addTemplateSets", { exerciseId: "e1", addTemplateSets: "yes" }],
   ])("rejects %s with 400, before touching the session", async (_label, body) => {
     expect((await post(body)).status).toBe(400);
@@ -72,7 +76,7 @@ describe("POST /api/workout-sessions/[sessionId]/exercises", () => {
   });
 
   it("rejects an exercise that doesn't exist with 400 instead of a foreign-key 500", async () => {
-    m.exerciseFindUnique.mockResolvedValue(null);
+    m.exerciseCount.mockResolvedValue(0);
     const res = await post({ exerciseId: "ghost" });
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "Unknown exercise" });
@@ -82,36 +86,37 @@ describe("POST /api/workout-sessions/[sessionId]/exercises", () => {
   it("puts the first exercise at order 0", async () => {
     const res = await post({ exerciseId: "e1" }); // no logs in the session yet
     expect(res.status).toBe(201);
-    expect(m.tx.exerciseLog.create).toHaveBeenCalledWith({ data: { sessionId: "s1", exerciseId: "e1", order: 0 } });
+    expect(m.tx.exerciseLog.createManyAndReturn.mock.calls[0][0].data).toEqual([{ sessionId: "s1", exerciseId: "e1", order: 0 }]);
+    expect(await res.json()).toEqual({ id: "log-new", sets: [] });
   });
 
   it("appends after the highest existing order, read inside the transaction", async () => {
     m.tx.exerciseLog.findFirst.mockResolvedValue({ order: 4 });
     await post({ exerciseId: "e1" });
     expect(m.tx.exerciseLog.findFirst.mock.calls[0][0]).toMatchObject({ where: { sessionId: "s1" }, orderBy: { order: "desc" } });
-    expect(m.tx.exerciseLog.create.mock.calls[0][0].data.order).toBe(5);
+    expect(m.tx.exerciseLog.createManyAndReturn.mock.calls[0][0].data[0].order).toBe(5);
   });
 
   it("retries with the next free order when a concurrent add took the same one", async () => {
     m.tx.exerciseLog.findFirst.mockResolvedValueOnce({ order: 4 }).mockResolvedValueOnce({ order: 5 });
-    m.tx.exerciseLog.create
+    m.tx.exerciseLog.createManyAndReturn
       .mockRejectedValueOnce(uniqueViolation())
-      .mockResolvedValueOnce({ id: "log-new" });
+      .mockResolvedValueOnce([{ id: "log-new", exerciseId: "e1" }]);
     const res = await post({ exerciseId: "e1" });
     expect(res.status).toBe(201);
-    expect(m.tx.exerciseLog.create.mock.calls.map(([arg]) => arg.data.order)).toEqual([5, 6]);
+    expect(m.tx.exerciseLog.createManyAndReturn.mock.calls.map(([arg]) => arg.data[0].order)).toEqual([5, 6]);
   });
 
   it("gives up after a few collisions instead of looping", async () => {
-    m.tx.exerciseLog.create.mockRejectedValue(uniqueViolation());
+    m.tx.exerciseLog.createManyAndReturn.mockRejectedValue(uniqueViolation());
     await expect(post({ exerciseId: "e1" })).rejects.toThrow();
-    expect(m.tx.exerciseLog.create).toHaveBeenCalledTimes(3);
+    expect(m.tx.exerciseLog.createManyAndReturn).toHaveBeenCalledTimes(3);
   });
 
   it("does not retry other errors", async () => {
-    m.tx.exerciseLog.create.mockRejectedValue(new Error("connection lost"));
+    m.tx.exerciseLog.createManyAndReturn.mockRejectedValue(new Error("connection lost"));
     await expect(post({ exerciseId: "e1" })).rejects.toThrow("connection lost");
-    expect(m.tx.exerciseLog.create).toHaveBeenCalledTimes(1);
+    expect(m.tx.exerciseLog.createManyAndReturn).toHaveBeenCalledTimes(1);
   });
 
   it("looks up previous sets only from the user's earlier sessions", async () => {
@@ -139,6 +144,45 @@ describe("POST /api/workout-sessions/[sessionId]/exercises", () => {
     m.logFindFirst.mockResolvedValue(null);
     await post({ exerciseId: "e1", addTemplateSets: true });
     expect(m.tx.exerciseSet.createMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/workout-sessions/[sessionId]/exercises with a list", () => {
+  const history: Record<string, object[]> = { e1: [{ weight: 100, reps: 8 }], e2: [{ weight: 50, reps: 12 }] };
+  beforeEach(() => {
+    m.logFindFirst.mockImplementation(async ({ where }) => ({ sets: history[where.exerciseId] }));
+    m.tx.exerciseLog.createManyAndReturn.mockImplementation(async ({ data }) =>
+      data.map((d: { exerciseId: string; order: number }) => ({ id: `log-${d.order}`, exerciseId: d.exerciseId })),
+    );
+  });
+
+  it("adds them all in one transaction, in the order given, and returns the list", async () => {
+    m.tx.exerciseLog.findFirst.mockResolvedValue({ order: 2 });
+    m.tx.exerciseLog.findMany.mockResolvedValue([{ id: "log-3" }, { id: "log-4" }]);
+    const res = await post({ exerciseIds: ["e2", "e1"] });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual([{ id: "log-3" }, { id: "log-4" }]);
+    expect(m.transaction).toHaveBeenCalledTimes(1);
+    expect(m.tx.exerciseLog.createManyAndReturn.mock.calls[0][0].data).toEqual([
+      { sessionId: "s1", exerciseId: "e2", order: 3 },
+      { sessionId: "s1", exerciseId: "e1", order: 4 },
+    ]);
+  });
+
+  it("gives each exercise its own previous sets, including one picked twice", async () => {
+    await post({ exerciseIds: ["e1", "e2", "e1"], addTemplateSets: true });
+    expect(m.logFindFirst).toHaveBeenCalledTimes(2);
+    expect(m.tx.exerciseSet.createMany.mock.calls[0][0].data).toMatchObject([
+      { exerciseLogId: "log-0", setNumber: 1, weight: 100, reps: 8 },
+      { exerciseLogId: "log-1", setNumber: 1, weight: 50, reps: 12 },
+      { exerciseLogId: "log-2", setNumber: 1, weight: 100, reps: 8 },
+    ]);
+  });
+
+  it("adds nothing when any exercise doesn't exist", async () => {
+    m.exerciseCount.mockResolvedValue(1);
+    expect((await post({ exerciseIds: ["e1", "ghost"] })).status).toBe(400);
+    expect(m.transaction).not.toHaveBeenCalled();
   });
 });
 

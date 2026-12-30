@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { QueryClient } from "@tanstack/react-query";
 import { makeQueryClient, mutate, requestSent, stubFetch } from "../../test/mutation-helpers";
 import {
-  addExerciseMutationOptions,
+  addExercisesMutationOptions,
   addPlanMutationOptions,
   addSetMutationOptions,
   deleteExerciseMutationOptions,
@@ -296,31 +296,44 @@ describe("addSet", () => {
   });
 });
 
-describe("addExercise", () => {
+describe("addExercises", () => {
   const add = () =>
-    mutate(queryClient, addExerciseMutationOptions(queryClient), {
+    mutate(queryClient, addExercisesMutationOptions(queryClient), {
       sessionId: "s1",
-      exerciseId: "ex-log4",
+      exerciseIds: ["ex-log4", "ex-log5"],
     });
 
-  it("appends the saved log from the response", async () => {
+  it("sends every exercise in one request", async () => {
+    const saving = add();
+    const request = await requestSent(requests);
+    expect(request.url).toBe("/api/workout-sessions/s1/exercises");
+    expect(JSON.parse(String(request.init?.body))).toEqual({
+      exerciseIds: ["ex-log4", "ex-log5"],
+      addTemplateSets: true,
+    });
+    request.respond(201, [log("log4", 3), log("log5", 4)]);
+    await saving;
+    expect(requests).toHaveLength(1);
+  });
+
+  it("appends the saved logs from the response", async () => {
     const saving = add();
     const request = await requestSent(requests);
 
     expect(logIds()).toEqual(["log1", "log2", "log3"]);
 
-    request.respond(201, log("log4", 3));
+    request.respond(201, [log("log4", 3), log("log5", 4)]);
     await saving;
-    expect(logIds()).toEqual(["log1", "log2", "log3", "log4"]);
+    expect(logIds()).toEqual(["log1", "log2", "log3", "log4", "log5"]);
   });
 
   it("doesn't append a log the cache already has", async () => {
     queryClient.setQueryData(KEY, session({ exerciseLogs: [log("log4", 0)] }));
     const saving = add();
-    (await requestSent(requests)).respond(201, log("log4", 0));
+    (await requestSent(requests)).respond(201, [log("log4", 0), log("log5", 1)]);
 
     await saving;
-    expect(logIds()).toEqual(["log4"]);
+    expect(logIds()).toEqual(["log4", "log5"]);
   });
 });
 

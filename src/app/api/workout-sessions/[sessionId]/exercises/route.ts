@@ -5,13 +5,20 @@ import { requireAuth } from "@/lib/auth-utils";
 import { retryOnUniqueViolation } from "@/lib/prisma-errors";
 import { parseBody, recordId } from "@/lib/request-body";
 
-const addExerciseSchema = z.object({
-  exerciseId: recordId,
-  addTemplateSets: z.boolean().optional(),
-});
+/** Well past any real workout, low enough to keep one request's work bounded. */
+const MAX_EXERCISES_PER_ADD = 50;
+
+const addTemplateSets = z.boolean().optional();
+const addExercisesSchema = z.union([
+  z.object({ exerciseIds: z.array(recordId).min(1).max(MAX_EXERCISES_PER_ADD), addTemplateSets }),
+  z.object({ exerciseId: recordId, addTemplateSets }),
+]);
 
 const reorderSchema = z.object({ orderedIds: z.array(recordId).min(1) });
 
+// Add one exercise (`exerciseId`, answers with its log) or several at once
+// (`exerciseIds`, answers with their logs in order). A list is saved whole or
+// not at all, so a failed add can be retried without doubling part of it.
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ sessionId: string }> }
@@ -19,9 +26,10 @@ export async function POST(
   const { error, userId } = await requireAuth();
   if (error) return error;
   const { sessionId } = await params;
-  const { data, error: invalid } = await parseBody(req, addExerciseSchema);
+  const { data, error: invalid } = await parseBody(req, addExercisesSchema);
   if (invalid) return invalid;
-  const { exerciseId, addTemplateSets } = data;
+  const exerciseIds = "exerciseIds" in data ? data.exerciseIds : [data.exerciseId];
+  const uniqueIds = [...new Set(exerciseIds)];
 
   // Verify the session belongs to the user
   const session = await prisma.workoutSession.findFirst({
@@ -30,71 +38,70 @@ export async function POST(
   if (!session) {
     return NextResponse.json({ error: "Session not found" }, { status: 404 });
   }
-  if (!(await prisma.exercise.findUnique({ where: { id: exerciseId }, select: { id: true } }))) {
+  if ((await prisma.exercise.count({ where: { id: { in: uniqueIds } } })) !== uniqueIds.length) {
     return NextResponse.json({ error: "Unknown exercise" }, { status: 400 });
   }
 
-  const latestLogWithSets = await prisma.exerciseLog.findFirst({
-    where: {
-      exerciseId,
-      session: {
-        userId,
-        date: { lt: session.date },
-      },
-      sets: { some: {} },
-    },
-    include: {
-      sets: {
-        orderBy: { setNumber: "asc" },
-      },
-    },
-    orderBy: {
-      session: { date: "desc" },
-    },
-  });
-
-  const templateSets = latestLogWithSets?.sets ?? [];
+  // Each exercise's sets from the last earlier session that had any.
+  const templates = new Map(
+    await Promise.all(
+      (data.addTemplateSets ? uniqueIds : []).map(async (exerciseId) => {
+        const latestLog = await prisma.exerciseLog.findFirst({
+          where: {
+            exerciseId,
+            session: { userId, date: { lt: session.date } },
+            sets: { some: {} },
+          },
+          include: { sets: { orderBy: { setNumber: "asc" } } },
+          orderBy: { session: { date: "desc" } },
+        });
+        return [exerciseId, latestLog?.sets ?? []] as const;
+      }),
+    ),
+  );
 
   // Two adds at once can pick the same next order; the loser retries with a fresh one.
-  const exerciseLog = await retryOnUniqueViolation(() => prisma.$transaction(async (tx) => {
+  const exerciseLogs = await retryOnUniqueViolation(() => prisma.$transaction(async (tx) => {
     const maxOrder = await tx.exerciseLog.findFirst({
       where: { sessionId },
       orderBy: { order: "desc" },
       select: { order: true },
     });
+    const firstOrder = (maxOrder?.order ?? -1) + 1;
 
-    const createdExerciseLog = await tx.exerciseLog.create({
-      data: {
+    const created = await tx.exerciseLog.createManyAndReturn({
+      data: exerciseIds.map((exerciseId, index) => ({
         sessionId,
         exerciseId,
-        order: (maxOrder?.order ?? -1) + 1,
-      },
+        order: firstOrder + index,
+      })),
+      select: { id: true, exerciseId: true },
     });
 
-    if (addTemplateSets && templateSets.length > 0) {
-      await tx.exerciseSet.createMany({
-        data: templateSets.map((set, index) => ({
-          exerciseLogId: createdExerciseLog.id,
-          setNumber: index + 1,
-          weight: set.weight,
-          reps: set.reps,
-          difficulty: null,
-          completed: false,
-          timestamp: new Date(),
-        })),
-      });
-    }
+    const plannedSets = created.flatMap((log) =>
+      (templates.get(log.exerciseId) ?? []).map((set, index) => ({
+        exerciseLogId: log.id,
+        setNumber: index + 1,
+        weight: set.weight,
+        reps: set.reps,
+        difficulty: null,
+        completed: false,
+        timestamp: new Date(),
+      })),
+    );
+    if (plannedSets.length > 0) await tx.exerciseSet.createMany({ data: plannedSets });
 
-    return tx.exerciseLog.findUniqueOrThrow({
-      where: { id: createdExerciseLog.id },
+    return tx.exerciseLog.findMany({
+      where: { id: { in: created.map((log) => log.id) } },
       include: {
         exercise: true,
         sets: { orderBy: { setNumber: "asc" } },
       },
+      orderBy: { order: "asc" },
     });
   }));
 
-  return NextResponse.json(exerciseLog, { status: 201 });
+  return NextResponse.json("exerciseIds" in data ? exerciseLogs : exerciseLogs[0], { status: 201 });
 }
 
 // Reorder exercise logs within a session

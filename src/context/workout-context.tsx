@@ -10,7 +10,7 @@ import {
 } from "react";
 import {
   useActiveSession,
-  useAddExercise,
+  useAddExercises,
   useAddSet,
   useUpdateSet,
   useDeleteSet,
@@ -69,7 +69,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
   const effectiveDate = viewDate ?? localDateString();
 
   const { data: session, isLoading, isError, refetch, createSession } = useActiveSession(effectiveDate);
-  const addExercise = useAddExercise();
+  const addExercises = useAddExercises();
   const addSet = useAddSet(session?.id);
   const updateSet = useUpdateSet(session?.id);
   const deleteSet = useDeleteSet(session?.id);
@@ -99,19 +99,14 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
     async (exerciseIds: string[]) => {
       if (exerciseIds.length === 0) return;
       setPendingExerciseIds((ids) => [...ids, ...exerciseIds]);
-      const remaining = [...exerciseIds];
       try {
         const sessionId = await getOrCreateSessionId();
-        for (const exerciseId of exerciseIds) {
-          await addExercise.mutateAsync({ sessionId, exerciseId });
-          remaining.shift();
-          setPendingExerciseIds((ids) => removeOnce(ids, [exerciseId]));
-        }
+        await addExercises.mutateAsync({ sessionId, exerciseIds });
       } finally {
-        setPendingExerciseIds((ids) => removeOnce(ids, remaining));
+        setPendingExerciseIds((ids) => removeOnce(ids, exerciseIds));
       }
     },
-    [getOrCreateSessionId, addExercise]
+    [getOrCreateSessionId, addExercises]
   );
 
   const handleAddExercise = useCallback(
